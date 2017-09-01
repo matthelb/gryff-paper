@@ -1,0 +1,15 @@
+Paper skeleton from David Andersen and Michael Kaminsky.
+
+# The skeleton for this paper comes from
+#
+#   https://moo.cmcl.cs.cmu.edu/svn/paper_skel
+#
+# When editing paper_skel, please ensure that your changes are 
+# clean and apply to future papers in general, not just one
+# specific paper.
+
+We've upgraded from the rubber based Makefile to the magical one from
+http://code.google.com/p/latex-makefile/
+
+Type 'make' to build the paper, if you've renamed it from paper.tex to
+X.tex type 'make X'.

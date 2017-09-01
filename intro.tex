@@ -1,0 +1,58 @@
+%%%\vspace{-1ex}
+\section{Introduction}
+\label{sec:intro}
+Modern replicated data stores are built to meet the high performance demands of
+today’s web applications. High throughput, scalable data stores are desirable
+for the developers of these applications so that finite computational resources
+can be frugally used to meet demands. Low latency geo-replicated data stores
+are desirable for the users of these applications so that their interactions
+with the application require less waiting for communication with the data
+store.
+
+Because of these demands, quorum-based data replication protocols have become
+popular in modern data stores (such as Dynamo, Cassandra, and Riak).
+Quorum-based protocols do not rely on consensus to maintain consistent data,
+so high latency and throughput costs of state machine replication can be
+avoided. These quorum-based protocols can also easily be configured to
+provide lower latency writes at the cost of lower levels of data consistency.
+
+The major drawback to the quorum-based approach is that the set of supported
+operations is restricted to only simple reads and writes of objects. At the
+other end of the spectrum lie state machine replication protocols, which
+support arbitrary operations (compare-and-swap, read-modify-write, etc.) on
+objects. In contrast to quorum-based protocols, SMR protocols are complex in
+their implementation and solve a much harder problem than providing consistent
+reads and writes for an object.
+
+While developers can avoid this juxtaposition of the performance and simplicity
+of quorum-based protocols and the robustness and flexibility of SMR protocols
+by individually choosing a protocol for each object based on its own needs in
+the application, there are some cases where a developer may desire high
+performance simple reads and writes along with occasional higher level
+operations.
+
+In this paper, we present TUPAQ, the first data store that allows the same
+object to be manipulated by both (high performance read and write operations)
+and read-modify-write operations. TUPAQ achieves this hybrid functionality by
+combining a quorum-based protocol for reads and writes with a SMR protocol for
+read-modify-write operations.
+
+TUPAQ is unlike other quorum-based data stores, such as Cassandra, in that an
+object on which read-modify-write operations are invoked can also be read from
+and written to while guaranteeing consistency and expected behavior. TUPAQ is
+unlike data stores based on SMR, such as EPaxos-based data stores, in that
+consensus is not required when performing simple read and write operations on
+an object. At the core of TUPAQ is a novel protocol for providing read, write,
+and read-modify-write operations while guaranteeing strong consistency. 
+
+[A high level overview of the new protocol will go here. It will definitely
+include some key insights in the design of the protocol.]
+
+[A brief description of the evaluation of the system will go here.  It will
+highlight some important results.]
+
+[A list of contributions will go here.  This will guide readers and reviewers
+on what to really pay attention to, check, and learn from as they read the
+paper.  (It will also fold in some of the roadmap, and there will not be a
+separate roadmap paragraph.)]
+

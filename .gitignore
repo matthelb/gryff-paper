@@ -1,0 +1,12 @@
+*.swp
+*.log
+*.make
+*.aux
+*.temp
+*.pdf
+*.d
+*.out
+*.bbl
+*.fls
+*.blg
+Variables.ini

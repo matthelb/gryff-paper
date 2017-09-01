@@ -1,0 +1,21 @@
+\section{Related Work}
+\label{sec:related}
+Cassandra’s compare and swap operation (CAS) utilizes a four round protocol to
+achieve linearizability with other CAS operations. However, the protocol was not
+designed to interact with concurrent read and write operations. As a result,
+consistency violations can occur in the presence of concurrent reads and writes.
+
+Riak implements strong consistency using Multi-Paxos. Reads can be handled
+locally at the current leader whereas read-modify-writes require a one round
+message exchange in the common case. When the leader fails, no operations can be
+executed until a new leader is elected via a multiple-round protocol.
+
+EPaxos can be used to build a data store that provides strongly consistent read,
+write, and read-modify-write operations. Write operations can be committed in a
+single round trip when there is no interference from other operations. However,
+reads and read-modify-writes must block on the execution of all preceding
+interfering commands. In order for EPaxos to commit in a single round trip, a
+fast path quorum size of $3N/4$ servers must be alive and respondent.
+Consequently, EPaxos must wait to hear from the $3N/4$\textsuperscript{th} nearest
+replica when committing on the fast path.
+
