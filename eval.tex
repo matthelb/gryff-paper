@@ -1,2 +1,61 @@
 \section{Evaluation}
 \label{sec:eval}
+
+TUPAQ provides strongly consistent read, write, and read-modify-write
+operations for scalable, geo-replicated data stores. Our experimental
+evaluation answers the following questions:
+\begin{itemize}
+\item How does the throughput and latency of TUPAQ compare to state
+  of the art SMR protocols that provide the same operations and
+  guarantees?
+\item How does the throughput and latency of TUPAQ compare to state
+  of the art read/write register protocols that guarantee strong
+  consistency?
+\end{itemize}
+
+Our goals are:
+\begin{itemize}
+\item Compare apples-to-apples by using the same framework for all
+  protocols. The EPaxos Github repository gives us a good starting point because
+  it already contains implementations of state of the art SMR protocols. We can
+  implement TUPAQ and read/write register protocols for comparison.
+\item Evaluate TUPAQ in a production system setting by implementing it over
+  Cassandra.
+\end{itemize}
+
+Figure~\ref{fig:eval_summary} summarizes our main results.
+
+\subsection{Implementation}
+* TUPAQ is implemented in ??? lines of Go code and ??? lines of Java code.\\
+* All parts of the design are implemented except for ???.\\
+* We try to achieve the same properties as other protocols in the EPaxos
+codebase (disk syncing, marshalling, etc.) for best comparison.\\
+* The implemnetation of TUPAQ will be publicly availabe on Github in two
+repositories: a fork of EPaxos and a fork of Cassandra.\\
+
+\subsection{Baselines and Workloads}
+\paragraph{Baselines}
+Basic Paxos\\
+* Our building point for RMW operations
+* Multiple rounds trip phases may be prohibitively slow in latency comparisons\\
+Multi-Paxos\\
+* We focus on the case where the leader doesn't fail because it will
+be a bottleneck anyway (TUPAQ allows any replica to coordinate)\\
+* Request to non-leaders are forwarded to the leader by the original
+request recipient\\
+Generalized-Paxos\\
+* Message complexity means througphut comparisons might not be necessary\\
+* More of a theoretical protocol that isn't used in practice
+Mencius\\
+* 
+EPaxos\\
+* Best point of comparison for TUPAQ and represents the state of the art\\
+* Provides one round trip operations in the absence of conflicts and the
+liveness of approximately 3/4 of the replicas.
+ABD\\
+* Basis of many quorum systems, but requires 2 round trips in the worst
+case for reads and write (almost as bad as Basic Paxos)\\
+* Theoretically optimal in that no protocol can always guarantee < 2
+round trips for reads and writes in MRMW setting\\
+ABD+Lamport Timestamps\\
+ABD-Writeback\\

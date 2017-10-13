@@ -1,0 +1,530 @@
+\section{Evaluation}
+\label{sec:eval}
+
+\newcommand{\mw}[1]{\note{green}{MW: #1}}
+
+\iffalse
+\name{} is designed to provide minimal commit latency for scalable,
+geo-replicated databases under all levels of contention.
+% MW: shouldn't the above have been stated already?
+To understand
+the advancement of \name{} we evaluate our implementation to answer
+the following questions:
+\fi
+Our experimental evaluation answers:
+\begin{itemize}
+\item How does the throughput and latency of \name compare to the
+  state of the art, both in a single datacenter and in the
+  geo-replicated setting, under varying levels of contention?
+\item How well does \name scale as the number of servers per replica
+  increases, both in a single datacenter and in the geo-replicated
+  setting?
+\item How does the throughput and latency of \name{} compare to the
+  state of the art when servers are failing in single datacenter and
+  geo-replicated settings? (STRETCH GOAL - Not included in the current
+  eval plan)
+\end{itemize}
+
+Goal: apples-to-apples comparisons. So implement baselines separately in
+the same framework; validate baselines; then compare on various
+workloads. 
+
+Figure~\ref{fig:eval_summary} summarizes our main results.
+
+% MW: labeling tables separately from figures is a holdover from ancient
+% science (like when tables held a different kind of thing, such as
+% important tabular data, etc.). Mike Dahlin convinced me that naming
+% figures and tables with the same index is better, so that readers can
+% find each of them. 
+\begin{figure}	
+\begin{tabular}{@{}p{.88\columnwidth} r@{}}
+\midrule
+one dc + no contention = how much overhead? & \S\ref{sec:1dc_eval}\\
+one dc, break even when contention hits X and then be better & \S\ref{sec:1dc_eval}\\
+\hline
+geo + low contention = result? & \S\ref{sec:geo_eval}\\
+geo, break even when contention hits Y and then be better & \S\ref{sec:geo_eval}\\
+\hline
+oltp + single dc = result & \S\ref{sec:oltp_eval}\\
+oltp + geo replication = result & \S\ref{sec:oltp_eval}\\
+\hline
+scale in single dc case? & \S\ref{sec:scale_eval}\\
+scale in geo case? & \S\ref{sec:scale_eval}\\
+\midrule
+\end{tabular}
+\caption{Summary of main evaluation results.}
+\label{fig:eval_summary}
+\end{figure}
+
+\subsection{Implementation}
+* \name{} is implemented in ??? lines of ??? code.\\
+* All parts of the design are implemented except for ????.\\
+* Do we sync to disk??\\
+* The implementation of \name{} and all baselines will be publicly
+  available on github when the paper is published.
+\mw{maybe put this comment in 5.0 or else at the end of the paper.}  
+  \\
+
+\subsection{Baselines and Workloads}
+
+\paragraph{Baselines}.\\
+Multi-Paxos\\
+* Used with OCC and 2PL\\
+* Leader election how?\\
+* Requests to non-leader participants are forwarded or clients are told who the leader is?\\
+* How is batching done?\\
+* Multi-Paxos is implemented in ??? lines of ??? code.\\[2ex]
+OCC over Multi-Paxos\\
+* Standard optimized implementation of fault-tolerant OCC\\
+* Represents the state of the art for optimistic systems\\
+* Perform well under low contention\\
+* Implemented in ???? lines of ??? code.\\[2ex]
+2PL over Multi-Paxos\\
+* Standard optimized implementation of fault-tolerant 2PL\\
+* Represents the state of the art for pessimistic systems\\
+* Perform well under higher contention\\
+* Similar to Spanner\\[2ex]
+* Implemented in ???? lines of ??? code.\\[2ex]
+TAPIR: \\
+* Recently proposed transactional protocol with new co-designed concurrency control and replication protocols\\
+* Most recent and most related work\\
+* Claimed to provide ``better latency and throughput than conventional
+transaction protocols in both the datacenter and wide-area
+environments.''\\
+* We implement TAPIR in ??? lines of ??? code following its full design except for ????.\\
+* Implemented in ???? lines of ??? code.\\
+
+\paragraph{Workloads}.\\
+Microbenchmark:\\
+* Simple benchmark to evaluate systems under varying levels of contention and build an understanding for the more representative TPC-C results\\
+* Transaction profile: 1 transaction: {increment 3 counters}\\
+* number of tables is ????? [MW: do people typically specify?]\\
+* 100K rows, which is sufficiently large to avoid contention when desired and easily fits into memory\\
+* Value size is ?????\\
+** Small value sizes represent a worst case for \name{} because the cost of graph operations is independent of value sizes\\
+* Clients sample keys in two modes:\\
+** Uniformly at randomly from disjoint per-client subsets (no contention)\\
+** According to Zipfian distribution over all keys (contention
+controlled by Zipfian coefficient: higher coefficient leads to more/less
+(which?) contention)\\
+* Similar to the old TPC-A benchmark (excluding ``write to history'')\\
+* Commonly used: Rococo used it, TAPIR Tech report~\cite{TAPIR-TR} uses it\\
+** Allows us to validate our implementation of TAPIR\\[2ex]
+TPC-C:\\
+* Standard, accepted benchmark for OLTP workloads\\
+* Number of tables, cols: ???\\
+* 5 transaction types: new-order (45\%, read-write), payment (43\%,
+  read-write), delivery (4\%, read-write), order-status (4\%,
+  read-only), stock-level (4\%, read-only)\\
+* Clients sample keys (how?) \\
+* TPC-C shards by warehouse and most (????\%) transactions are within a
+  warehouse, so most transaction are touch a single shard\\
+* Refer to standard~\cite{tpcc} for more details
+
+\subsection{Configuration and Calibration}
+
+\paragraph{Testbed}.\\
+* Amazon EC2\\
+* Node type? (Shuai fill me in)\\
+* Node specs: vCPU, RAM, Disk, Network\\
+* Single dc all within one availability zone (which one?)\\
+* Geo-replicated across three availability zones (which ones?) with ping latency A<->B<->C<->A\\
+
+\paragraph{Experimental Parameters}.\\
+\mw{shouldn't this be cut from here and merged with workloads above (?)}
+* For each parameter in our evaluation we explain the value(s) we use\\
+* Replica locations = single dc | geo-replicated depending on experiment\\
+* Replication factor = 3, standard and fault tolerant to 1 fault per shard\\
+* Multi-Paxos leaders are ???? (located all in 1 ``master'' datacenter, evenly spread across the 3 datacenters?)\\
+* Shards = 3, sufficiently large to see effect from sharding, while keeping financial cost of experiments reasonable\\
+** Varied in \S\ref{sec:scale_eval} to evaluate scaling out across more servers\\
+* Each replica is evenly loaded by a set of co-located clients\\
+* Client key sampling = disjoint | Zipfian | tpcc depending on workload\\
+* Closed loop clients per server = varied to control load and contention for most experiments\\
+* Any other parameters????
+
+\paragraph{Measurement details}.\\
+* Each experiment lasts ??? seconds, with the first ??? and last ??? seconds excluded from results to avoid start up, cool down, and client synchronization artifacts\\
+* Each experiment is run ??? times.  The median across all trials is
+reported. what about 99th percentile? (or some indication of variance?)\\
+* [describe how results are measured/counted, etc.]
+
+\paragraph{Calibration and validation}.\\
+
+* Goal: make sure our implementation is faithful (or better) \\
+* For TAPIR, we run the XYZ experiment.  \\
+* Results: Figure FFF. Corresponds to Figure GGG in the TAPIR tech
+report. \\
+
+\subsection{Single Datacenter Experiments}
+\label{sec:1dc_eval}
+* Evaluate how \name{} compares to baselines under varying levels of contention.\\
+
+\begin{figure}[t]
+  %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+  \placeholder{
+    x-axis: cluster throughput\\
+    y-axis: median latency\\
+    points: each point is a doubling number of closed loop client threads: 1, 2, 4, 8, ... ????\\
+    lines: \name{}, OCC, 2PL, TAPIR\\
+  }
+  \caption{Performance in the single datacenter setting with no
+    contention with an increasing number of clients.}
+  \label{fig:1dc_no_contention}
+\end{figure}
+
+\paragraph{No Contention} (Will likely cut this for space and only discuss difference (if any) with low contention case in vary contention experiments).\\
+* Begin with the simplest and least favorable setting of no contention
+to understand the overhead of \name{}.\\
+* Figure~\ref{fig:1dc_no_contention} shows the throughput and median
+latency as we increase the number of closed loop client threads.\\
+* The commit rate for all systems is 100\% because there is no contention.\\
+* Discuss throughput of 4 systems as client load increases.\\
+* Discuss peak throughput of each system.\\
+** The bottleneck resource for each system under high load is???\\
+** Focus on overhead of graph serialization for \name{}.\\
+* Discuss latency of 4 systems as client load increases.\\
+** Focus on overhead of graph serialization for \name{}.\\[2ex]
+* Based on this throughput/latency we fix the number of clients for
+the vary contention experiment so that each system achieves
+\textbf{70\% ???} of its maximum throughput.\\
+** This allows us to avoid queuing and overload artifacts in the
+varying contention experiment that would not appear in a normal
+deployment that is over provisioned to handle load spikes and failures.\\
+** (The number of clients for achieving 70\% load will likely vary a
+bit with the Zipf coefficient, so ideally we'd do throughput-latency
+graphs for each Zipf coefficient if we had time.)\\
+
+\begin{figure*}[t]
+  \centerline {
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+      \placeholder{
+        x-axis: Zipf coefficient\\
+        y-axis: cluster throughput\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+        }
+      \caption{Cluster Throughput}
+      \label{fig:1dc_vary_throughput}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_lt_eb.pdf}
+      \placeholder{
+        x-axis: Zipf coefficient\\
+        y-axis: latency (median, p90, p99)\\
+        (maybe only show median and p99 or just median and report typical distribution)\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      \caption{[Median] Latency}
+      \label{fig:1dc_vary_latency}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      \placeholder{
+        x-axis: Zipf coefficient\\
+        y-axis: commit rate\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_cr.pdf}
+      \caption{Commit Rates}
+      \label{fig:1dc_vary_commit}
+    \end{subfigure}
+  }
+  \caption{Performance in the single datacenter setting with
+    increasing contention as controlled by the Zipf coefficient.}
+  \label{fig:1dc_vary_contention}
+\end{figure*}
+
+\paragraph{Varying Contention}.\\
+* Begin moving towards a more realistic setting by introducing contention in a controlled manner.\\[2ex]
+* Figure~\ref{fig:1dc_vary_contention} shows the throughput, latency,
+and commit rate as we vary the Zipf coefficient from .5 to 1.  \\
+* Discuss throughput of 4 systems as contention increases.\\
+* Discuss latency of 4 systems as contention increases.\\
+* Discuss commit rate of 4 systems as contention increases.\\
+** Mainly useful to explain throughput and latency results.\\[2ex]
+* Identify break even point for \name{}.\\[2ex]
+* Validate TAPIR implementation by seeing results similar to what was
+observed in their tech report for this benchmark and Zipf coefficient .6.\\
+
+\subsection{Geo-Replicated Experiments}
+\label{sec:geo_eval}
+* Move closer to a realistic setting by moving to geo-replication.\\
+
+\begin{figure}[t]
+  %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+  \placeholder{
+    x-axis: throughput\\
+    y-axis: median latency\\
+    points: each point is a doubling number of closed loop client threads: 1, 2, 4, 8, ... ????\\
+    lines: \name{}, OCC, 2PL, TAPIR\\
+  }
+  \caption{Performance in the geo-replicated setting
+    with no contention with an increasing number of clients.}
+  \label{fig:geo_no_contention}
+\end{figure}
+
+\paragraph{No Contention} (Will likely cut this for space and only discuss difference (if any) with low contention case in vary contention experiments).\\
+* Figure~\ref{fig:geo_no_contention} shows the throughput and median
+latency as we increase the number of closed loop client threads.\\
+* Discuss any differences here with the one datacenter setting.\\[2ex]
+* Based on this throughput/latency we fix the number of clients for
+the vary contention experiment so that each system achieves
+\textbf{70\% ???} of its maximum throughput.\\
+
+\begin{figure*}[t]
+  \centerline {
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+      \placeholder{
+        x-axis: Zipf coefficient\\
+        y-axis: cluster throughput\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+        }
+      \caption{Cluster Throughput}
+      \label{fig:geo_vary_throughput}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_lt_eb.pdf}
+      \placeholder{
+        x-axis: Zipf coefficient\\
+        y-axis: latency (median, p90, p99)\\
+        (maybe only show median and p99 or just median and report typical distribution)\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      \caption{Median Latency}
+      \label{fig:geo_vary_latency}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      \placeholder{
+        x-axis: \# clients / partition\\
+        y-axis: commit rate\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_cr.pdf}
+      \caption{Commit Rates}
+      \label{fig:geo_vary_commit}
+    \end{subfigure}
+  }
+  \caption{Performance in the geo-replicated setting with increasing
+    contention as controlled by the Zipf coefficient.}
+  \label{fig:geo_vary_contention}
+\end{figure*}
+
+\paragraph{Vary Contention}.\\
+* Figure~\ref{fig:geo_vary_contention} shows the throughput, latency,
+and commit rate as we vary the Zipf coefficient from .5 to 1.  \\
+* Discuss throughput of 4 systems as contention increases.\\
+* Discuss latency of 4 systems as contention increases.\\
+* Discuss commit rate of 4 systems as contention increases.\\
+** Mainly useful to explain throughput and latency results.\\[2ex]
+* Identify break even point for \name{}.\\
+** Discuss why this is lower contention than needed in the single dc case.\\[2ex]
+* Discuss and explain any differences we see with this experiment
+compared to the 1dc experiment.\\[2ex]
+* Compare results we have to what is reported in the TAPIR papers.\\
+
+\begin{figure*}[t]
+  \centerline {
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+      \placeholder{
+        x-axis: \# clients / partition\\
+        y-axis: cluster throughput\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+        }
+      \caption{Cluster Throughput}
+      \label{fig:1dc_tpcc_throughput}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_lt_eb.pdf}
+      \placeholder{
+        x-axis: \# clients / partition\\
+        y-axis: latency (median, p90, p99)\\
+        (maybe only show median and p99 or just median and report typical distribution)\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      \caption{Median Latency}
+      \label{fig:1dc_tpcc_latency}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      \placeholder{
+        x-axis: \# clients / partition\\
+        y-axis: commit rate\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_cr.pdf}
+      \caption{Commit Rates}
+      \label{fig:1dc_tpcc_commit}
+    \end{subfigure}
+  }
+  \caption{Performance in the single datacenter setting for the TPC-C
+    benchmark with increasing load and contention as controlled by the
+    number of clients per partition.}
+  \label{fig:1dc_tpcc}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centerline {
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+      \placeholder{
+        x-axis: \# clients / partition\\
+        y-axis: cluster throughput\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+        }
+      \caption{Cluster Throughput}
+      \label{fig:geo_tpcc_throughput}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_lt_eb.pdf}
+      \placeholder{
+        x-axis: \# clients / partition\\
+        y-axis: latency (median, p90, p99)\\
+        (maybe only show median and p99 or just median and report typical distribution)\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      \caption{Median Latency}
+      \label{fig:geo_tpcc_latency}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      \placeholder{
+        x-axis: \# clients / partition\\
+        y-axis: commit rate\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_cr.pdf}
+      \caption{Commit Rates}
+      \label{fig:geo_tpcc_commit}
+    \end{subfigure}
+  }
+  \caption{Performance in the geo-replicated setting for the TPC-C
+    benchmark with increasing load and contention as controlled by the
+    number of clients per partition.}
+  \label{fig:geo_tpcc}
+\end{figure*}
+
+\subsection{OLTP Experiments}
+\label{sec:oltp_eval}
+* Move to a realistic workload with the TPC-C benchmark.
+
+\paragraph{Single Datacenter Setting}. (Can cut for space and summarize results if we need space.)\\
+* Examine in the single datacenter case to get a full understanding
+compared to related work.\\[2ex]
+* Discuss throughput of systems as load/contention increase.\\
+* Discuss latency of systems as load/contention increase.\\
+* Discuss commit rate of systems as load/contention increase.\\
+** Mainly useful to explain throughput and latency results.\\[2ex]
+* Compare to single datacenter varying contention results.\\
+
+\paragraph{Geo-Replicated Setting}.\\
+* Realistic workload and realistic setting with TPC-C benchmark and geo-replication.\\[2ex]
+* Discuss throughput of systems as load/contention increase.\\
+* Discuss latency of systems as load/contention increase.\\
+* Discuss commit rate of systems as load.contention increase.\\
+** Mainly useful to explain throughput and latency results.\\[2ex]
+* Compare to geo-replicated varying contention results.\\[2ex]
+* Compare to single datacenter TPCC results.\\[2ex]
+
+
+\begin{figure*}[t]
+  \centerline {
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+      \placeholder{
+        x-axis: partitions\\
+        y-axis: cluster throughput\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+        }
+      \caption{Cluster Throughput}
+      \label{fig:1dc_scale_throughput}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_lt_eb.pdf}
+      \placeholder{
+        x-axis: partitions\\
+        y-axis: latency (median, p90, p99)\\
+        (maybe only show median and p99 or just median and report typical distribution)\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      \caption{Median Latency}
+      \label{fig:1dc_scale_latency}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      \placeholder{
+        x-axis: partitions\\
+        y-axis: commit rate\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_cr.pdf}
+      \caption{Commit Rates}
+      \label{fig:1dc_scale_commit}
+    \end{subfigure}
+  }
+  \caption{Performance in the single datacenter setting for the TPC-C
+    benchmark scaling out across more partitions.}
+  \label{fig:1dc_scale}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centerline {
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_tp.pdf}
+      \placeholder{
+        x-axis: partitions\\
+        y-axis: cluster throughput\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+        }
+      \caption{Cluster Throughput}
+      \label{fig:geo_scale_throughput}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_lt_eb.pdf}
+      \placeholder{
+        x-axis: partitions\\
+        y-axis: latency (median, p90, p99)\\
+        (maybe only show median and p99 or just median and report typical distribution)\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      \caption{Median Latency}
+      \label{fig:geo_scale_latency}
+    \end{subfigure}
+    \begin{subfigure}{0.33\textwidth}
+      \placeholder{
+        x-axis: partitions\\
+        y-axis: commit rate\\
+        lines: \name{}, OCC, 2PL, TAPIR\\
+      }
+      %\includegraphics[width=\linewidth]{fig/kodiak/tpcc_mix_10_nlog_ct_cr.pdf}
+      \caption{Commit Rates}
+      \label{fig:geo_scale_commit}
+    \end{subfigure}
+  }
+  \caption{Performance in the geo-replicated setting for the TPC-C
+    benchmark scaling out across more partitions.}
+  \label{fig:geo_tpcc}
+\end{figure*}
+
+\subsection{Scale Out Experiments}
+\label{sec:scale_eval}
+* Explore how systems behave when scaling out to more partitions (servers) per replica.\\
+* Use TPC-C benchmark.\\
+* Use number of client threads per server that achieved 70\% ??? throughput in previous (3 servers/replica) experiments.\\
+
+\paragraph{Single Datacenter Setting}. (Can cut for space and summarize results if we need space.)\\
+* Examine in the single datacenter case to get a full understanding
+compared to related work.\\[2ex]
+* Discuss throughput of 4 systems as partitions increase.\\
+* Discuss latency of 4 systems as partitions increases.\\
+* Discuss commit rate of 4 systems as partitions increases.\\
+** Mainly useful to explain throughput and latency results.\\[2ex]
+* Compare to single datacenter TPC-C results.\\
+
+\paragraph{Geo-Replicated Setting}.\\
+* Realistic workload and realistic setting with TPC-C benchmark and geo-replication.\\[2ex]
+* Discuss throughput of 4 systems as partitions increase.\\
+* Discuss latency of 4 systems as partitions increases.\\
+* Discuss commit rate of 4 systems as partitions increases.\\
+** Mainly useful to explain throughput and latency results.\\[2ex]
+* Compare to single datacenter scaling results.\\[2ex]
+* Compare to geo-replicated TPCC results.\\
+
