@@ -151,6 +151,12 @@ bookmarksopen = {true}
 \usepackage{textcomp}
 \usepackage{titling}
 \usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{algorithm} 
+\usepackage{algpseudocode}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xifthen}
 \frenchspacing %no extra space between sentences
 
 %\usepackage{algorithm}
@@ -253,6 +259,9 @@ bookmarksopen = {true}
 \newcommand{\warnpoint}{}
 %\newcommand{\realnewpage}{\onecolumn\twocolumn}
 
+\newtheorem{definition}{Definition}[section]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{theorem}{Theorem}[section]
 
 
 %\setlength{\droptitle}{-4em}
@@ -280,6 +289,8 @@ $^{1}$University of Southern California, $^{2}$Cornell University, $^{3}$Princet
 \ifthenelse{\equal{\onlyAbstract}{no}}{%
 \input{intro}
 \input{background}
+\input{def}
+\input{design}
 \input{eval}
 \input{related}
 \input{concl}

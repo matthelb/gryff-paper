@@ -1,0 +1,82 @@
+\section{Definitions}
+\subsection{Preliminaries}
+The system consists of a set $S$ of server processes numbered $s_0$ to $s_n$
+and a set of client processes $C$ numbered $c_0$ to $c_m$.
+
+If $\sigma$ is a sequence of invocation and response events, $\sigma|c_i$ is
+the subsequence of $\sigma$ containing only the invocation and response events
+for client $c_i$.  A sequence $\sigma$ of invocation and response events is a
+\textit{schedule} if, for each $i$ such that $0 \leq i < n$, the following
+hold:
+\begin{itemize}
+\item{$\sigma|c_i$ consists of alternating invocations and matching responses,
+beginning with an invocation}
+\item{if the number of steps taken by $c_i$ is finite, then the last step by
+$c_i$ is a response, i.e. every invocation has a matching response.}
+\end{itemize}
+
+Given a schedule $\sigma$, $ops(\sigma)$ is defined as the set of all
+operations whose invocation and responses appear in $\sigma$.  Further,
+$writes(\sigma) \subseteq ops(\sigma)$ denotes the set of all write operations,
+$reads(\sigma) \subseteq ops(\sigma)$ denotes the set of all read operations,
+and $rmws(\sigma) \subseteq ops(\sigma)$ denotes the set of all read-modify-write
+operations. Further, $updates(\sigma) = writes(\sigma) \cup rmws(\sigma)$ denotes
+the set of all operations that potentially modify the state of the system
+and $observers(\sigma) = reads(\sigma) \cup rmws(\sigma)$
+denotes the set of all operations that observe the state of the
+system.
+
+The partial order $<_\sigma$ of operations in $ops(\sigma)$ is defined as $op_1
+<_\sigma op_2 \iff $ the response of $op_1$ appears before the invocation of
+$op_2$ in $\sigma$. If neither $op_1 <_\sigma op_2$ nor $op_2 <_\sigma op_1$ then
+we say that $op_1$ and $op_2$ are \textit{concurrent} ($op_1 ||_\sigma op_2$).
+
+A \textit{linearization} $L$ of a subset of $ops(\sigma)$ is a strict total order
+$<_L$ on the subset.
+
+A linearization $L$ is \textit{legal} if each observation
+returns the value of the preceding update, or the initial
+value if there is no such preceding update. Formally, $L$
+is legal $\iff\forall u \in updates(\sigma)\forall o \in
+observers(\sigma)$ such that $o$ observes the value updated
+by $u$, $\nexists u'\in updates(\sigma): u <_L u' <_L r$.
+
+\subsection{Consistency}
+
+The following definition is given by Lamport for a system model in which
+there is only a single process writing values to the shared register.
+\begin{definition}[Regularity]
+A read not concurrent with any write obtains the most recently written value
+and a read  that overlaps a write obtains either the old or new value.
+\end{definition}
+
+\begin{definition}[Sequential Consistency]
+A schedule $\sigma$ satisfies \emph{Sequential Consistency} if there exists a
+legal linearization $L$ of $ops(\sigma)$ such that $\forall op_1,op_2\in
+ops(\sigma|c_i)\ldotp op_1 <_\sigma op_2 \implies op_1 <_L op_2$ for
+$0\leq i\leq m$.
+\end{definition}
+
+\begin{definition}[V-Regularity]
+A schedule $\sigma$ satisfies \emph{V-Regularity} if there exists a legal
+linearization $L$ of $ops(\sigma)$ such that:
+\begin{itemize}
+\item{$\forall u_1,u_2 \in updates(\sigma)\ldotp u_1 <_\sigma u_2 \implies
+u_1 <_L u_2$.}
+\item{$\forall u \in updates(\sigma)\forall o \in observers(\sigma)\ldotp u <_\sigma
+o \implies u <_L o$.}
+\end{itemize}
+\end{definition}
+We will consider V-Regularity to be the preferred definition of Regularity in
+the multi-writer model.
+
+\subsection{Quorum Systems}
+We assume a set of sets of server processes $\mathbb{Q}$ with the following
+properties:
+\begin{itemize}
+\item{$\forall Q \in \mathbb{Q}\ldotp Q \subseteq S$}
+\item{$\forall Q_1, Q_2 \in \mathbb{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
+\end{itemize}
+For the rest of this document, will consider $\mathbb{Q}$ to be the set of all
+majority sets of $S$.
+

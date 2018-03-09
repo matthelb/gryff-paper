@@ -1,0 +1,231 @@
+\section{Design}
+\subsection{Protocol}
+\subsubsection{Client Protocol}
+
+\begin{algorithm}
+\caption{Client read procedure.}
+\label{alg:read-client}
+\begin{algorithmic}[1]
+\Function{Read}{\null}
+  \State \textbf{send} $(\text{READ})$ to all $s \in S$
+  \State \textbf{wait} until receive $(\text{READ-RESP},
+		v_s, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
+	\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
+  \State $v \gets v_s: \tau_s = \tau_{max}$ \label{lst:line:read-max-ts}
+  \State \Return $v$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Client write procedure.}
+\label{alg:write-client}
+\begin{algorithmic}[1]
+\Function{Write}{$v$}
+  \State \textbf{send} $(\text{WRITE-1})$ to all $s \in S$
+  \State \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
+  \State $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$ \label{lst:line:write-max-ts}
+	\If{$\exists s\in Q: resp_s=\text{RED}$}
+		\If{$\exists s\in Q: resp_s=\text{GREEN}\land \tau_s = \tau_{max}$}
+      \State $\tau \gets (ts_{max},id_{max},rmwc_{max})$
+		\Else
+      \State $\tau \gets (ts_{max}+1,id,0)$
+		\EndIf
+  	\State \textbf{send} $(\text{WRITE-2}, v, \tau)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
+  	\State \textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$
+	\EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Client read-modify-write procedure.}
+\label{alg:rmw-client}
+\begin{algorithmic}[1]
+\Function{RMW}{f}
+	\State \textbf{send} $(\text{RMW}, f)$ to local $s \in S$
+	\State \textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
+	\State \Return $v$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Server Protocol}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a READ from client $c_{id}$.}
+\label{alg:read-recv}
+\begin{algorithmic}[1]
+\Function{ReadRecv}{\null}
+  \State \textbf{send} $(\text{READ-RESP}, currv, (currts, currid, currrmwc))$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a WRITE-1 from client $c_{id}$.}
+\label{alg:write-1-recv}
+\begin{algorithmic}[1]
+\Function{Write1Recv}{$v, id$}
+	\State $resp \gets color$
+	\If{$color = \text{GREEN}$}
+		\State $(currts, currid, currrmws) \gets (currts+1, id, 0)$
+		\State $currv \gets v$
+		\State $color \gets \text{RED}$
+	\EndIf
+  \State \textbf{send} $(\text{WRITE-1-RESP}, (currts, currid, currrmwc), resp)$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a WRITE-2 from client $c_{id}$.}
+\label{alg:write-2-recv}
+\begin{algorithmic}[1]
+\Function{Write2Recv}{$v, \tau$}
+  \If{$\tau > (currts, currid, currrmwc)$} \label{lst:line:write-greater-tag}
+    \State $(currts, currid, currrmwc) \gets \tau$ \label{lst:line:write-green-set-tag}
+    \State $currv \gets v$
+  \EndIf
+  \State \textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a RMW from client $c_{id}$.}
+\label{alg:rmw-recv}
+\begin{algorithmic}[1]
+\Function{RMWRecv}{$f$}
+	\State $committed \gets \mathbf{false}$
+	\While{$\lnot committed$}
+		\State $b \gets \Call{ChooseNextBallot}{\null}$
+		\State \textbf{send} $(\text{PREPARE},b)$ to all $s \in S$
+		\State \textbf{wait} until receive $(\text{PROMISE},
+			b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
+			for some $Q \in \mathbb{Q}$
+		\State $b_{max} \gets \max_{s\in Q} b_s$
+		\If{$b \geq b_{max}$}
+			\State $prop \gets accepted_s: accepted_s \neq \bot
+				\land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$
+			\If{$prop = \bot$}	
+				\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
+				\State $v \gets v_s: \tau_s = \tau_{max}$
+				\State $v' \gets f(v)$
+        \State $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}
+			\EndIf
+			\State \textbf{send} $(\text{PROPOSE},b,prop)$ to all $s \in S$
+			\State \textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
+				$s \in Q'$ for some $Q' \in \mathbb{Q}$
+			\If{$\forall s\in Q'\ldotp~b=b_s$}
+				\State \textbf{send} $(\text{COMMIT},prop)$ to all $s \in S$
+				\State \textbf{wait} until receive $(\text{COMMIT-RESP})$ from all $s \in Q''$ for
+					some $Q'' \in \mathbb{Q}$
+				\State $committed \gets \mathbf{true}$
+			\EndIf
+		\EndIf
+	\EndWhile
+	\State \textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a PREPARE from server $s_{id}$.}
+\label{alg:prep-recv}
+\begin{algorithmic}[1]
+\Function{PrepareRecv}{$b$}
+	\If{$b > currb$}
+		\State $currb \gets b$
+	\EndIf
+	\State \textbf{send} $(\text{PROMISE},currb,accepted,
+		currv,(currts,currid,currrmwc))$ to $s_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a PROPOSE from server $s_{id}$.}
+\label{alg:prep-recv}
+\begin{algorithmic}[1]
+\Function{ProposeRecv}{$b,prop$}
+	\If{$b = currb$}
+		\State $accepted \gets prop$
+	\EndIf
+	\State \textbf{send} $(\text{ACCEPT},currb)$ to $s_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a COMMIT from server $s_{id}$.}
+\label{alg:prep-recv}
+\begin{algorithmic}[1]
+\Function{CommitRecv}{$(v,\tau)$}
+	\If{$\tau > (currts,currid,currrmwc)$}
+		\State $(currts,currid,currrmwc) \gets \tau$
+		\State $currv \gets v$		
+	\EndIf
+	\State $currb \gets \bot$
+	\State $accepted \gets \bot$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Correctness}
+\begin{lemma}
+\label{lemma:unique-tags}
+For all updates $u_1,u_2\in updates(\sigma)$, $\tau_{u_1} \neq
+\tau_{u_2}$.
+\end{lemma}
+\begin{theorem}
+Every schedule $\sigma$ produced by TUPAQ satisfies \emph{V-Regularity}.
+\begin{proof}
+We will construct a linearization $L$ of all operations in $ops(\sigma)$.
+First, we will order all of the updates by lexicographical order of their tags.
+That is, $\forall u_1,u_2\in updates(\sigma)\ldotp \tau_{w_1} < \tau_{w_2}
+\implies u_1 <_L u_2$. By lemma~\ref{lemma:unique-tags} this
+totally orders all updates. A read operation $r_{c_i}\in reads(\sigma)$ from client $c_i$ will be
+inserted immediately after the update in which the read value was written. If
+multiple reads are inserted after the same update, the reads can be arbitrarily
+ordered first by client id, and then by process order of the client.
+
+(Legality) Consider an observer $o$ that observes an update
+$u$.\\
+\textit{Case 1}: ($o \in reads(\sigma)$) Because $o$ is
+inserted immediately after $u$, clearly there is no $u'$
+such that $u <_L u' <_L o$.\\
+\textit{Case 2}: ($o \in rmws(\sigma)$) Let $\tau_u =
+(ts_u,id_u,rmwc_u)$; then by line~\ref{lst:line:rmw-tag} of
+algorithm~\ref{alg:rmw-recv}, $\tau_o = (ts_u,id_u,rmwc_u+1)$.
+Suppose for a contradiction that $\exists u'$ with tag
+$\tau_{u'} = (ts_{u'},id_{u'},rmwc_{u'})$ such that
+$u <_L u' <_L o$. By the construction of $L$, this implies
+that $\tau_u < \tau_{u'} < \tau_{o}$. If $ts_u < ts_{u'}$,
+this is a contradiction because $ts_o = ts_u$, but
+$\tau_{u'} < \tau_o$. If $ts_u = ts_{u'}$ and $id_u < id_{u'}$,
+this is a contradiction because $ts_o = ts_u = ts_{u'}$
+and $id_o = id_u$, but $\tau_{u'} < \tau_o$. Otherwise,
+$ts_u = ts_{u'}$, $id_u = id_{u'}$, and
+$rmwc_u < rmwc_{u'} \implies rmwc_u + 1 \leq rmwc_{u'}$.
+This implies that $ts_o = ts_u = ts_{u'}$,
+$id_o = id_u = id_{u'}$, and $rmwc_o = rmwc_u+1 \leq rmwc_{u'}$.
+Since $L$ is a total order, $rmwc_o \neq rmwc_{u'}$, but this
+is a contradiction because $\tau_{u'} < \tau_o$.\\
+
+(Real-Time Constraints)
+Let the \textit{first round of communication} for an update $u$ be:
+\begin{itemize}
+\item{The $\text{WRITE-1}$ round if $u$ is a write.}
+\item{The $\text{PREPARE}$ round if $u$ is a rmw.}
+\end{itemize}
+Let the \textit{last round of communication} for an update $u$
+be:
+\begin{itemize}
+\item{The $\text{WRITE-1}$ round if $u$ is a fast write.}
+\item{The $\text{WRITE-2}$ round if $u$ is a slow write.}
+\item{The $\text{COMMIT}$ round if $u$ is an rmw.}
+\end{itemize}
+Consider two updates $u_1$ and $u_2$ such that $u_1 <_\sigma u_2$.
+\end{proof}
+\end{theorem}
