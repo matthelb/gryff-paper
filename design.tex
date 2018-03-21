@@ -191,13 +191,14 @@ In a schedule $\sigma$ produced by TUPAQ, for an update
 $u\in updates(\sigma)$, $\tau_u = (ts_u,id_u,rmwc_u)$ is the
 \emph{tag} assigned to $u$:
 \begin{itemize}
-%\item{If $u\in writes(\sigma)$ and $u$ completes after $\text{WRITE-1}$,
-%$\tau_u$ is maximum tag determined on line~\ref{lst:line:write-max-ts}
-%of algorithm~\ref{alg:write-client}.}
-\item{If $u\in writes(\sigma)$ %and $u$ \emph{does not} complete after $\text{WRITE-1}$,
-$\tau_u$ is the tag determined on line~\ref{lst:line:write-slow-tag-2} of
-algorithm~\ref{alg:write-client}.}% either line~\ref{lst:line:write-slow-tag-1}
-%or line~\ref{lst:line:write-slow-tag-2} of algorithm~\ref{alg:write-client}.}
+\item{If $u\in writes(\sigma)$ and $u$ completes after
+$\text{WRITE-1}$, $\tau_u$ is maximum tag determined on
+line~\ref{lst:line:write-max-ts} of
+algorithm~\ref{alg:write-client}.}
+\item{If $u\in writes(\sigma)$ and $u$ \emph{does not} complete
+after $\text{WRITE-1}$, $\tau_u$ is the tag determined on
+line~\ref{lst:line:write-slow-tag-2} of
+algorithm~\ref{alg:write-client}.}
 \item{If $u\in rmws(\sigma)$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
 of algorithm~\ref{alg:rmw-recv} for the proposal that is accepted and committed.}
 \end{itemize}
