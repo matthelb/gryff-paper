@@ -1,4 +1,12 @@
 \section{Design}
+\begin{itemize}
+  \item Describe the basic components of the protocol: tags, colors, dependencies; and how they
+    are used in the read, write, and RMW operations (textual descriptions and algorithm figures).
+  \item Sketch a proof of correctness.
+  \item Discuss small optimizations that don't require changing the proof sketch much/at all:
+    early termination of RMWs when to-be-committed value has already been overwritten, invoking
+    green-ing RMWs in the background to allow for more fast writes, etc.
+\end{itemize}
 \subsection{Protocol}
 \subsubsection{Client Protocol}
 

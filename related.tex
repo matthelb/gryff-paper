@@ -1,6 +1,11 @@
 \section{Related Work}
 \label{sec:related}
-Cassandra’s compare and swap operation (CAS) utilizes a four round protocol to
+\begin{itemize}
+  \item How does Active Quorum Systems related to our work (most closely related)?
+  \item Besides consensus and atomic register protocols mentioned earlier, what
+    other work has been done in these areas, especially for geo-replicated storage?
+\end{itemize}
+\mb{Cassandra’s compare and swap operation (CAS) utilizes a four round protocol to
 achieve linearizability with other CAS operations. However, the protocol was not
 designed to interact with concurrent read and write operations. As a result,
 consistency violations can occur in the presence of concurrent reads and writes.
@@ -17,5 +22,5 @@ reads and read-modify-writes must block on the execution of all preceding
 interfering commands. In order for EPaxos to commit in a single round trip, a
 fast path quorum size of $3N/4$ servers must be alive and respondent.
 Consequently, EPaxos must wait to hear from the $3N/4$\textsuperscript{th} nearest
-replica when committing on the fast path.
+replica when committing on the fast path.}
 
