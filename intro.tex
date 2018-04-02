@@ -1,58 +1,58 @@
-%%%\vspace{-1ex}
 \section{Introduction}
 \label{sec:intro}
-Modern replicated data stores are built to meet the high performance demands of
-today’s web applications. High throughput, scalable data stores are desirable
-for the developers of these applications so that finite computational resources
-can be frugally used to meet demands. Low latency geo-replicated data stores
-are desirable for the users of these applications so that their interactions
-with the application require less waiting for communication with the data
-store.
+Setup
+\begin{itemize}
+  \item Geo-replicated storage systems need to provide strong consistency
+    and strong semantics (RMW) to application developers in order to simplify
+    application logic and reduce user-observable anomalies.
+  \item Prevailing method for achieving these properties is to choose your
+    favorite consensus protocol and implement a replicated state machine
+    that uses the consensus protocol to determine which commands belong in
+    which slots of a totally ordered log.
+  \item Even though strong semantics (RMW) make up only a small fraction of the
+    overall storage system workload in many real-world systems, this aforementioned
+    design (SMR with consensus) incurs a high cost (tail latency, throughput) on
+    every operation.
+\end{itemize}
 
-Because of these demands, quorum-based data replication protocols have become
-popular in modern data stores (such as Dynamo, Cassandra, and Riak).
-Quorum-based protocols do not rely on consensus to maintain consistent data,
-so high latency and throughput costs of state machine replication can be
-avoided. These quorum-based protocols can also easily be configured to
-provide lower latency writes at the cost of lower levels of data consistency.
+Contributions
+\begin{itemize}
+  \item We present TUPAQ, a strongly consistent replication protocol for geo-replicated
+    storage that only pays for the cost of strong semantics (RMW) when needed.
+  \item TUPAQ unifies quorum systems (atomic registers) with consensus protocols by
+    demonstrating how weak (consensus power) read and write operations can be consistently
+    ordered with strong (consensus power) read-modify-write operations.
+  \item We present a new tradeoff between linearizability and sequential consistency
+    that allows TUPAQ to provide latency-optimal read operations while preserving 
+    application correctness (sequential consistency) and preventing most important
+    user observable anomalies (regularity).
+\end{itemize}
 
-The major drawback to the quorum-based approach is that the set of supported
-operations is restricted to only simple reads and writes of objects. At the
-other end of the spectrum lie state machine replication protocols, which
-support arbitrary operations (compare-and-swap, read-modify-write, etc.) on
-objects. In contrast to quorum-based protocols, SMR protocols are complex in
-their implementation and solve a much harder problem than providing consistent
-reads and writes for an object.
+Evaluation
+\begin{itemize}
+  \item We compare TUPAQ with other protocols for strongly consistent geo-replicated
+    storage (Multi-Paxos, EPaxos, ABD)
+  \item By only paying the cost of consensus for RMW operations, TUPAQ achieves a
+    ~X\% reduction in median latency and a ~Y\% reduction in tail latency over
+    existing systems
+  \item The effects of TUPAQ's low tail latency are amplified at scale. Under a workload
+    that emulates the fa n-out effect of requests to large scale web services, TUPAQ
+    achieves an $\Omega$\% reduction in end-to-end latency for user requests.
+  \item TUPAQ's leaderless design allows it to achieve similar throughput levels to
+    existing leaderless protocols and a ~Z\% increase over leader-based protocols.
+    It also remains highly available despite the failure of any single replica.
+\end{itemize}
 
-While developers can avoid this juxtaposition of the performance and simplicity
-of quorum-based protocols and the robustness and flexibility of SMR protocols
-by individually choosing a protocol for each object based on its own needs in
-the application, there are some cases where a developer may desire high
-performance simple reads and writes along with occasional higher level
-operations.
-
-In this paper, we present TUPAQ, the first data store that allows the same
-object to be manipulated by both (high performance read and write operations)
-and read-modify-write operations. TUPAQ achieves this hybrid functionality by
-combining a quorum-based protocol for reads and writes with a SMR protocol for
-read-modify-write operations.
-
-TUPAQ is unlike other quorum-based data stores, such as Cassandra, in that an
-object on which read-modify-write operations are invoked can also be read from
-and written to while guaranteeing consistency and expected behavior. TUPAQ is
-unlike data stores based on SMR, such as EPaxos-based data stores, in that
-consensus is not required when performing simple read and write operations on
-an object. At the core of TUPAQ is a novel protocol for providing read, write,
-and read-modify-write operations while guaranteeing strong consistency. 
-
-[A high level overview of the new protocol will go here. It will definitely
-include some key insights in the design of the protocol.]
-
-[A brief description of the evaluation of the system will go here.  It will
-highlight some important results.]
-
-[A list of contributions will go here.  This will guide readers and reviewers
-on what to really pay attention to, check, and learn from as they read the
-paper.  (It will also fold in some of the roadmap, and there will not be a
-separate roadmap paragraph.)]
+Roadmap
+\begin{itemize}
+  \item Section 2 will provide background and motivation for unifying quorum systems
+    with consensus.
+  \item Section 3 will discuss the motivation for regular sequential consistency in
+    the context of state-of-the-art quorum system protocols.
+  \item Section 4 will discuss the design/correctness and Section 5 will discuss the
+    implementation of TUPAQ
+  \item Section 6 will discuss the various evaluations mentioned in the intro.
+  \item Section 7 will place TUPAQ in the context of related works, while Section 8
+    will conclude.
+\end{itemize}
 

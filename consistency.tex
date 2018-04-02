@@ -1,4 +1,19 @@
-\section{Definitions}
+\section{Consistency}
+
+\begin{itemize}
+  \item Discuss state-of-the-art protocols for distributed shared registers (ABD, ABD-Regular,
+    fast write protocol) and known lower bounds on latency for reads and writes (fast reads
+    impossibility, fast writes impossibility)
+  \item Target regularity because it provides latency optimal reads and only differs from
+    linearizability with respect to the ordering of reads in real time.
+  \item Target sequential consistency because it is equivalent to linearizability in terms
+    of application correctness.
+  \item Introduce regular sequential consistency and explain how the RR-constraint from
+    linearizability for processes that are causally unrelated is not an important anomaly.
+  \item Discuss passwords scenario?
+\end{itemize}
+
+\mb{
 \subsection{Preliminaries}
 The system consists of a set $S$ of server processes numbered $s_0$ to $s_n$
 and a set of client processes $C$ numbered $c_0$ to $c_m$.
@@ -79,4 +94,4 @@ properties:
 \end{itemize}
 For the rest of this document, will consider $\mathbb{Q}$ to be the set of all
 majority sets of $S$.
-
+}

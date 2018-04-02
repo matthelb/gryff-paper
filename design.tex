@@ -22,18 +22,19 @@
 \label{alg:write-client}
 \begin{algorithmic}[1]
 \Function{Write}{$v$}
-  \State \textbf{send} $(\text{WRITE-1})$ to all $s \in S$
+  \State $wc \gets wc + 1$
+  \State \textbf{send} $(\text{WRITE-1},v,id,wc)$ to all $s \in S$
   \State \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
   \State $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$ \label{lst:line:write-max-ts}
-	%\If{$\exists s\in Q: resp_s=\text{RED}$}
+	\If{$\exists s\in Q: resp_s=\text{RED}$}
 		%\If{$\exists s\in Q: resp_s=\text{GREEN}\land \tau_s = \tau_{max}$}
     %  \State $\tau \gets (ts_{max},id_{max},rmwc_{max})$ \label{lst:line:write-slow-tag-1}
 		%\Else
       \State $\tau \gets (ts_{max}+1,id,0)$ \label{lst:line:write-slow-tag-2}
 		%\EndIf
-  	\State \textbf{send} $(\text{WRITE-2}, v, \tau)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
+  	\State \textbf{send} $(\text{WRITE-2},v,\tau,id,wc)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
   	\State \textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ \label{lst:line:wait-write-2-resp}
-	%\EndIf
+	\EndIf
 \EndFunction
 \end{algorithmic}
 \end{algorithm}
@@ -43,7 +44,8 @@
 \label{alg:rmw-client}
 \begin{algorithmic}[1]
 \Function{RMW}{f}
-	\State \textbf{send} $(\text{RMW}, f)$ to local $s \in S$
+  \State $wc \gets wc + 1$
+	\State \textbf{send} $(\text{RMW},id,wc,f)$ to local $s \in S$
 	\State \textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
 	\State \Return $v$
 \EndFunction
@@ -56,7 +58,6 @@
 \caption{Server procedure for receiving a READ from client $c_{id}$.}
 \label{alg:read-recv}
 \begin{algorithmic}[1]
-\small
 \Function{ReadRecv}{\null}
   \State \textbf{send} $(\text{READ-RESP}, currv, (currts, currid, currrmwc))$ to $c_{id}$
 \EndFunction
@@ -67,14 +68,13 @@
 \caption{Server procedure for receiving a WRITE-1 from client $c_{id}$.}
 \label{alg:write-1-recv}
 \begin{algorithmic}[1]
-\small
-\Function{Write1Recv}{$v, id$}
-	%\State $resp \gets color$
-	%\If{$color = \text{GREEN}$}
-	%	\State $(currts, currid, currrmws) \gets (currts+1, id, 0)$
-	%	\State $currv \gets v$
-	%	\State $color \gets \text{RED}$
-	%\EndIf
+\Function{Write1Recv}{$v,id,wc$}
+	\State $resp \gets color$
+	\If{$color = \text{GREEN}$}
+		\State $(currts, currid, currrmws) \gets (currts+1, id, 0)$
+		\State $currv \gets v$
+		\State $color \gets \text{RED}$
+	\EndIf
   \State \textbf{send} $(\text{WRITE-1-RESP}, (currts, currid, currrmwc), resp)$ to $c_{id}$
 \EndFunction
 \end{algorithmic}
@@ -88,6 +88,7 @@
   \If{$\tau > (currts, currid, currrmwc)$} \label{lst:line:write-2-overwrite-tag}
     \State $(currts, currid, currrmwc) \gets \tau$ \label{lst:line:write-green-set-tag}
     \State $currv \gets v$
+    \State $color \gets \text{RED}$
   \EndIf
   \State \textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$
 \EndFunction
@@ -99,7 +100,7 @@
 \label{alg:rmw-recv}
 \begin{algorithmic}[1]
 \small
-\Function{RMWRecv}{$f$}
+\Function{RMWRecv}{$f,id,wc$}
 	\State $committed \gets \mathbf{false}$
 	\While{$\lnot committed$}
 		\State $b \gets \Call{ChooseNextBallot}{\null}$
@@ -123,12 +124,12 @@
 			\State \textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
 				$s \in Q'$ for some $Q' \in \mathbb{Q}$
 			\If{$\forall s\in Q'\ldotp~b=b_s$}
-				%\If{received $(\text{PROMISE},...)$ from all $s \in S$}
-				%	\State $newcolor \gets GREEN$
-				%\Else
-				%	\State $newcolor \gets RED$
-				%\EndIf
-				\State \textbf{send} $(\text{COMMIT},prop)$ to all $s \in S$%,newcolor)$ to all $s \in S$
+				\If{received $(\text{PROMISE},...)$ from all $s \in S$}
+					\State $newcolor \gets GREEN$
+				\Else
+					\State $newcolor \gets RED$
+				\EndIf
+				\State \textbf{send} $(\text{COMMIT},prop,newcolor)$ to all $s \in S$
 				\State \textbf{wait} until receive $(\text{COMMIT-RESP})$ from all $s \in Q''$ for
 					some $Q'' \in \mathbb{Q}$
 				\State $committed \gets ownProp$
@@ -148,7 +149,7 @@
 	\If{$b > currb$}
 		\State $currb \gets b$
 	\EndIf
-	%\State $color \gets \text{RED}$
+	\State $color \gets \text{RED}$
 	\State \textbf{send} $(\text{PROMISE},currb,accepted,currv,$
 		$(currts,currid,currrmwc))$ to $s_{id}$
 \EndFunction
@@ -172,11 +173,11 @@
 \caption{Server procedure for receiving a COMMIT from server $s_{id}$.}
 \label{alg:commit-recv}
 \begin{algorithmic}[1]
-\Function{CommitRecv}{$v,\tau$}%,newcolor$}
+\Function{CommitRecv}{$v,\tau,newcolor$}
 	\If{$\tau > (currts,currid,currrmwc)$} \label{lst:line:commit-overwrite-tag}
 		\State $(currts,currid,currrmwc) \gets \tau$
 		\State $currv \gets v$		
-		%\State $color \gets newcolor$
+		\State $color \gets newcolor$
 	\EndIf
 	\State $currb \gets \bot$
 	\State $accepted \gets \bot$

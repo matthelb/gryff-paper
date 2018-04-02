@@ -1,2 +1,17 @@
 \section{Background}
 \label{sec:background}
+\begin{itemize}
+  \item Herlihy's consensus hierarchy tells us that $n$-process consensus can
+    be solved with a sequential read-modify-write object. FLP implies, then, that
+    a sequential read-modify-write object which always terminates cannot be implemented
+    in an $n$-process asynchronous system if even a single process can fail by crashing.
+  \item This is in contrast to atomic registers, which can be implemented in the aforementioned
+    system such that read and write operations always terminate.
+  \item In practice, consensus protocols ensure eventual termination through randomized timeouts, etc.
+    However, contention between concurrent operations (Paxos duelling proposers) still results in increased
+    latency. This effect is amplified at scale, when the end-to-end latency of a request is determined by
+    the slowest latency of all sub-requests.
+  \item Thus, we seek a protocol that can guarantee termination for read and writer operations as atomic
+    registers do, but that supports stronger read-modify-write operations, which we can only guarantee to
+    terminate with high probability (or after the network becomes synchronous).
+\end{itemize}
