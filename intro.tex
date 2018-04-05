@@ -4,7 +4,7 @@ Setup
 \begin{itemize}
   \item Geo-replicated storage systems need to provide strong consistency
     and strong semantics (RMW) to application developers in order to simplify
-    application logic and reduce user-observable anomalies.
+    application logic and reduce user-observable anomalies. \wl{It would be great to cite/show that this is the dominant approach/state-of-the-art in research *and* practice.}
   \item Prevailing method for achieving these properties is to choose your
     favorite consensus protocol and implement a replicated state machine
     that uses the consensus protocol to determine which commands belong in
@@ -13,8 +13,10 @@ Setup
     overall storage system workload in many real-world systems, this aforementioned
     design (SMR with consensus) incurs a high cost (tail latency, throughput) on
     every operation.
+    \wl{I was surprised there wasn't more discussion of tail at scale, and why the latency costs really matter.}
 \end{itemize}
 
+\wl{I think you should include a high-level sketch of the design of the system so reads know what to expect in the rest of the paper.  You should also include your *key insights* and (relatively) precisely describe the new tradeoff you are presenting (i.e., your table).}
 Contributions
 \begin{itemize}
   \item We present TUPAQ, a strongly consistent replication protocol for geo-replicated
@@ -27,6 +29,8 @@ Contributions
     application correctness (sequential consistency) and preventing most important
     user observable anomalies (regularity).
 \end{itemize}
+
+\wl{You also should mention your limitations, i.e., no sharding.}
 
 Evaluation
 \begin{itemize}
@@ -43,7 +47,7 @@ Evaluation
     It also remains highly available despite the failure of any single replica.
 \end{itemize}
 
-Roadmap
+Roadmap \wl{I prefer a list of explicit contributions that integrates a roadmap (or a subset of a roadmap).  Roadmaps by themselves are mostly wasted space that readers skip.}
 \begin{itemize}
   \item Section 2 will provide background and motivation for unifying quorum systems
     with consensus.

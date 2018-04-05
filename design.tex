@@ -1,4 +1,5 @@
 \section{Design}
+\wl{There is a lot here to flesh out and explain!  I recommend you start with motivation, use an example or two to keep things easy to understand, highlight your key insights, and use diagrams to explain things so they are easy to understand.}
 \begin{itemize}
   \item Describe the basic components of the protocol: tags, colors, dependencies; and how they
     are used in the read, write, and RMW operations (textual descriptions and algorithm figures).
@@ -24,6 +25,7 @@
 \EndFunction
 \end{algorithmic}
 \end{algorithm}
+\wl{This algorithm does not include RMW promotion yet.}
 
 \begin{algorithm}
 \caption{Client write procedure.}
@@ -59,6 +61,8 @@
 \EndFunction
 \end{algorithmic}
 \end{algorithm}
+
+\wl{It might be clearer to keep the code for clients all together with global variables defined at the top. Same for servers. (With RMW still separated out.)}
 
 \subsubsection{Server Protocol}
 
@@ -192,6 +196,8 @@
 \EndFunction
 \end{algorithmic}
 \end{algorithm}
+
+\wl{Have *any* commit reset the current ballot seems sketchy to me.  Are you sure this is okay? (I was expecting it to only do that if curr\_rmwc matched or something like that.)}
 
 \subsection{Correctness}
 
