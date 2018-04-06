@@ -28,12 +28,12 @@ Our goals are:
 Figure~\ref{fig:eval_summary} summarizes our main results.
 
 \subsection{Implementation}
-* TUPAQ is implemented in ??? lines of Go code
+* TUPAQ is implemented in ??? lines of Go code\\
 * All parts of the design are implemented except for ???.\\
 * We try to achieve the same properties as other protocols in the EPaxos
 codebase (disk syncing, marshalling, etc.) for best comparison.\\
 * The implemnetation of TUPAQ will be publicly availabe on
-Github
+Github by the time of publication
 
 \subsection{Baselines and Workloads}
 \paragraph{Baselines}.\\
@@ -44,8 +44,8 @@ EPaxos\\
 * Best point of comparison for TUPAQ and represents the state of the art\\
 * Provides one round trip operations in the absence of conflicts and the
 liveness of approximately 3/4 of the replicas.
-Mencius\\
-Generalized Paxos\\
+Mencius\\ \wl{Not necessary for submission because not state-of-the-art.}
+Generalized Paxos\\ \wl{Not necessary for submission because not state-of-the-art.}
 * Message complexity means througphut comparisons might not be necessary\\
 * More of a theoretical protocol that isn't used in practice\\
 ABD\\
@@ -55,7 +55,7 @@ case for reads and write (almost as bad as Basic Paxos)\\
 \paragraph{Workloads}.\\
 \begin{itemize}
   \item A typical workload: 95\% reads, 4\% writes, 1\%
-    read-modify-writes with 2\% of operations interfering.
+    read-modify-writes with 2\% of operations interfering. \wl{Is there only 1 ``object'' with interference dictating how often access to the 1 ``object'' access the same data?}
   \item Best case TUPAQ: 99\% reads, 1\% writes, X\%
     interference (also includes ABD)
   \item Worst case TUPAQ: 100\% RMW, high \% interference
@@ -64,7 +64,7 @@ case for reads and write (almost as bad as Basic Paxos)\\
     N sub-requests to the storage system(s). The proxy
     server returns to the client only when all N requests
     have finished. N requests are comprised of the
-    aforementioned typical workload proportions.
+    aforementioned typical workload proportions. \wl{There will be a bit of setup you need to describe for this experiment. For instance, where are all the leaders for multipaxos? It might be good to defer the description of these experiments in detail to the subsection that will describe them and put a short forward pointer here.  This will keep the experimental details and related results closer to each other.}
 \end{itemize}
 
 \subsection{Configuration and Calibration}
@@ -79,19 +79,20 @@ case for reads and write (almost as bad as Basic Paxos)\\
 ** 7: + Australia, Germany (my choices)\\
 * Latencies simulated with tc. One-way delays grabbed from
 https://www.cloudping.co/\\
+\wl{Chose emulab + emulated latencies for the experiments to improve reproducability.  Can you promise to share your epxerimental scripts on github by the time of publication? :)}
 
 \paragraph{Experimental Parameters}.\\
 * Replication factor $\in\{3,5,7\}$ with one replica in each
-of the aforementioned regions\\
+of the aforementioned regions\\ \wl{and one client machine in each region}
 * Multi-Paxos/Generalized Paxos leader located in California
-for all experiments
+for all experiments\\
 * Closed loop clients per server = varied to control load and contention for most experiments\\
 * Any other parameters????
 
 \paragraph{Measurement details}.\\
 * Each experiment lasts ??? seconds, with the first ??? and last ??? seconds excluded from results to avoid start up, cool down, and client synchronization artifacts\\
 * Each experiment is run ??? times. The median across all trials is
-reported. what about 99th percentile? (or some indication of variance?)\\
+reported. what about 99th percentile? (or some indication of variance?)\\ \wl{Yes you should either talk about variance here, or add error bars to your graphs.}
 * A latency is recorded for each successfully completed
 operation and \%tile statistics are computed for each experiment
 based on the set of recorded latencies.\\
@@ -102,6 +103,7 @@ based on the set of recorded latencies.\\
 \subsubsection{Geo-replicated throughput/latency}
 Evaluate how TUPAQ compares to the baselines in overall
 performance.
+\wl{You should gather the data for these throughput-latency graphs, but I suspect we'll end up with another presentation that is more focused on demonstrating how you've improved the state-of-the-art in latency.  For instance, latency CDF at 75\% the max throughput of the systems (a reasonable steady-state operating point) might be the key graphs. These results with detailed stats to make CDFs should be a superset of what will ultimately be plotted, so then we can quickly iterate on what to plot!}
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
     \placeholder{
@@ -197,16 +199,19 @@ performance.
 \end{figure*}
 \subsubsection{End-to-end tail latency at scale}
 Evaluate how TUPAQ compares to baselines in tail latency.
+\wl{Shouldn't you also have an experiment with RMW? I favor matching the setting of your earlier workloads, i.e., 99:1:0 and 95:4:1.}
 \begin{figure}[t]
   \placeholder{
     histogram:\\
     - categories: TUPAQ, ABD, Multi-Paxos, EPaxos, Generalized Paxos, Mencius\\
-    - y-axis: 95th \%tile latency with 99th \%tile latency as whisker bars
+    - y-axis: 95th \%tile latency with 99th \%tile latency as whisker bars \wl{For end-to-end latency, don't you care more about median latency that outliers? Because the outliers will make their way into the median at scale? Also, I'd probably prefer a CDF here so we can really see all the differences.}
   }
   \caption{End-to-end latency of a request to a large scale
   web service. Workload is 99\% reads, 1\% writes with 2\%
   command interference. N=3 replicas.}
 \end{figure} 
+
+\subsection{Experiments (nice-to-have for camera ready)}
 \subsubsection{Performance under failures}
 Evaluate how TUPAQ's performance changes relative to its
 failure-free performance when one or multiple replicas fail.
@@ -241,4 +246,14 @@ failure-free performance when one or multiple replicas fail.
   injected into replica 2 at time $t_3$. N = 7 replicas}
 \end{figure*} 
 
-\subsection{Experiments (nice-to-have for camera ready)}
+\subsubsection{State-space Exploration}
+* The experimental setup has many parameters.  It would be good to
+explore that space to get an idea of what performance would look like
+under many different settings.\\
+* Parameters include\\
+** \# replicas\\
+** replica locations (i.e., latency matrix)\\
+** leader location\\
+** read:write:RMW ratio\\
+** interference rate\\
+** beefiness of servers used\\
