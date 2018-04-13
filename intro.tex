@@ -1,5 +1,45 @@
 \section{Introduction}
 \label{sec:intro}
+Geo-replicated data stores form the backbone of modern web-systems and
+infrastructure because redundant copies of data stored in geographically
+distinct locations are unlikely to become unavailable simultaneously.
+However, geo-replication is fundamentally at odds with the low latency
+required by both highly interactive and mission-critical applications.
+Propagating data between different geographic regions can takes tens to
+hundreds of milliseconds, which can be the difference in millions of
+dollars of revenue~\cite{} and in saving lives~\cite{}\mb{natural disaster warning systems?}.
+
+The tradeoff between geo-replication and low-latency is further exacerbated
+by the need for strong consistency and strong semantics from data stores.
+Strongly consistent data stores are easier to program against, and thus, improve
+engineering efficiency and reducing development costs~\cite{}. Strong semantics
+enable developers to design high performance applications that are less prone
+to bugs. The importance of these properties is regaining popularity in both
+research~\cite{} and practice~\cite{}.
+
+In large-scale web-systems, the user experience is dominated by the tail of
+the latency distribution for operations to the backing store~\cite{}. Because
+a single page load may fan-out into hundreds of requests that read and write
+data to and from various subsystems, the overall page load time is determined
+by the slowest of these subrequests. Thus, geo-replicated data stores for
+today's large-scale web-systems must be designed not to reduce best case
+operation latencies, but to improve worst case operation latencies. While
+these affect the high percentiles of latencies at the granularity of individual
+operations, worst case latencies to retrieve and update data affect the average
+user experience at scale.
+
+To provide these strong properties in a geo-replicated setting, many commercial~\cite{},
+open-source~\cite{}, and research~\cite{} systems use state machine replication via
+consensus. Previous work has focused on reducing the complexity of implementing
+consensus protocols and improving the best case latency of operations under certain
+workloads. Yet systems designed in this way typically skirt the FLP impossibility
+result by weakening the termination property of consensus, and thus become susceptible
+to higher worst case latencies.
+
+In light of these shortcomings of existing approaches, we propose TUPAQ, a strongly
+consistent replication protocol designed for low worst case latency in wide-area
+networks without sacrificing strong semantics. 
+
 Setup
 \begin{itemize}
   \item Geo-replicated storage systems need to provide strong consistency
