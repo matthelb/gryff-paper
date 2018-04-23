@@ -37,13 +37,61 @@ developers.
 We propose a new approach to providing strongly consistent replicated storage that
 only pays for the cost of these strong synchronization operations when needed. By
 unifying Paxos with simpler quorum-based protocols, we can provide all the advantages
-strong consistency with strong semantics to developers without imposing high latencies
+strong consistency with strong semantics without imposing high latencies
 on users of large scale web applications.
 
-TUPAQ is our system that demonstrates this approach. TUPAQ provides latency-optimal
-read operations in all cases, despite other concurrent operations or node failures.
-TUPAQ also provides bounded latency write operations that are guaranteed to terminate
-and read-modify-write operations for stronger synchronization.
+TUPAQ is our system that demonstrates this approach. TUPAQ always provides latency-optimal
+read operations, despite other concurrent operations or node failures. TUPAQ also provides
+bounded latency write operations that are guaranteed to terminate and read-modify-write operations
+for stronger synchronization.
+
+The key insight in TUPAQ is that the timestamping mechanisms of quorum based protocols that allow
+reads and writes to be totally ordered implicitly form an operation log that can be leveraged to
+consistently order read-modify-write operations without explicitly maintaining a log. \mb{need more thorough explanation}
+
+TUPAQ ensures that read-modify-write operations are ordered consistently with respect to their
+base states using a novel timestamping mechanism called \emph{cytokinetic timestamps}. For the total
+order of operations to be legal, no operation can exist between a read-modify-write and its base
+update that updates the state of the same object. Cytokinetic timestamps maintain this condition by
+forcing read-modify-write operations to diverge directly from their base updates, using the same
+high order bits for their timestamps.
+
+TUPAQ's read operations are latency-optimal in that they always terminate after one round-trip
+to the nearest quorum of alive servers. TUPAQ achieves this property by exploiting a new trade-off
+between linearizability and sequential consistency: \emph{regular sequential consistency}.
+Regular sequential consistency is the union of two existing consistency models, regularity and
+sequential consistency. Sequential consistency maintains application correctness, but admits
+anomalous executions from the perspective of application users. On the other hand, regularity,
+unlike linearizability, allows all read operations to be fast, but admits executions not
+equivalent to legal non-distributed executions. The union of these two models into regular
+sequential consistency allows us to provide fast reads, maintain application correctness,
+and eliminate all important user observable anomalies.
+
+TUPAQ is designed to provide low tail latency for a sufficiently large class of workloads that
+are typical of large scale web applications. Namely, TUPAQ's latency-optimal read operations
+are best utilized in read-heavy workloads where writes and read-modify-writes are infrequent or
+off the critical path of end-user requests. TUPAQ also does not consider sharding.
+
+We have implemented TUPAQ in the same framework as other strongly consistent replication
+protocols such as Multi-Paxos~\cite{paxos}, EPaxos~\cite{epaxos}, and ABD~\cite{abd}. We
+ran experiments on Emulab, using Linux Traffic Control to emulate wide-area network latencies.
+Our experiments explored variations of YCSB that are representative of workloads in large
+scale web applications. Our evaluation shows that TUPAQ achieves tail latencies $\geq X$\%
+lower than existing systems. Moreover, TUPAQ achieves median end-to-end latencies $\geq Y$\%
+lower than existing systems.
+
+The contributions of this paper are:
+\begin{itemize}
+    \item A new approach to providing strongly consistent replicated storage that only pays
+      for the cost of expensive synchronization operations when needed.
+    \item A new tradeoff between linearizabiltiy and sequential consitency, regular sequential consistency,
+      that allows all read operations to be fast without admitting incorrect executions.
+    \item The design and implementation of TUPAQ, a system that exploits these new approaches to
+      make strong consistency more usable for a class of workloads typical of large scale web applications.
+    \item An evaluation of \sys{} that demonstrates how removing the possibility of latency outliers
+      vastly improves the median user experience.
+\end{itemize}
+
 
 %Setup
 %\begin{itemize}
