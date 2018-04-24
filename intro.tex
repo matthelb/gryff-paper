@@ -59,11 +59,11 @@ high order bits for their timestamps.
 TUPAQ's read operations are latency-optimal in that they always terminate after one round-trip
 to the nearest quorum of alive servers. TUPAQ achieves this property by exploiting a new trade-off
 between linearizability and sequential consistency: \emph{regular sequential consistency}.
-Regular sequential consistency is the union of two existing consistency models, regularity and
+Regular sequential consistency is the intersection of two existing consistency models, regularity and
 sequential consistency. Sequential consistency maintains application correctness, but admits
 anomalous executions from the perspective of application users. On the other hand, regularity,
 unlike linearizability, allows all read operations to be fast, but admits executions not
-equivalent to legal non-distributed executions. The union of these two models into regular
+equivalent to legal non-distributed executions. The intersection of these two models into regular
 sequential consistency allows us to provide fast reads, maintain application correctness,
 and eliminate all important user observable anomalies.
 
