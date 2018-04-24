@@ -1,3 +1,26 @@
+\wl{High-level feedback:\\
+%
+1) Motivation feels oversold. You want a story you can backup. See
+discussion around P2.\\
+%
+2) Many things come out of nowhere and will be confusing to most
+readers.  I point this out several places below.  Intros (and other
+parts of papers like this) force readers to reread section multiple
+times to understand what is really being said, and in this case, what
+they missed.  Some readers wont do this and even those that do are
+much more likely to be confused about what you are really trying to
+say.  Its better to structure things so all readers will understand
+what you mean correctly in 1 reading pass.  I recommend the method
+described by this paper:
+\url{http://www.cs.princeton.edu/~wlloyd/resources/science-of-writing.pdf}
+%
+3) Related to the point above.  There are many places where things
+don't connect.  Often I expect them to connect later, but then they
+don't. See comment about ``asynchrony'' below.\\
+%
+4) Overall, this is a solid first draft for an intro!!\\
+}
+
 \section{Introduction}
 \label{sec:intro}
 Large-scale web applications rely on replication to provide the abstraction
@@ -9,6 +32,8 @@ anomalous states of data. Recent systems from both academia~\cite{scatter,redblu
 ramcloud,nopaxos} and industry~\cite{spanner,megastore,cockroach,etcd}
 demonstrate this trend.
 
+\wl{Nit: Perhaps you can have more ``recent'' examples? Or point to a more recent trend?}
+
 Strong consistency has not, however, been widely adopted by globally distributed
 web applications because these properties are typically guaranteed by extra communication
 and more complex state management mechanisms, both of which are at odds with the low
@@ -19,13 +44,34 @@ need not only to provide low latency in the best case under normal operation, bu
 provide tight bounds for the latencies of operations on the critical path of user requests
 to see more adoption at scale.
 
+\wl{This motivation lays out a very bold case.  Initially it seems
+  this paper will result in the wide-adoption of strong consistency
+  for geo-distributed apps ... woah! Then by the end it says ``more
+  adoption at scale''.  This is less bold and more vague, but also
+  points to adoption at the primary motivation.  Some readers, will
+  then think about evaluating the full paper for how likely they think
+  it will be to adopted at scale.  Later they learn we don't consider
+  sharding ...  and that allows them to lazily try to reject the paper
+  :(\\
+%
+  Perhaps a slightly less ambitious initial case would fare better.
+  Maybe there is currently a big tradeoff between strong consistency
+  and latency.  While this is known and obvious for common-case
+  latency, its actually much worse than that for tail latency... and
+  tail latency is actually super important! ... and your goal is to
+  remove that extra tradeoff for tail latency?}
+
+
 Traditional approaches to providing strong consistency, namely Paxos and the family of
 Paxos-like protocols~\cite{paxos,fastpaxos,gpaxos,epaxos,mencius}, do not provide the
 low tail latency desired by applications. In order to safely execute operations in
 the presence of asynchrony and failures, their performance degrades under various
-forms of concurrency. Moreover, they maintain complex data structures and run
+forms of concurrency.
+\wl{This made me think that you'd come back to this at some point.  Asynchrony and failures seem rather important and the implication (especially if you don't mention them again) is that you're not going to be safe in there presence.}
+Moreover, they maintain complex data structures and run
 periodic auxiliary routines, which further contribute toward increased variance
 of latency.
+\wl{Also, you don't come back to these points either.  If these are why paxos is ``bad'', then why is what you're doing avoiding them to be ``good''?}
 
 While these complexities are costly, they allow for arbitrary state machines to be
 implemented in a fault tolerant manner. Beyond simple read and write operations,
@@ -33,21 +79,27 @@ stronger synchronization operations such as increments, appends, and read-modify
 are provided via this state machine abstraction. Even if not frequently used, these
 stronger primitives further ease the burden of correctly implementing applications for
 developers.
+\wl{The pattern of the first four paragraphs of the intro is paxos good-bad-bad-good.  Maybe it would be easier to follow if you structured it good-good-bad-bad. }
+\wl{``even if not frequently used'' comes out of nowhere.}
+
 
 We propose a new approach to providing strongly consistent replicated storage that
 only pays for the cost of these strong synchronization operations when needed. By
 unifying Paxos with simpler quorum-based protocols, we can provide all the advantages
 strong consistency with strong semantics without imposing high latencies
 on users of large scale web applications.
+\wl{``Quorum-based protocols'' come out of nowhere.  What are they? Why couldn't you just use them instead of Paxos?'}
 
 TUPAQ is our system that demonstrates this approach. TUPAQ always provides latency-optimal
 read operations, despite other concurrent operations or node failures. TUPAQ also provides
 bounded latency write operations that are guaranteed to terminate and read-modify-write operations
 for stronger synchronization.
+\wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
+\wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fwer RMWs up here.}
 
 The key insight in TUPAQ is that the timestamping mechanisms of quorum based protocols that allow
 reads and writes to be totally ordered implicitly form an operation log that can be leveraged to
-consistently order read-modify-write operations without explicitly maintaining a log. \mb{need more thorough explanation}
+consistently order read-modify-write operations without explicitly maintaining a log. \mb{need more thorough explanation} \wl{Indeed! This may be easier to flesh out into something great once the design section is finished.  The bit I thought was cool was that you dont put quorum ops into the RMW total order, you put the RMWs in the quorum op total order.  There feels like there is a principled reason why this might be the right way to do it?}
 
 TUPAQ ensures that read-modify-write operations are ordered consistently with respect to their
 base states using a novel timestamping mechanism called \emph{cytokinetic timestamps}. For the total
@@ -66,6 +118,7 @@ unlike linearizability, allows all read operations to be fast, but admits execut
 equivalent to legal non-distributed executions. The intersection of these two models into regular
 sequential consistency allows us to provide fast reads, maintain application correctness,
 and eliminate all important user observable anomalies.
+\wl{``fast reads'' will not be familiar to most (any) of your readers.}
 
 TUPAQ is designed to provide low tail latency for a sufficiently large class of workloads that
 are typical of large scale web applications. Namely, TUPAQ's latency-optimal read operations
@@ -79,17 +132,18 @@ Our experiments explored variations of YCSB that are representative of workloads
 scale web applications. Our evaluation shows that TUPAQ achieves tail latencies $\geq X$\%
 lower than existing systems. Moreover, TUPAQ achieves median end-to-end latencies $\geq Y$\%
 lower than existing systems.
+\wl{This is currently heavy on setup. I'd include less of that (emulab, tc, ...), and a bit more of the full picture of the takeaways of the evaluation.}
 
 The contributions of this paper are:
-\begin{itemize}
+\begin{itemize}[leftmargin=*]
     \item A new approach to providing strongly consistent replicated storage that only pays
-      for the cost of expensive synchronization operations when needed.
-    \item A new tradeoff between linearizabiltiy and sequential consitency, regular sequential consistency,
+      for the cost of expensive synchronization operations when needed.\wl{This one feels too vague.}
+    \item A new tradeoff between linearizabiltiy and sequential consistency, regular sequential consistency,
       that allows all read operations to be fast without admitting incorrect executions.
     \item The design and implementation of TUPAQ, a system that exploits these new approaches to
       make strong consistency more usable for a class of workloads typical of large scale web applications.
     \item An evaluation of \sys{} that demonstrates how removing the possibility of latency outliers
-      vastly improves the median user experience.
+      vastly improves the median user experience. \wl{This one feels a bit like it's overselling things.}
 \end{itemize}
 
 
