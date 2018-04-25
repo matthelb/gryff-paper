@@ -9,9 +9,10 @@
 \newcommand{\TITLE}{TUPAQ: The Unification of Paxos And Quorums}
 \newcommand{\KEYWORDS}{Put your keywords here}
 \newcommand{\CONFERENCE}{Somewhere}
-\newcommand{\PAGENUMBERS}{no}       % "yes" or "no"
+\newcommand{\PAGENUMBERS}{yes}       % "yes" or "no"
 \newcommand{\COLOR}{yes}
 \newcommand{\showComments}{yes}
+\newcommand{\newpagesections}{no}
 \newcommand{\doCut}{no}
 \newcommand{\onlyAbstract}{no}
 \newcommand{\sys}{TUPAQ}
@@ -30,15 +31,22 @@
 \usepackage{ifthen}
 \ifthenelse{\equal{\PAGENUMBERS}{yes}}{%
 \usepackage[nohead,
-            left=0.75in,right=0.75in,top=1.0in,
+            left=1in,right=1in,top=1.0in,
             footskip=0.5in,bottom=1in,     % Room for page numbers
-            columnsep=0.33in
+            columnsep=0.25in
             ]{geometry}
 }{%
-\usepackage[noheadfoot,left=0.75in,right=0.75in,top=1.0in,
+\usepackage[noheadfoot,left=1in,right=1in,top=1.0in,
             footskip=0.5in,bottom=1in,
-            columnsep=0.33in
+            columnsep=0.25in
 	    ]{geometry}
+}
+
+\newcommand{\realnewpage}{\onecolumn\twocolumn}
+\ifthenelse{\equal{\newpagesections}{yes}}{%
+\newcommand{\nps}{\realnewpage}
+}{%
+\newcommand{\nps}{}
 }
 
 %%%
@@ -268,10 +276,11 @@ bookmarksopen = {true}
 %\setlength{\droptitle}{-4em}
 
 \title{\textbf{\TITLE}}%%%\vspace{-1.5ex}}
-\author{%
-Matthew Burke$^{1,2}$, Wyatt Lloyd$^{1,3}$
-\\[1ex]
-$^{1}$University of Southern California, $^{2}$Cornell University, $^{3}$Princeton University}
+\author{Paper \# TBD}
+%% \author{%
+%% Matthew Burke$^{1,2}$, Wyatt Lloyd$^{1,3}$
+%% \\[1ex]
+%% $^{1}$University of Southern California, $^{2}$Cornell University, $^{3}$Princeton University}
 \date{}
 
 % This needs to be the last thing before \begin{document}
@@ -288,14 +297,14 @@ $^{1}$University of Southern California, $^{2}$Cornell University, $^{3}$Princet
 
 \input{abstract}
 \ifthenelse{\equal{\onlyAbstract}{no}}{%
-\input{intro}
-\input{background}
-\input{consistency}
-\input{design}
-\input{impl}
-\input{eval}
-\input{related}
-\input{concl}
+\nps\input{intro}
+\nps\input{background}
+\nps\input{consistency}
+\nps\input{design}
+\nps\input{impl}
+\nps\input{eval}
+\nps\input{related}
+\nps\input{concl}
 %
 %% Bibliography
 \setlength{\bibsep}{2pt}
