@@ -1,5 +1,14 @@
 \section{Consistency}
 \wl{I think you should start with motivation, i.e., want strong guarantees and low latency.}
+\wl{High-level feedback:\\
+1) I still think you should start with motivation and framing for this section.  You want strong guarantees and low latency, existing consistency models don't cut it, so you'll introduce a new one.  This lets readers know what to expect and makes it much easier for them to follow and absort it on their first read instead of having to reread.\\
+2) This section seemed like it was much to long.  Then I messed around with the execution figures and got them to fit in a reasonable amount of space. Now I think it takes up a reasonable amount of space, especially if you tighten things up and kill some widows.\\
+3) I think you definitely should be explicit about what ``fast reads'' are and you should definitely mention the impossibility results around them! It makes your argument here much more compelling.\\
+4) I would give linearizability its own section to match the structure of the section.\\
+5) The section isn't super coherent yet and would benefit from a pass or a few from you that weaves things together better.  For instance, ``reflects the execution of a'' doesn't seem to come back up again.  Similarly the emphasis on application correct, few anomalies, and fast reads seem to fall away.\\
+6) Overall this section is solid!  It's in good enough shape, that I won't plan on making a pass over it before the deadline :)
+}
+
 
 Strong consistency models guarantee that all operations in an execution are executed with respect
 to some total ordering of the operations. Linearizability~\cite{linearizability} is one of the
@@ -27,6 +36,34 @@ is needed that still provide the strong guarantees of \emph{application correctn
 anomalies} without incurring \emph{higher latency costs}. To this end, we will briefly introduce two models
 from the literature that individually achieve different subsets of these three properties.
 
+\begin{figure*}[t]
+  \centering
+  \begin{subfigure}[b]{0.31\linewidth}
+    \centering
+    \label{subfig:regular}
+    \includegraphics[width=1.6in]{figs/regular-crop.pdf}
+    \caption{Regular but not sequential.}
+    %\caption{An execution that is regular, but not sequentially consistent.}
+  \end{subfigure}
+  ~
+  \begin{subfigure}[b]{0.31\linewidth}
+    \centering
+    \label{subfig:sequential}
+    \includegraphics[width=1.6in]{figs/sequential-crop.pdf}
+    \caption{Sequential but not regular.}
+    %\caption{An execution that is sequentially consistent, but not regular.}
+  \end{subfigure}
+  ~
+  \begin{subfigure}[b]{0.35\linewidth}
+    \centering
+    \label{subfig:regular-sequential}
+    \includegraphics[width=1.6in]{figs/regular-sequential-crop.pdf}
+    \caption{Regular sequential but not linearizable.}
+  \end{subfigure}
+\caption{Executions that demonstrate the differences between consistency models.}
+\label{fig:xyz}
+\end{figure*}
+
 \subsection{Regularity}
 Lamport initially proposed regularity as a correctness condition for shared registers~\cite{lamportreg}.
 \begin{definition}[Regularity]
@@ -43,12 +80,6 @@ Regularity, unlike linearizability, can always allow reads to fast. A simple quo
 has been identified as a variant of the ABD protocol for linearizable registers~\cite{vukolicquorums},
 demonstrates this. Regularity also prevents some forms of user visible anomalies, such as the reordering
 of writes from their real-time order.
-
-\begin{figure}
-\label{fig:regular}
-\includegraphics[width=\columnwidth]{figs/regular-crop.pdf}
-\caption{An execution that is regular, but not sequentially consistent.}
-\end{figure}
 
 Unfortunately, regularity admits executions that could not have resulted from a sequential execution, which
 means that programming correct applications using regular storage can be difficult. Consider the execution
@@ -69,12 +100,6 @@ the order specified by its program.
 By definition, sequential consistency only admits executions that are correct in that they could have
 resulted from a sequential execution. In fact, in terms of application correctness, sequential consistency
 is indistinguishable from linearizability~\cite{neiger}.
-
-\begin{figure}
-\label{fig:sequential}
-\includegraphics[width=\columnwidth]{figs/sequential-crop.pdf}
-\caption{An execution that is sequentially consistent, but not regular.}
-\end{figure}
 
 Sequential consistency, however, fails to prevent user visible anomalies. In a sequentially consistent system,
 a write that completed hours, days, or even years before a subsequent read from a client different from the writer
@@ -102,12 +127,6 @@ The execution in figure~\ref{fig:sequential} is also not regular sequentially co
 $c_2$ is invoked after the write from client $c_1$ completes in real-time, but returns a value older than the
 latest written value. As does regularity, regular sequential consistency only admits executions that respect the
 real time constraint between operations when at least one operation updates the state of an object.
-
-\begin{figure}
-\label{fig:regular-sequential}
-\includegraphics[width=\columnwidth]{figs/regular-sequential-crop.pdf}
-\caption{An execution that is regular sequentially consistent, but not linearizable.}
-\end{figure}
 
 In fact, regular sequential consistency is nearly as strong as linearizability in that there is only a single
 class of anomalies that regular sequential consistency admits that linearizability does not. Consider the
