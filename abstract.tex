@@ -15,8 +15,8 @@ through a simpler quorum protocol and routing stronger read-modify-write operati
 a Paxos-like protocol.
 This unification in \sys{} is safe because it uses cytokinetic timestamps,
 a novel timestamping mechanism that correctly orders read-modify-writes in among the simpler quorum operations.
-\sys{} provides regular sequential consistency, a consistency model slightly
-weaker than linearizability, to guarantee read operations will terminate quickly.
+\sys{} futher reigns in tail latency by providing regular sequential consistency, a consistency model slightly
+weaker than linearizability, that allows it to guarantee reads will terminate quickly.
 
 \wl{I commented out the line about the evaluation.  Let's leave that out of what's in HotCRP until you have the results.}
 
