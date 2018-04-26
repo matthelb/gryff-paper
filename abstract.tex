@@ -1,2 +1,20 @@
 \begin{abstract}
+Strong consistency reduces the complexity of building correct applications and prevents
+user-visible anomalies. However, there exists a tradeoff between using strong consistency
+for geo-replication applications and providing low latency interactions with users. The
+tradeoff is amplified for tail latencies at scale, where infrequent slow requests can
+impact the median user experience. Common methods for achieving strong consistency in
+a geo-replicated setting, such as Paxos and other consensus protocols, are susceptible
+to long tail latency distributions because they attempt to solve a harder problem than
+what is needed for most use cases in storage systems.
+
+We present the design, imlementation, and evaluation of \sys{}, a system that offers
+strong consistency and semantics by only paying the tail latency cost of stronger operations
+when necessary. \sys{} unifies Paxos with quorum protocols by routing read and write operations
+through a simpler quorum protocol and routing stronger read-modify-write operations through
+a Paxos-like protocol. \sys{} uses regular sequential consistency, a consistency model slightly
+weaker than linearizability, to guarantee read operations will terminate quickly. Our evaluation
+shows that these techniques allow \sys{} to achieve a $\geq X$\% improvement in tail latency
+over state-of-the-art systems for strong consistency for a class of workloads representative
+of large-scale geo-replicated applications.
 \end{abstract}
