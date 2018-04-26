@@ -27,22 +27,39 @@ Large-scale web applications rely on replication to provide the abstraction
 of highly available storage in the presence of individual storage node
 failures. Increasingly, application developers are turning to storage systems that
 provide strong consistency because it reduces the complexity of implementing
-correct applications and it does not allow application users to observe
-anomalous states of data. Recent systems from both academia~\cite{scatter,redblue,
+\emph{correct} applications and helps to prevent user-visible \emph{anomalies}. \mb{nit: not all strong consistency models
+prevent user-visible anomalies, as we will explain later.}
+Recent systems from both academia~\cite{scatter,redblue,
 ramcloud,nopaxos} and industry~\cite{spanner,megastore,cockroach,etcd}
 demonstrate this trend.
 
 \wl{Nit: Perhaps you can have more ``recent'' examples? Or point to a more recent trend?}
+\mb{should I flesh out definitions of `correct' and `anomalies' in a followup paragraph? or
+should I save these terms for their own paragraph?}
 
-Strong consistency has not, however, been widely adopted by globally distributed
-web applications because these properties are typically guaranteed by extra communication
-and more complex state management mechanisms, both of which are at odds with the low
-latency requirements of these applications. At scale, latency outliers determine the
-median user perceived latency for requests that fan-out into hundreds of thousands of
-sub-requests to the storage system~\cite{tailatscale}. Thus, strongly consistent systems
-need not only to provide low latency in the best case under normal operation, but to also
-provide tight bounds for the latencies of operations on the critical path of user requests
-to see more adoption at scale.
+Traditionally, strongly consistent storage systems for geo-replicated settings are built
+using Paxos~\cite{paxos} or other Paxos-like protocols~\cite{vr,raft,fastpaxos,
+gpaxos,mencius,epaxos}. These protocols are specifically designed to be safe under the
+asynchronous network conditions that are common in wide-area networks. Furthermore, they
+provide the abstraction of a shared command log, which allows for the implementation of 
+arbitrary state machines. Strong synchronization primitives such as compare-and-swaps and
+more general read-modify-writes can thus be used by applications built on top of these
+systems, further easing the burden on developers.
+
+\wl{This made me think that you'd come back to this at some point.  Asynchrony and failures seem rather important and the implication (especially if you don't mention them again) is that you're not going to be safe in there presence.}
+
+\wl{Also, you don't come back to these points either.  If these are why paxos is ``bad'', then why is what you're doing avoiding them to be ``good''?}
+
+\wl{The pattern of the first four paragraphs of the intro is paxos good-bad-bad-good.  Maybe it would be easier to follow if you structured it good-good-bad-bad. }
+
+\wl{``even if not frequently used'' comes out of nowhere.}
+
+Strong consistency for geo-replicated storage, however, currently comes with a tradeoff
+between strong guarantees and low latency. It is well known that strong consistency requires
+a minimum amount of communication between storage nodes\cite{cap}, and in the wide-area,
+this communication incurs a considerable latency cost even during best-case operation.
+The tradeoff is more stark for tail latency, where adverse conditions such as network delays,
+slow or failed nodes, and concurrent storage requests further delay responses to clients.
 
 \wl{This motivation lays out a very bold case.  Initially it seems
   this paper will result in the wide-adoption of strong consistency
@@ -61,89 +78,85 @@ to see more adoption at scale.
   tail latency is actually super important! ... and your goal is to
   remove that extra tradeoff for tail latency?}
 
+Tail latency is of particular importance for large-scale web applications, where end-user
+requests for high-level application objects, such as web pages, fan-out into hundreds or
+thousands of sub-requests to storage services~\cite{tailatscale}. These requests typically
+do not complete until all sub-requests complete. Thus, the median user perceived latency is
+determined by the outliers at the tail end of the latency distribution.
 
-Traditional approaches to providing strong consistency, namely Paxos and the family of
-Paxos-like protocols~\cite{paxos,fastpaxos,gpaxos,epaxos,mencius}, do not provide the
-low tail latency desired by applications. In order to safely execute operations in
-the presence of asynchrony and failures, their performance degrades under various
-forms of concurrency.
-\wl{This made me think that you'd come back to this at some point.  Asynchrony and failures seem rather important and the implication (especially if you don't mention them again) is that you're not going to be safe in there presence.}
-Moreover, they maintain complex data structures and run
-periodic auxiliary routines, which further contribute toward increased variance
-of latency.
-\wl{Also, you don't come back to these points either.  If these are why paxos is ``bad'', then why is what you're doing avoiding them to be ``good''?}
+Paxos and related protocols demonstrate this tradeoff. In order to provide strong consistency
+and strong synchronization primitives through the shared command log abstraction, commands
+are placed in the log by solving consensus amongst the storage nodes. Fundamentally, these
+instances of consensus are not always guaranteed to terminate~\cite{flp}, and in practice
+this results in some commands taking at least two communication rounds. Though these individual
+delays are rare, they happen enough at scale to impact the end-user experience.
 
-While these complexities are costly, they allow for arbitrary state machines to be
-implemented in a fault tolerant manner. Beyond simple read and write operations,
-stronger synchronization operations such as increments, appends, and read-modify-writes
-are provided via this state machine abstraction. Even if not frequently used, these
-stronger primitives further ease the burden of correctly implementing applications for
-developers.
-\wl{The pattern of the first four paragraphs of the intro is paxos good-bad-bad-good.  Maybe it would be easier to follow if you structured it good-good-bad-bad. }
-\wl{``even if not frequently used'' comes out of nowhere.}
+Fortunately, solving consensus is not necessary to provide strongly consistent read and write
+operations; it is merely necessary for stronger synchronization primitives. \emph{Quorum
+protocols} rely on read and write operations communicating with intersecting sets of storage
+nodes, or \emph{quorums} to provide strong consistency. Unlike Paxos and related protocols, quorum
+protocols do not suffer from increased latency due to possibly unbounded executions.
 
-
-We propose a new approach to providing strongly consistent replicated storage that
-only pays for the cost of these strong synchronization operations when needed. By
-unifying Paxos with simpler quorum-based protocols, we can provide all the advantages
-strong consistency with strong semantics without imposing high latencies
-on users of large scale web applications.
+We propose a new approach \mb{we need to carefully compare our work to Active Quorum Systems - is it
+worth citing them directly in the introduction due to their overlap with us?} to providing strongly
+consistent storage that reduces the tradeoff between strong consistency and low tail latency
+in geo-replicated systems. In order to do so, our approach only pays for the cost of these strong
+synchronization operations when needed. By unifying Paxos with simpler quorum protocols, we can provide
+correctness and anomaly-sparse properties of strongly consisten storage in conjunction with stronger
+synchronization primitives without incurring high tail latency.
 \wl{``Quorum-based protocols'' come out of nowhere.  What are they? Why couldn't you just use them instead of Paxos?'}
 
-TUPAQ is our system that demonstrates this approach. TUPAQ always provides latency-optimal
-read operations, despite other concurrent operations or node failures. TUPAQ also provides
-bounded latency write operations that are guaranteed to terminate and read-modify-write operations
-for stronger synchronization.
+\sys{} (\textbf{T}he \textbf{U}nification of \textbf{P}axos \textbf{A}nd \textbf{Q}uorums) is our system that
+demonstrates this approach. \sys{} is designed to provide low tail latency for a sufficiently large class of
+workloads that are representative of large-scale globally-distributed application. These workloads
+are read-heavy and heavily skewed toward a popular set of objects~\cite{tao,others}. \sys{} provides
+\emph{fast reads}, i.e. reads that terminate after a single round of communication to the nearest
+majority of servers, and bounded-latency writes. In order to support applications whose correctness
+or simplicity relies on stronger synchronization primitives, \sys{} also provides read-modify-write operations.
 \wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
 \wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fwer RMWs up here.}
 
-The key insight in TUPAQ is that the timestamping mechanisms of quorum based protocols that allow
+The key insight in \sys{} is that the timestamping mechanisms of quorum protocols that allow
 reads and writes to be totally ordered implicitly form an operation log that can be leveraged to
 consistently order read-modify-write operations without explicitly maintaining a log. \mb{need more thorough explanation} \wl{Indeed! This may be easier to flesh out into something great once the design section is finished.  The bit I thought was cool was that you dont put quorum ops into the RMW total order, you put the RMWs in the quorum op total order.  There feels like there is a principled reason why this might be the right way to do it?}
 
-TUPAQ ensures that read-modify-write operations are ordered consistently with respect to their
+\sys{} ensures that read-modify-write operations are ordered consistently with respect to their
 base states using a novel timestamping mechanism called \emph{cytokinetic timestamps}. For the total
 order of operations to be legal, no operation can exist between a read-modify-write and its base
 update that updates the state of the same object. Cytokinetic timestamps maintain this condition by
 forcing read-modify-write operations to diverge directly from their base updates, using the same
 high order bits for their timestamps.
 
-TUPAQ's read operations are latency-optimal in that they always terminate after one round-trip
-to the nearest quorum of alive servers. TUPAQ achieves this property by exploiting a new trade-off
-between linearizability and sequential consistency: \emph{regular sequential consistency}.
-Regular sequential consistency is the intersection of two existing consistency models, regularity and
-sequential consistency. Sequential consistency maintains application correctness, but admits
-anomalous executions from the perspective of application users. On the other hand, regularity,
-unlike linearizability, allows all read operations to be fast, but admits executions not
-equivalent to legal non-distributed executions. The intersection of these two models into regular
+\sys{} provides fast reads by exploiting a new trade-off between linearizability and sequential
+consistency: \emph{regular sequential consistency}. Regular sequential consistency is the
+intersection of two existing consistency models, regularity and sequential consistency.
+Sequential consistency maintains application correctness, but admits executions with user-visible
+anomalies. On the other hand, regularity, unlike linearizability, allows all read operations to be fast,
+but admits executions that are not correct. The intersection of these two models into regular
 sequential consistency allows us to provide fast reads, maintain application correctness,
-and eliminate all important user observable anomalies.
+and eliminate all important user-visible anomalies.
 \wl{``fast reads'' will not be familiar to most (any) of your readers.}
 
-TUPAQ is designed to provide low tail latency for a sufficiently large class of workloads that
-are typical of large scale web applications. Namely, TUPAQ's latency-optimal read operations
-are best utilized in read-heavy workloads where writes and read-modify-writes are infrequent or
-off the critical path of end-user requests. TUPAQ also does not consider sharding.
-
-We have implemented TUPAQ in the same framework as other strongly consistent replication
-protocols such as Multi-Paxos~\cite{paxos}, EPaxos~\cite{epaxos}, and ABD~\cite{abd}. We
-ran experiments on Emulab, using Linux Traffic Control to emulate wide-area network latencies.
-Our experiments explored variations of YCSB that are representative of workloads in large
-scale web applications. Our evaluation shows that TUPAQ achieves tail latencies $\geq X$\%
-lower than existing systems. Moreover, TUPAQ achieves median end-to-end latencies $\geq Y$\%
-lower than existing systems.
+We have implemented \sys{} in the same framework as other strongly consistent replication
+protocols such as Multi-Paxos~\cite{paxos}, EPaxos~\cite{epaxos}, and ABD~\cite{abd} and
+evaluated its performance relative to other protocols on a variety of workloads. Our evaluation
+shows that \sys{} reduces the tradeoff between strong consistency and low tail latency for
+a class of workloads representative of large-scale globally distributed applications by achieving
+$\geq X$\% lower tail latency than existing systems. We also show that this reduction in tail latency
+translates to a $\geq Y$\% lower median latency end-to-end user requests.
 \wl{This is currently heavy on setup. I'd include less of that (emulab, tc, ...), and a bit more of the full picture of the takeaways of the evaluation.}
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
-    \item A new approach to providing strongly consistent replicated storage that only pays
+    \item A novel approach to combining strong synchronization operations with weaker read and write operations that only pay
       for the cost of expensive synchronization operations when needed.\wl{This one feels too vague.}
     \item A new tradeoff between linearizabiltiy and sequential consistency, regular sequential consistency,
       that allows all read operations to be fast without admitting incorrect executions.
-    \item The design and implementation of TUPAQ, a system that exploits these new approaches to
-      make strong consistency more usable for a class of workloads typical of large scale web applications.
-    \item An evaluation of \sys{} that demonstrates how removing the possibility of latency outliers
-      vastly improves the median user experience. \wl{This one feels a bit like it's overselling things.}
+    \item The design and implementation of \sys{}, a system that exploits these new approaches to
+      reduce the tradeoff between strong consistency and low tail latency.
+    \item An evaluation of \sys{} that demonstrates, for many classes of large scale application workloads,
+      how the design reduces tail latency and median end-to-end request latency for users of large scale
+      applications. \wl{This one feels a bit like it's overselling things.}
 \end{itemize}
 
 
@@ -166,13 +179,13 @@ The contributions of this paper are:
 \wl{I think you should include a high-level sketch of the design of the system so reads know what to expect in the rest of the paper.  You should also include your *key insights* and (relatively) precisely describe the new tradeoff you are presenting (i.e., your table).}
 %Contributions
 %\begin{itemize}
-%  \item We present TUPAQ, a strongly consistent replication protocol for geo-replicated
+%  \item We present \sys{}, a strongly consistent replication protocol for geo-replicated
 %    storage that only pays for the cost of strong semantics (RMW) when needed.
-%  \item TUPAQ unifies quorum systems (atomic registers) with consensus protocols by
+%  \item \sys{} unifies quorum systems (atomic registers) with consensus protocols by
 %    demonstrating how weak (consensus power) read and write operations can be consistently
 %    ordered with strong (consensus power) read-modify-write operations.
 %  \item We present a new tradeoff between linearizability and sequential consistency
-%    that allows TUPAQ to provide latency-optimal read operations while preserving 
+%    that allows \sys{} to provide latency-optimal read operations while preserving 
 %    application correctness (sequential consistency) and preventing most important
 %    user observable anomalies (regularity).
 %\end{itemize}
@@ -181,15 +194,15 @@ The contributions of this paper are:
 
 %Evaluation
 %\begin{itemize}
-%  \item We compare TUPAQ with other protocols for strongly consistent geo-replicated
+%  \item We compare \sys{} with other protocols for strongly consistent geo-replicated
 %    storage (Multi-Paxos, EPaxos, ABD)
-%  \item By only paying the cost of consensus for RMW operations, TUPAQ achieves a
+%  \item By only paying the cost of consensus for RMW operations, \sys{} achieves a
 %    ~X\% reduction in median latency and a ~Y\% reduction in tail latency over
 %    existing systems
-%  \item The effects of TUPAQ's low tail latency are amplified at scale. Under a workload
-%    that emulates the fa n-out effect of requests to large scale web services, TUPAQ
+%  \item The effects of \sys{}'s low tail latency are amplified at scale. Under a workload
+%    that emulates the fa n-out effect of requests to large scale web services, \sys{}
 %    achieves an $\Omega$\% reduction in end-to-end latency for user requests.
-%  \item TUPAQ's leaderless design allows it to achieve similar throughput levels to
+%  \item \sys{}'s leaderless design allows it to achieve similar throughput levels to
 %    existing leaderless protocols and a ~Z\% increase over leader-based protocols.
 %    It also remains highly available despite the failure of any single replica.
 %\end{itemize}
@@ -202,9 +215,9 @@ The contributions of this paper are:
 %  \item Section 3 will discuss the motivation for regular sequential consistency in
 %    the context of state-of-the-art quorum system protocols.
 %  \item Section 4 will discuss the design/correctness and Section 5 will discuss the
-%    implementation of TUPAQ
+%    implementation of \sys{}
 %  \item Section 6 will discuss the various evaluations mentioned in the intro.
-%  \item Section 7 will place TUPAQ in the context of related works, while Section 8
+%  \item Section 7 will place \sys{} in the context of related works, while Section 8
 %    will conclude.
 %\end{itemize}
 
