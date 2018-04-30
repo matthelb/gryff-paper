@@ -1,20 +1,63 @@
 \section{Evaluation}
 \label{sec:eval}
 
-TUPAQ provides strongly consistent read, write, and read-modify-write
-operations for scalable, geo-replicated data stores. Our experimental
-evaluation answers the following questions:
+Our experimental evaluation seeks to understand the strengths and limitations
+of \sys{}'s approaches of unifying Paxos and quorum protocols and weakening
+linearizability to regular sequential consistency. In particular, we examine
+under which workloads does \sys{} reduce the tradeoff between strong consistency
+and low tail latency, relative to state-of-the-art protocols. The specific
+questions we aim to answer are:
 \begin{itemize}
-\item How does the throughput and median/tail latency of TUPAQ
-  compare to other strongly consistency replication protocols in
-  a geo-replicated setting?
-\item How does TUPAQ compare relative to other protocols in
-  a tail-at-scale evaluation, where we measure the end-to-end
-  latency of users requests that spawn 100s to 1000s of
-  sub-requests to various storage systems?
-\item How does TUPAQ handle the failure of one or multiple
-  nodes in terms of both throughput and latency?
+  \item How does \sys{} compare to other replication protocols for simple
+    read/write workloads with low skew and high read ratios?
+  \item How does \sys{} compare to other replication protocols for more
+    complex read/write/read-modify-write workloads under varying levels
+    of skew?
+  \item Does \sys{} improve the median user-perceived latency for end-to-end
+    requests whose structure are typical of large scale applications?
 \end{itemize}
+
+\subsection{Experimental Setup}
+\begin{table}
+\label{tab:latencies}
+\begin{tabular}{| l | l | l | l | l | l |}
+     &  CA &  VA &  IR &  OR &  JP \\
+  CA \\
+  VA &  72 \\
+  IR & 151 &  88 \\
+  OR &  59 &  93 & 145 \\
+  JP & 113 & 162 & 220 & 121 \\
+\end{tabular}
+\caption{Round trip latencies between nodes in emulated geographic regions.}
+\end{table}
+
+\paragraph{Testbed} We run all of our experiments on the Emulab Testbed
+using pc3000 hardware types for all server and client nodes. These node
+types have 2 physical CPUs, 2GB RAM, and 1Gb links to all other nodes.
+For three replica experiments, we emulate replicas in California, Virginia,
+and Ireland. In five replica experiments, we add replicas in Oregon and
+Japan. \mb{In seven replica experiments, we add replicas and co-located
+clients in SEA-1 and EU-2.} 
+
+To emulate wide-area network latencies, we use Linux's Traffic Control (tc) to add delays
+to outgoing packets on all nodes such that a total round trip delay between two nodes
+is composed of two one-way delays from each node. Table~\ref{tab:latencies}
+shows the configured round-trip times between nodes in different regions,
+which we chose based on typical roundtrip times between the corresponding Amazon
+EC2 availability regions.
+
+\paragraph{Clients} Clients are co-located with replicas in each emulated
+region. We also add delays to outgoing packets from client nodes to server
+nodes in different regions for protocols that have clients directly communicating
+with all servers.
+
+All clients perform operations in a closed loop by invoking a single operation
+and waiting for a response before invoking subsequent operations. We modulate
+load on the servers with two knobs: the number of client nodes co-located
+with a replica and the number of closed-loop clients running on each client
+node.
+
+\paragraph{Other details}
 
 Our goals are:
 \begin{itemize}
