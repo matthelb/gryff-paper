@@ -27,11 +27,13 @@ Large-scale web applications rely on replication to provide the abstraction
 of highly available storage in the presence of individual storage node
 failures. Increasingly, application developers are turning to storage systems that
 provide strong consistency because it reduces the complexity of implementing
-\emph{correct} applications and helps to prevent user-visible \emph{anomalies}. \mb{nit: not all strong consistency models
-prevent user-visible anomalies, as we will explain later.}
+correct applications and helps to prevent user-visible anomalies. 
 Recent systems from both academia~\cite{scatter,redblue,
 ramcloud,nopaxos} and industry~\cite{spanner,megastore,cockroach,etcd}
 demonstrate this trend.
+
+\mb{nit: not all strong consistency models
+prevent user-visible anomalies, as we will explain later.}
 
 \wl{Nit: Perhaps you can have more ``recent'' examples? Or point to a more recent trend?}
 \mb{should I flesh out definitions of `correct' and `anomalies' in a followup paragraph? or
@@ -46,14 +48,6 @@ arbitrary state machines. Strong synchronization primitives such as compare-and-
 more general read-modify-writes can thus be used by applications built on top of these
 systems, further easing the burden on developers.
 
-\wl{This made me think that you'd come back to this at some point.  Asynchrony and failures seem rather important and the implication (especially if you don't mention them again) is that you're not going to be safe in there presence.}
-
-\wl{Also, you don't come back to these points either.  If these are why paxos is ``bad'', then why is what you're doing avoiding them to be ``good''?}
-
-\wl{The pattern of the first four paragraphs of the intro is paxos good-bad-bad-good.  Maybe it would be easier to follow if you structured it good-good-bad-bad. }
-
-\wl{``even if not frequently used'' comes out of nowhere.}
-
 Strong consistency for geo-replicated storage, however, currently comes with a tradeoff
 between strong guarantees and low latency. It is well known that strong consistency requires
 a minimum amount of communication between storage nodes\cite{cap}, and in the wide-area,
@@ -61,28 +55,11 @@ this communication incurs a considerable latency cost even during best-case oper
 The tradeoff is more stark for tail latency, where adverse conditions such as network delays,
 slow or failed nodes, and concurrent storage requests further delay responses to clients.
 
-\wl{This motivation lays out a very bold case.  Initially it seems
-  this paper will result in the wide-adoption of strong consistency
-  for geo-distributed apps ... woah! Then by the end it says ``more
-  adoption at scale''.  This is less bold and more vague, but also
-  points to adoption at the primary motivation.  Some readers, will
-  then think about evaluating the full paper for how likely they think
-  it will be to adopted at scale.  Later they learn we don't consider
-  sharding ...  and that allows them to lazily try to reject the paper
-  :(\\
-%
-  Perhaps a slightly less ambitious initial case would fare better.
-  Maybe there is currently a big tradeoff between strong consistency
-  and latency.  While this is known and obvious for common-case
-  latency, its actually much worse than that for tail latency... and
-  tail latency is actually super important! ... and your goal is to
-  remove that extra tradeoff for tail latency?}
-
 Tail latency is of particular importance for large-scale web applications, where end-user
 requests for high-level application objects, such as web pages, fan-out into hundreds or
 thousands of sub-requests to storage services~\cite{tailatscale}. These requests typically
 do not complete until all sub-requests complete. Thus, the median user perceived latency is
-determined by the outliers at the tail end of the latency distribution.
+determined by the tail end of the storage system's latency distribution.
 
 Paxos and related protocols demonstrate this tradeoff. In order to provide strong consistency
 and strong synchronization primitives through the shared command log abstraction, commands
@@ -97,14 +74,16 @@ protocols} rely on read and write operations communicating with intersecting set
 nodes, or \emph{quorums} to provide strong consistency. Unlike Paxos and related protocols, quorum
 protocols do not suffer from increased latency due to possibly unbounded executions.
 
-We propose a new approach \mb{we need to carefully compare our work to Active Quorum Systems - is it
-worth citing them directly in the introduction due to their overlap with us?} to providing strongly
+\mb{we need to carefully compare our work to Active Quorum Systems - is it
+worth citing them directly in the introduction due to their overlap with us?} 
+\wl{i'd say no because it's an unimplemented workshop paper on BFT+Quorums.}
+
+We propose a new approach to providing strongly
 consistent storage that reduces the tradeoff between strong consistency and low tail latency
 in geo-replicated systems. In order to do so, our approach only pays for the cost of these strong
 synchronization operations when needed. By unifying Paxos with simpler quorum protocols, we can provide
-correctness and anomaly-sparse properties of strongly consisten storage in conjunction with stronger
+the correctness properties of strongly consistent storage in conjunction with stronger
 synchronization primitives without incurring high tail latency.
-\wl{``Quorum-based protocols'' come out of nowhere.  What are they? Why couldn't you just use them instead of Paxos?'}
 
 \sys{} (\textbf{T}he \textbf{U}nification of \textbf{P}axos \textbf{A}nd \textbf{Q}uorums) is our system that
 demonstrates this approach. \sys{} is designed to provide low tail latency for a sufficiently large class of
@@ -118,14 +97,16 @@ or simplicity relies on stronger synchronization primitives, \sys{} also provide
 
 The key insight in \sys{} is that the timestamping mechanisms of quorum protocols that allow
 reads and writes to be totally ordered implicitly form an operation log that can be leveraged to
-consistently order read-modify-write operations without explicitly maintaining a log. \mb{need more thorough explanation} \wl{Indeed! This may be easier to flesh out into something great once the design section is finished.  The bit I thought was cool was that you dont put quorum ops into the RMW total order, you put the RMWs in the quorum op total order.  There feels like there is a principled reason why this might be the right way to do it?}
-
+consistently order read-modify-write operations without explicitly maintaining a log.
 \sys{} ensures that read-modify-write operations are ordered consistently with respect to their
 base states using a novel timestamping mechanism called \emph{cytokinetic timestamps}. For the total
 order of operations to be legal, no operation can exist between a read-modify-write and its base
 update that updates the state of the same object. Cytokinetic timestamps maintain this condition by
 forcing read-modify-write operations to diverge directly from their base updates, using the same
 high order bits for their timestamps.
+
+ \mb{need more thorough explanation of key insight} \wl{Indeed! This may be easier to flesh out into something great once the design section is finished.  The bit I thought was cool was that you dont put quorum ops into the RMW total order, you put the RMWs in the quorum op total order.  There feels like there is a principled reason why this might be the right way to do it?}
+
 
 \sys{} provides fast reads by exploiting a new trade-off between linearizability and sequential
 consistency: \emph{regular sequential consistency}. Regular sequential consistency is the
@@ -135,28 +116,26 @@ anomalies. On the other hand, regularity, unlike linearizability, allows all rea
 but admits executions that are not correct. The intersection of these two models into regular
 sequential consistency allows us to provide fast reads, maintain application correctness,
 and eliminate all important user-visible anomalies.
-\wl{``fast reads'' will not be familiar to most (any) of your readers.}
 
 We have implemented \sys{} in the same framework as other strongly consistent replication
 protocols such as Multi-Paxos~\cite{paxos}, EPaxos~\cite{epaxos}, and ABD~\cite{abd} and
 evaluated its performance relative to other protocols on a variety of workloads. Our evaluation
 shows that \sys{} reduces the tradeoff between strong consistency and low tail latency for
 a class of workloads representative of large-scale globally distributed applications by achieving
-$\geq X$\% lower tail latency than existing systems. We also show that this reduction in tail latency
-translates to a $\geq Y$\% lower median latency end-to-end user requests.
-\wl{This is currently heavy on setup. I'd include less of that (emulab, tc, ...), and a bit more of the full picture of the takeaways of the evaluation.}
+{\color{red}$\geq X$\%} lower tail latency than existing systems. We also show that this reduction in tail latency
+translates to a {\color{red}$\geq Y$\%} lower median latency end-to-end user requests.
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
     \item A novel approach to combining strong synchronization operations with weaker read and write operations that only pay
-      for the cost of expensive synchronization operations when needed.\wl{This one feels too vague.}
-    \item A new tradeoff between linearizabiltiy and sequential consistency, regular sequential consistency,
+      for the cost of expensive synchronization operations when needed.
+    \item A new tradeoff between linearizability and sequential consistency, regular sequential consistency,
       that allows all read operations to be fast without admitting incorrect executions.
     \item The design and implementation of \sys{}, a system that exploits these new approaches to
       reduce the tradeoff between strong consistency and low tail latency.
     \item An evaluation of \sys{} that demonstrates, for many classes of large scale application workloads,
       how the design reduces tail latency and median end-to-end request latency for users of large scale
-      applications. \wl{This one feels a bit like it's overselling things.}
+      applications.
 \end{itemize}
 
 
@@ -208,7 +187,7 @@ The contributions of this paper are:
 %\end{itemize}
 
 %Roadmap
-\wl{I prefer a list of explicit contributions that integrates a roadmap (or a subset of a roadmap).  Roadmaps by themselves are mostly wasted space that readers skip.}
+
 %\begin{itemize}
 %  \item Section 2 will provide background and motivation for unifying quorum systems
 %    with consensus.
