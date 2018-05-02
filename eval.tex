@@ -22,9 +22,9 @@ questions we aim to answer are:
   people should learn from your evaluation.}
 
 \subsection{Experimental Setup}
-\begin{table}
+\begin{figure}
 \centering
-\begin{tabular}{| r | l | l | l | l | l |}
+\begin{tabular}{| r | r | r | r | r | r |}
      &  CA &  VA &  IR &  OR &  JP \\
   CA \\
   VA &  72 \\
@@ -34,7 +34,9 @@ questions we aim to answer are:
 \end{tabular}
 \caption{Round trip latencies in ms between nodes in emulated geographic regions.}
 \label{tab:latencies}
-\end{table}
+\end{figure}
+
+\wl{I prefer to wrap everything in a figure (instead of say table) so the numbers of things like that don't jump around like crazy.}
 
 \paragraph{Testbed} We run all of our experiments on the Emulab Testbed
 using pc3000 hardware types for all server and client nodes. These node
