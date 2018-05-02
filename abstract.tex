@@ -9,13 +9,13 @@ to long tail latency distributions because they attempt to solve a harder proble
 what is needed for most use cases in storage systems.
 
 We present the design, implementation, and evaluation of \sys{}, a system that offers
-strong consistency and semantics by only paying the tail latency cost of stronger operations
+strong consistency and low latency interactions by only paying the tail latency cost of stronger operations
 when necessary. \sys{} unifies Paxos with quorum protocols by routing read and write operations
 through a simpler quorum protocol and routing stronger read-modify-write operations through
 a Paxos-like protocol.
 This unification in \sys{} is safe because it uses cytokinetic timestamps,
 a novel timestamping mechanism that correctly orders read-modify-writes in among the simpler quorum operations.
-\sys{} futher reigns in tail latency by providing regular sequential consistency, a consistency model slightly
+\sys{} further reigns in tail latency by providing regular sequential consistency, a consistency model slightly
 weaker than linearizability, that allows it to guarantee reads will terminate quickly.
 
 \wl{I commented out the line about the evaluation.  Let's leave that out of what's in HotCRP until you have the results.}
