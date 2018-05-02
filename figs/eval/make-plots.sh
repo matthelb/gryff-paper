@@ -1,0 +1,10 @@
+(cd read-write-low-conflict; gnuplot read-write-low-conflict.gpi; gnuplot read-write-low-conflict-log.gpi)
+(cd read-write-med-conflict; gnuplot read-write-med-conflict.gpi; gnuplot read-write-med-conflict-log.gpi)
+(cd read-write-high-conflict; gnuplot read-write-high-conflict.gpi; gnuplot read-write-high-conflict-log.gpi)
+(cd read-write-5-low-conflict; gnuplot read-write-5-low-conflict.gpi; gnuplot read-write-5-low-conflict-log.gpi)
+(cd read-write-5-med-conflict; gnuplot read-write-5-med-conflict.gpi; gnuplot read-write-5-med-conflict-log.gpi)
+(cd read-write-5-high-conflict; gnuplot read-write-5-high-conflict.gpi; gnuplot read-write-5-high-conflict-log.gpi)
+(cd read-write-rmw-reads; gnuplot read-write-rmw-reads.gpi; gnuplot read-write-rmw-reads-log.gpi)
+(cd read-write-rmw-writes; gnuplot read-write-rmw-writes.gpi; gnuplot read-write-rmw-writes-log.gpi)
+(cd read-write-rmw-rmws; gnuplot read-write-rmw-rmws.gpi; gnuplot read-write-rmw-rmws-log.gpi)
+
