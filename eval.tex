@@ -17,10 +17,14 @@ questions we aim to answer are:
     requests whose structure are typical of large scale applications?
 \end{itemize}
 
+\wl{I'd suggest a high-level results summary here OR a eval conclusion
+  / takeaways subsection at the end that highlights what you think
+  people should learn from your evaluation.}
+
 \subsection{Experimental Setup}
 \begin{table}
-\label{tab:latencies}
-\begin{tabular}{| l | l | l | l | l | l |}
+\centering
+\begin{tabular}{| r | l | l | l | l | l |}
      &  CA &  VA &  IR &  OR &  JP \\
   CA \\
   VA &  72 \\
@@ -28,12 +32,13 @@ questions we aim to answer are:
   OR &  59 &  93 & 145 \\
   JP & 113 & 162 & 220 & 121 \\
 \end{tabular}
-\caption{Round trip latencies between nodes in emulated geographic regions.}
+\caption{Round trip latencies in ms between nodes in emulated geographic regions.}
+\label{tab:latencies}
 \end{table}
 
 \paragraph{Testbed} We run all of our experiments on the Emulab Testbed
 using pc3000 hardware types for all server and client nodes. These node
-types have 1 Dual-Core 3GHz CPU, 2GB RAM, and 1Gb links to all other nodes.
+types have 1 Dual-Core $3\,\textrm{GHz}$ CPU, $2\,\textrm{GB}$ RAM, and $1\,\textrm{Gbps}$ links to all other nodes.
 For three replica experiments, we emulate replicas in California, Virginia,
 and Ireland. In five replica experiments, we add replicas in Oregon and
 Japan. \mb{In seven replica experiments, we add replicas and co-located
@@ -46,10 +51,13 @@ shows the configured round-trip times between nodes in different regions,
 which we chose based on typical roundtrip times between the corresponding Amazon
 EC2 availability regions.
 
-We chose to use Emulab and emulate wide-area network latencies in order to increase
+We use Emulab and emulate wide-area network latencies in order to increase
 the reproducibility of our experiments. All of our system code and experimental
-scripts, as well as instructions for running experiments, are available online at
-https://github.com/mburke13/tupaq.
+scripts, as well as instructions for running experiments, are available on github. (Link omitted to preserve anonymity.)
+
+%online at \url{https://github.com/mburke13/tupaq}.
+
+\wl{You can't include that link in a double-blind submission :(}
 
 \paragraph{Clients} Clients are co-located with replicas in each emulated
 region. We also add delays to outgoing packets from client nodes to server
@@ -63,7 +71,7 @@ with a replica and the number of closed-loop clients running on each client
 node.
 
 \paragraph{Measurement} Each experiments runs for 60 seconds, with results from
-the first 15 seconds and last 15 seconds ignored to avoid artifacts from start-up
+the first 15 seconds and last 15 seconds excluded to avoid artifacts from start-up
 and cool-down. The latency for an individual operation is measure as the time between
 when a client invokes the operation and when it receives enough response messages from
 the servers to complete. In all of our CDF graphs, we show the \emph{normalized} latency
@@ -74,6 +82,8 @@ from our particular experimental setup (region-to-region latencies,
 location of leader, etc.) will complete more operations simply due to lower latency
 and skew the aggregate distribution of latencies.
 
+\wl{I prefer to use italics only when we define terms, not for emphasis (normalized). But I'll leave it up to you what you want to do.}
+
 \paragraph{Conflicting Operations} When two operations target the same key in a storage
 system, we say the operations \emph{conflict}. Conflicting operations that are invoked
 concurrently from different clients can cause some replication protocols to take multiple
@@ -83,6 +93,8 @@ both of them can take the slow path if they arrive at the replicas in the inters
 fast quorums in different orders. We use \emph{conflict percentage} as a parameter in our workloads
 to control the percentage of operations from each client that will target the same key. Workloads
 are highly skewed if and only if their conflict percentage is high.
+
+\wl{You should have a subsection here that talks about your baselines for comparison. Often you can also put implementation here too.  You want to describe what the baselines are and why you compare to them.}
 
 \subsection{Benchmarks}
 Workloads typical of large scale web application are primarily read-heavy. For example, in the USR
@@ -97,30 +109,39 @@ write operations in the social graph~\cite{challenges}.
 We thus want to examine how TUPAQ compares to other strongly consistent replication protocols in read-heavy,
 highly skewed workloads.
 
+\wl{This gives readers the general shape of the benchmarks you'll run, but it doesn't have the details.  The payoff here from these explanation is that you'll run 99:1 and 990:9:1 workloads to test these systems with varying skew!}
+
+\wl{What follows from here is a wall of text that would benefit A LOT from more structure to help readers know where they are and what they should be learning/checking.
+I'd suggest you make different experiments different subsections: Read/Write Workloads, Five Replicas, Read/Write/RMW Workloads.
+Then within each section I'd suggest you start with framing (which you have some of for read/write directly below here), and then structure the rest of those subsections with paragraphs\{Takeaway Goes Here\} for each discussion point. I've put some samples below.
+}
+
 \subsubsection{Read/Write Workloads}
 
 \begin{figure*}[t]
-  \label{fig:read-write}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-low-conflict}
     \includegraphics[width=\linewidth]{figs/eval/read-write-low-conflict.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-low-conflict-log.png}
     \caption{2\% conflicts.}
+    \label{fig:read-write-low-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-med-conflict}
     \includegraphics[width=\linewidth]{figs/eval/read-write-med-conflict.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-med-conflict-log.png}
     \caption{10\% conflicts.}
+    \label{fig:read-write-med-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-high-conflict}
     \includegraphics[width=\linewidth]{figs/eval/read-write-high-conflict.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-high-conflict-log.png}
     \caption{25\% conflicts.}
+    \label{fig:read-write-high-conflict}
   \end{subfigure}
   \caption{Distribution of read latency for 99\% read/1\% write workload with varying conflict percentages for $N=3$ replicas.}
+  \label{fig:read-write}
 \end{figure*}
+
+\wl{There are an awful lot of lines on these graphs.  Can you cut something without losing anything to gain the clarify and simplicity they'd bring.  Perhaps ABD-reg can be cut? (You could still mention that you implemented it in related work and that its performance mirror that of TUPAQ.) Or maybe it's important enough to match that lower bound you want to keep it? Or maybe cut Epaxos (not thrifty) depending on tail at scale results?}
 
 Many workloads are comprised completely of read and write operations because the underlying storage systems
 do not support stronger operations such as read-modify-writes. We first examine how \sys{} and other 
@@ -128,23 +149,26 @@ replication protocols that do support these stronger operations compare to ABD u
 The specific read-write ratio that we choose is 99\% reads and 1\% writes. Figure~\ref{fig:read-write}
 shows the results of these experiments with $N=3$ replicas.
 
+\paragraph{Always one round reads for TUPAQ.}
 For $N=3$ replicas, \sys{} and ABD-Reg always complete read operations in the round trip time to the nearest
 wide-area replica. For clients in California, the nearest replica is Virginia and for clients in Virginia, the nearest is
 California, so about 66\% of all read operations for these protocols complete in the round trip time between California and
-Virginia (72ms). For clients in Ireland, the nearest replica is Virginia, so about 33\% of all read operations for these
-protocols complete in the round trip time between Ireland and Virginia (88ms).
+Virginia ($72\,$ms). For clients in Ireland, the nearest replica is Virginia, so about 33\% of all read operations for these
+protocols complete in the round trip time between Ireland and Virginia ($88\,$ms).
 
+\paragraph{Execution dependencies delay EPaxos.}
 EPaxos-thrifty always commits in the same round trip time, however read operations cannot complete until a replica executes
 them and replicas can only execute an operation after receiving and executing all of the operation's dependencies. This has
 a significant impact on latency when a locally committed operation has dependencies on operations that have not yet arrived
 at the local replica from wide-area replicas. For 99\% reads and 2\% conflicts, operations rarely have dependencies.
 Figure~\ref{fig:read-write-med-conflict} shows, however, that with 10\% conflicts, some read operations are affected by
 this delay. Clients in California whose read operations conflict with write operations from Ireland must wait between
-0 and 88ms for the Ireland replica to send a commit message to the California replica before the California replica can
+0 and $88\,$ms for the Ireland replica to send a commit message to the California replica before the California replica can
 execute the dependent write and subsequent read operation. This can be seen in the hitch in the CDF that starts around
 the 63rd percentile and ends around the 70th percentile as well as the smooth tail above the 90th percentile that abrubtly
-ends around 175ms. The effects are even more pronounced in figure~\ref{fig:read-write-high-conflict}.
+ends around $175\,$ms. The effects are even more pronounced in figure~\ref{fig:read-write-high-conflict}.
 
+\paragraph{Conflicts lead to two rounds for ABD and \sys{}-Lin.}
 \sys{}-Lin, ABD, and EPaxos can complete operations in the same round trip time when reads do not conflict with concurrent
 write operations. Therefore, when 2\% of operations conflict, these protocols rarely need to perform a second round of
 communication. However, with 10\% conflicts in figure~\ref{fig:read-write-med-conflict}, for \sys{}-Lin and ABD about two
@@ -155,12 +179,15 @@ path are not apparent from the CDFs show in figures~\ref{fig:read-write-med-conf
 but we confirmed with our experimental logs that a small percentage of operations where committed on the slow path for
 EPaxos.
 
+\wl{These are 3 replicas, why would EPaxos take the slow path?! ... ahhh because it's not thrifty (that was confusing)}
+
+\paragraph{Multi-paxos ...}
 The Multi-Paxos leader can always commit and execute read operations in a single round-trip to the nearest replica, which
 in this case is from the leader's location in California to Virginia. However, clients must also incur a round trip delay
-to the leader. For clients in California, this delay is negligible, so 33\% of read operations complete in about 72ms.
-For clients in Virginia, the round trip delay to the leader is 72ms, so about 33\% of read operations complete in 144ms.
-Finally, for clients in Ireland, the round trip delay to the leader is 151ms, so about 33\% of read operations complete
-in 223ms.
+to the leader. For clients in California, this delay is negligible, so 33\% of read operations complete in about $72\,$ms.
+For clients in Virginia, the round trip delay to the leader is $72\,$ms, so about 33\% of read operations complete in $144\,$ms.
+Finally, for clients in Ireland, the round trip delay to the leader is $151\,$ms, so about 33\% of read operations complete
+in $223\,$ms.
 
 Figure~\ref{fig:read-write-5} shows results for the same workload with $N=5$ replicas. \sys{}, ABD-Reg, \sys{}-Lin, ABD,
 and Multi-Paxos exhibit behavior similar to the $N=3$ case. However, EPaxos-thrifty is subject to the same limitations
@@ -176,26 +203,26 @@ ordering from execution, and has no leader that handles all wide-area operations
 incorrect executions.
 
 \begin{figure*}[t]
-  \label{fig:read-write-5}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-5-low-conflict}
     \includegraphics[width=\linewidth]{figs/eval/read-write-5-low-conflict.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-5-low-conflict-log.png}
     \caption{2\% conflicts.}
+    \label{fig:read-write-5-low-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-5-med-conflict}
     \includegraphics[width=\linewidth]{figs/eval/read-write-5-med-conflict.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-5-med-conflict-log.png}
     \caption{10\% conflicts.}
+    \label{fig:read-write-5-med-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-5-high-conflict}
     \includegraphics[width=\linewidth]{figs/eval/read-write-5-high-conflict.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-5-high-conflict-log.png}
     \caption{25\% conflicts.}
+    \label{fig:read-write-5-high-conflict}
   \end{subfigure}
   \caption{Distribution of read latency for 99\% read/1\% write workload with varying conflict percentages for $N=5$ replicas.}
+  \label{fig:read-write-5}
 \end{figure*}
 
 \subsubsection{Read/Write/Read-Modify-Write Workloads}
@@ -218,8 +245,8 @@ operations form dependency chains, just as write operatiosn that conflict with a
 Figure~\ref{fig:read-write-rmw-writes} shows the results for write operations with $N=3$ replicas. \sys{} and \sys{}-Lin
 always complete in two round trips to the nearest two replicas because their timestamping mechanisms require communication
 with a majority of replicas to determine a timestamp that will usurp all previously recorded timestamps. Thus, 66\% of writes
-from clients in California and Virginia complete in 2x the round trip time between California and Virginia: 144ms. The remaining
-33\% of writes from clients in Ireland complete in 2x the round trip time between Ireland and Virginia: 186ms.
+from clients in California and Virginia complete in 2x the round trip time between California and Virginia: $144\,$ms. The remaining
+33\% of writes from clients in Ireland complete in 2x the round trip time between Ireland and Virginia: $186\,$ms.
 
 On the other hand, not only does EPaxos-thrifty always complete in one round trip to the nearest replica,
 but it does not need to wait for a write operation to be executed before returning to the requesting client.
@@ -233,8 +260,8 @@ Figure~\ref{fig:read-write-rmw-rmws} shows the results for read-modify-write ope
 read-modify-write protocol requires three round trips to the nearest replica in order to prevent concurrent
 read-modify-writes from using the same base state and the ensure that future reads will see the result of the
 read-modify-write. Thus, 66\% of read-modify-writes from clients in California and Virginia complete in 3x the round
-trip time between California and Virginia: 216ms. Likewise, 33\% of read-modify-writes from clients in Ireland complete
-in 3x the round trip time between Ireland and Virginia: 270ms.
+trip time between California and Virginia: $216\,$ms. Likewise, 33\% of read-modify-writes from clients in Ireland complete
+in 3x the round trip time between Ireland and Virginia: $270\,$ms.
 
 EPaxos-thrifty is still able to commit read-modify-write operations in a single round trip to the nearest replica, but
 as with read operations, it must wait to execute the operations before returning to clients. Because read-modify-writes
@@ -250,27 +277,27 @@ are important for practical applications, they are not common in large scale web
 for user requests and few user visibile anomalies are desirable.
 
 \begin{figure*}[t]
-  \label{fig:read-write-rmw}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-rmw-reads}
     \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads-log.png}
     \caption{Read operations.}
+    \label{fig:read-write-rmw-reads}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-rmw-writes}
     \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes-log.png}
     \caption{Write operations.}
+    \label{fig:read-write-rmw-writes}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \label{fig:read-write-rmw-rmws}
     \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws.png}
     \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws-log.png}
     \caption{Read-modify-write operations.}
+    \label{fig:read-write-rmw-rmws}
   \end{subfigure}
   \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% read-modify-write workload with 25\% conflicts
   for $N=3$ replicas.}
+  \label{fig:read-write-rmw}
 \end{figure*}
 
 %\begin{figure*}[t]
