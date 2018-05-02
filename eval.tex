@@ -17,6 +17,20 @@ questions we aim to answer are:
     requests whose structure are typical of large scale applications?
 \end{itemize}
 
+The results of our evaluation show that:
+\begin{itemize}
+  \item \sys{}'s 99th percentile latency for read operations under simple read-write
+    workloads is 47\% of EPaxos, 39\% of Multi-Paxos, and 59\% of ABD. \sys{} has a 
+    short read latency tail and as such improves upon these percentages for higher
+    percentiles. \mb{These percentages were grabbed from $N=3$, 25\% conflicts. Not sure how to summarize the other
+    experiemnts ($N=5$, 2\%, 10\% conflicts)}
+  \item \sys{}'s 99th percentile latency for write operations
+    is only 190\% of EPaxos and is 78\% of Multi-Paxos under read/write/read-modify-write
+    workloads while still providing 47\% and 39\% 99th percentile read latency compared
+    to EPaxos and Multi-Paxos respectively. \mb{again these were grabbed from $N=3$, 25\% conflicts}
+  \item \sys{}'s worst case median end user latency is 78\% of EPaxos and 81\% of Multi-Paxos
+    for requests that fan-out into a large number of storage system subrequests.
+\end{itemize}
 \wl{I'd suggest a high-level results summary here OR a eval conclusion
   / takeaways subsection at the end that highlights what you think
   people should learn from your evaluation.}
@@ -67,12 +81,14 @@ nodes in different regions for protocols that have clients directly communicatin
 with all servers.
 
 All clients perform operations in a closed loop by invoking a single operation
-and waiting for a response before invoking subsequent operations. We modulate
-load on the servers with two knobs: the number of client nodes co-located
-with a replica and the number of closed-loop clients running on each client
-node.
+and waiting for a response before invoking subsequent operations. For all benchmark
+experiment, we ran experiments using 32 clients co-located with each replica. After running
+many experiments with the number of clients per replica varying from 1 to 1024, we chose 32
+as a number that provides enough throughput to the system to observe the effects of that concurrent
+operations from different clients have on each of the protocols without overloading the system such
+that the tail latencies begin to suffer from queueing at various points in our implementations.
 
-\paragraph{Measurement} Each experiments runs for 30 seconds, with results from
+\paragraph{Measurement} Each benchmark experiment runs for 30 seconds, with results from
 the first 7 seconds and last 7 seconds excluded to avoid artifacts from start-up
 and cool-down. The latency for an individual operation is measure as the time between
 when a client invokes the operation and when it receives enough response messages from
@@ -83,8 +99,6 @@ totals. Without this normalization procedure, clients in regions that benefit
 from our particular experimental setup (region-to-region latencies,
 location of leader, etc.) will complete more operations simply due to lower latency
 and skew the aggregate distribution of latencies.
-
-\wl{I prefer to use italics only when we define terms, not for emphasis (normalized). But I'll leave it up to you what you want to do.}
 
 \paragraph{Conflicting Operations} When two operations target the same key in a storage
 system, we say the operations \emph{conflict}. Conflicting operations that are invoked
@@ -359,7 +373,60 @@ perspective of being fair to the other protocols, 3 replicas is more common and 
 %\end{figure*}
 
 \subsection{Tail at Scale}
-\mb{Experiments are still running.}
+The effects of long tail latencies are not particularly noticeable at the granularity of individual operations. However,
+large scale web applications typically serve end user requests by pulling and updating data from hundreds or thousands
+of underlying storage systems in parallel~\cite{tailatscale,challenges}. This high request fan-out causes latency outliers
+to affect the median end user perceived latency because end user requests do not complete until all underlying subrequests
+have completed - or more commonly, until all underlying subrequests that read data have completed.
+
+We evaluate how the tail latencies of \sys{} and the other strong consistency protocols impact end user perceived latencies
+in this setting. For this experiment, we again use a read/write/read-modify-write ratio of 99/0.9/0.1 with 25\% conflicts
+because it is representative of the pattern of subrequests underlying end user requests in large applications. For example,
+to serve the profile of a celebrity in a large social network, nearly X\% of N subrequests are
+reads~\cite{somefacebookpub}. \mb{It would be nice to have a citation for the common scenario we discuss with loading
+Facebook profiles}.
+
+Because we do not have the resources to run hundreds or thousands of replicated storage services, we simulate the effects
+of request fan-out into $m$ subrequests by having closed loop clients execute operations on a single replicated storage
+system according to the workload parameters and recording the maximum latency across $m$ consecutive requests.
+
+We examine both $m=100$ and $m=1000$ in order to compare how the extent to which requests fan-out affect the end
+user latency between the different protocols.
+
+\subsubsection{Small Request Fan-Out}
+
+\begin{figure}
+  \includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
+  \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts
+  for $N=3$ replicas.}
+  \label{fig:tail-at-scale-3-100}
+\end{figure}
+Figure~\ref{fig:tail-at-scale-3-100} shows the median end user perceived latency for $m=100$ and $N=3$ replicas
+for users in different regions. The experiment was run for 5 minutes with the first 15 and last 15 seconds excluded
+to avoid artifacts from warm-up and cool-down.
+
+Clients using \sys{} only perceive a moderate delay in every region because read operations complete much faster than
+other operations and write and read-modify-write operations are infrequent. In California and Virignia, the median end
+user perceived latency is determined by the latency of write operations, which require two round trips between
+California and Virginia (150ms). Similarly, the median end user perceived latency in Ireland is determined by the time for
+two round trips between Ireland and Virginia (180ms).
+
+Clients using EPaxos-thrifty suffer from the execution delay for operations that depend on other operations from wide-area
+clients. These delays due to dependencies are frequent because a small percentage of objects in the storage
+system are accessed by a significant fraction of requests (25\%).
+
+On the other hand, clients using Multi-Paxos only achieve low latency when co-located with the leader in California. Otherwise,
+they must incur long wide-area delays just to forward their operations to the leader, let alone for the leader to commit, execute,
+and return the operations.
+
+\sys{}'s worst median latency of 176.9ms for clients in Ireland is 81\% of the worst latency for EPaxos-thrifty (218.7ms)
+and 78\% of the worst latency for Multi-Paxos (226.6ms). \sys{} provides a better user experience in all geographic regions
+except for California with Multi-Paxos.
+
+%\subsubsection{Large Request Fan-Out}
+%Figre~\ref{fig:tail-at-scale-3-1000} shows the median end user perceived latency for $m=1000$ and $N=3$ replicas
+%for users in different regions. The experiment was run for 10 minutes with the first 15 and last 15 seconds excluded
+%to avoid artifacts from warm-up and cool-down.
 
 \mb{
 \subsection{Experiments (nice-to-have for camera ready)}
