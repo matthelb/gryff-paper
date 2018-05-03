@@ -1,5 +1,51 @@
 \section{Related Work}
 \label{sec:related}
+We review related work in geo-replicated storage systems, read latency optimizations, and
+reconsidering the divide between Paxos and quorum protocols.
+
+\paragraph{Geo-replicated storage} Paxos~\cite{paxos}, Raft~\cite{raft}, Viewstamped Replication~\cite{vr},
+Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius}, EPaxos~\cite{epaxos},
+and other consensus protocols are used to build strongly consistent storage systems with state machine
+replication. Other systems, such as Sinfonia~\cite{sinfonia} and Zookeeper~\cite{zookeeper}, use similarly
+expensive coordination protocols (two-phase commit and atomic broadcast respectively) to provide strong
+consistency. \sys{} guarantees strong consistency for read, write, and read-modify-write operations, but only
+incurs expensive coordination overhead when it needs to: for read-modify-writes.
+
+ABD~\cite{abd} is the most prominent quorum protocol that can be used to provide strongly consistent read
+and write operations. Further work has explored the possibility that some or all read~\cite{fastreads} or
+write~\cite{fastwrites} operations in these protocols can be fast - i.e. complete after one round of communication.
+Like these protocols, \sys{} uses quorum intersections to provide strongly consistent read and write operations
+with low overhead, but \sys{} also augments these operations with stronger synchronization primitives via
+read-modify-write operations to ease the burden of implementing correct applications.
+
+\paragraph{Weaker semantics for lower latency} Other geo-replicated storage systems eschew strong consistency in favor
+of weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts} provides per-timeline
+sequential consistency, OCCULT~\cite{occult}, COPS~\cite{cops}, GentleRain~\cite{gentlerain}
+and Dynamo~\cite{dynamo} provide causal consistency. A variant of ABD~\cite{vukolicquorums} provides regularity.
+Moreover, some systems provide hybrid consistency models, such as Pileus~\cite{pileus}, Gemini~\cite{redblue},
+and ICG~\cite{incrementalconsistency} allow some operations to be strongly consistent and other operations be
+weakly consistent. In contrast, all operations in \sys{} are strongly consistent and thus simplify reasoning
+about building correct applications and reduce user-visible anomalies.
+
+\paragraph{Paxos and quorum protocols}
+Active Quorum Systems (AQS)~\cite{aqs} have previously looked at combining quorum protocols with state machine
+replication to provide read, write, and read-modify-write operations for better storage system performance.
+AQS assumes the possibility of Byzantine failures and thus uses a protocol similar to PBFT~\cite{pbft} to 
+consistently order read-modify-write operations through sequence numbers assigned by a primary server. \sys{}
+instead considers crash failures and inserts read-modify-write operations directly into the implicit log
+of read and write operations that results from its quorum protocol. In addition, \sys{} implements and
+evaluates this approach in the context of reducing tail latency for large scale web applications.
+
+The interaction between Paxos-like protocols and quorum protocols has been explored elsewhere.
+DynaStore~\cite{dynastore} challenges the notion that consensus is necessary for reconfigurable
+storage systems by providing a quorum protocol which allows servers to dynamically join and leave
+the system. \sys{} does not consider storage in dynamic settings.
+Apache Cassandra~\cite{cassandra} provides read and write operations with tunable consistency
+based on Dynamo, but implements a compare-and-swap primitive for specific use-cases that require
+stronger synchronization. Unlike \sys{} and despite documentation stating otherwise \mb{too strong of wording?},
+Cassandra's read and write operations are not strongly consistent and its compare-and-swap primitive can not
+be used in conjunction with read and write operations on the same data.
+
 \begin{itemize}
   \item How does Active Quorum Systems related to our work (most closely related)?
   \item Besides consensus and atomic register protocols mentioned earlier, what
