@@ -242,13 +242,16 @@ Finally, for clients in Ireland, the round trip delay to the leader is $151\,$ms
 in $223\,$ms.
 
 \subsection{Five Replica Read/Write Workloads}
-Figure~\ref{fig:read-write-5} shows results for the same 99\% read, 1\% write workload with $N=5$ replicas. \sys{}, ABD-Reg, ABD,
+We ran experiments for the same 99\% read, 1\% write workload with $N=5$ replicas, but omit the figure due to space limitations. \sys{}, ABD-Reg, ABD,
 and Multi-Paxos exhibit behavior similar to the $N=3$ case. However, EPaxos
 %is subject to the same limitations as EPaxos for $N=3$; namely, EPaxos-thrifty
-can no longer always commit in a single round trip to the nearest three replicas. This
+can no longer always commit in a single round trip to the nearest three replicas
+and so has much higher tail latency. For instance, with 2\% conflicts it's 99th percentile latency is $240\,$ms in contrast with $125\,$ms for TUPAQ.
+This
 is because any fast path quorum includes more than one replica other than the leader, so operations that conflict with
 concurrent write operations may be ordered differently by the replicas in the fast path quorum, necessitating a second
 round.
+
 %EPaxos also suffers a latency penalty because the size of its fast path quorum increase to 4. Thus, even operations
 %that commit in one round of communication must wait for a roundtrip from the \emph{third} nearest replica to the leader.
 
@@ -258,28 +261,30 @@ the protocol from ABD-Reg, is not affected by conflicting concurrent operations,
 ordering from execution, and has no leader that handles all wide-area operations.
 And, in contrast with ABD-Reg, \sys{} does not admit incorrect executions and does support read-modify-writes.
 
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-5-low-conflict/read-write-5-low-conflict.png}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-5-low-conflict/read-write-5-low-conflict-log.png}
-    \caption{2\% conflicts.}
-    \label{fig:read-write-5-low-conflict}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-5-med-conflict/read-write-5-med-conflict.png}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-5-med-conflict/read-write-5-med-conflict-log.png}
-    \caption{10\% conflicts.}
-    \label{fig:read-write-5-med-conflict}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-5-high-conflict/read-write-5-high-conflict.png}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-5-high-conflict/read-write-5-high-conflict-log.png}
-    \caption{25\% conflicts.}
-    \label{fig:read-write-5-high-conflict}
-  \end{subfigure}
-  \caption{Read latency distribution for 99\% read/1\% write workload on 5 replicas with varying conflict.}
-  \label{fig:read-write-5}
-\end{figure*}
+%% 5 replica read write figures, so sad to cut :(
+%%
+%% \begin{figure*}[t]
+%%   \begin{subfigure}[b]{0.33\linewidth}
+%%     \includegraphics[width=\linewidth]{figs/eval/read-write-5-low-conflict/read-write-5-low-conflict.png}
+%%     \includegraphics[width=\linewidth]{figs/eval/read-write-5-low-conflict/read-write-5-low-conflict-log.png}
+%%     \caption{2\% conflicts.}
+%%     \label{fig:read-write-5-low-conflict}
+%%   \end{subfigure}
+%%   \begin{subfigure}[b]{0.33\linewidth}
+%%     \includegraphics[width=\linewidth]{figs/eval/read-write-5-med-conflict/read-write-5-med-conflict.png}
+%%     \includegraphics[width=\linewidth]{figs/eval/read-write-5-med-conflict/read-write-5-med-conflict-log.png}
+%%     \caption{10\% conflicts.}
+%%     \label{fig:read-write-5-med-conflict}
+%%   \end{subfigure}
+%%   \begin{subfigure}[b]{0.33\linewidth}
+%%     \includegraphics[width=\linewidth]{figs/eval/read-write-5-high-conflict/read-write-5-high-conflict.png}
+%%     \includegraphics[width=\linewidth]{figs/eval/read-write-5-high-conflict/read-write-5-high-conflict-log.png}
+%%     \caption{25\% conflicts.}
+%%     \label{fig:read-write-5-high-conflict}
+%%   \end{subfigure}
+%%   \caption{Read latency distribution for 99\% read/1\% write workload on 5 replicas with varying conflict.}
+%%   \label{fig:read-write-5}
+%% \end{figure*}
 
 \subsection{Read/Write/Read-Modify-Write}
 Workloads for large scale web applications that are not constrained by the semantic strength of the underlying storage
