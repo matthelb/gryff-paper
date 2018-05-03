@@ -7,6 +7,7 @@ set xlabel 'Latency (ms)'
 set ylabel 'CDF (log)'
 set xrange [60:240]
 set xtics 60,60,240
+unset key
 set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
 set output 'read-write-low-conflict-log.png'
 set style line 1 linetype 1 linecolor "red" linewidth 4
