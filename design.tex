@@ -183,17 +183,16 @@ Servers can accept rmw operations at the granularity of tags, so they maintain a
 accepted proposals instead of a single accepted proposal as in single-decree Paxos.
 
 A rmw operation begins with a client sending a \emph{RMW} message to a server
-(typically the nearest server) containing the key $k$ corresponding to the object to be modified,
+containing the key $k$ corresponding to the object to be modified,
 a modification function $f(v)$ that takes as argument the current value of object $k$ and returns a
-(possibly) new value, and the client's entire dependency list. Because rmw operations update state,
-a clients dependency list must be propagated to a quorum of servers before the rmw operation
-completes.
+(possibly) new value, and the client's entire dependency list. Because rmws update state,
+a clients' dependency list must be propagated to a quorum of servers before the rmw completes.
 
 A server $s$, upon receiving an \emph{RMW} message, begins coordinating the execution of the rmw
-if it is not already coordinating a different rmw\footnote{In the case that $s$ is already
+if it is not already coordinating one\footnote{In the case that $s$ is already
 coordinating a rmw, the newly received \emph{RMW} message is placed in a queue at $s$ to
 be coordinated later\mb{or we can \emph{attempt} to batch all queued RMWs during the Accept phase}.}
-by generating a unique ballot number $b$ higher than all other ballot numbers of which $s$ is aware.
+by generating a unique ballot number $b$ higher than all ballot numbers of which $s$ is aware.
 
 \mb{Maybe renaming the phases to be more semantically relevant would help with understandability?}
 \paragraph{Prepare}
@@ -246,8 +245,7 @@ for $\tau'$, it must first propose and commit the existing proposal before resta
 pending rmw operation.
 
 On receiving a \emph{Propose} message, a server checks that it is allowed accept the proposal by comparing its
-$b_{promised}$ with $b$. If $b_{promised}$ is not equal to $b$, it is unsafe for the server to accept the proposal,
-so it simply ignores the message. Otherwise, it accepts the proposal for the corresponding tag $\tau'$ by overwriting
+$b_{promised}$ with $b$. If $b_{promised}$ is equal to $b$, it accepts the proposal for the corresponding tag $\tau'$ by overwriting
 any existing accepted proposal for $\tau'$ with the new proposal. Finally, the server responds with an \emph{Accept}
 message that contains $b_{promised}$.
 
