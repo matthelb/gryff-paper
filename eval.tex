@@ -73,8 +73,8 @@ We find that for the high read workloads we target, however, TUPAQ's tradeoff re
 \paragraph{Testbed} We run all of our experiments on the Emulab Testbed
 using pc3000 hardware types for all server and client nodes. These node
 types have 1 Dual-Core $3\,\textrm{GHz}$ CPU, $2\,\textrm{GB}$ RAM, and $1\,\textrm{Gbps}$ links to all other nodes.
-For three replica experiments, we emulate replicas in California, Virginia,
-and Ireland. In five replica experiments, we add replicas in Oregon and
+For three replica experiments, we emulate replicas in California (CA), Virginia (VA),
+and Ireland (IR). In five replica experiments, we add replicas in Oregon and
 Japan. \mb{In seven replica experiments, we add replicas and co-located
 clients in SEA-1 and EU-2.} 
 
@@ -200,10 +200,10 @@ shows the results of these experiments with 3 replicas.
 
 \paragraph{Always one round reads for TUPAQ.}
 For $N=3$ replicas, \sys{} and ABD-Reg always complete read operations in the round trip time to the nearest
-wide-area replica. For clients in California, the nearest replica is Virginia and for clients in Virginia, the nearest is
-California, so about 66\% of all read operations for these protocols complete in the round trip time between California and
-Virginia ($72\,$ms). For clients in Ireland, the nearest replica is Virginia, so about 33\% of all read operations for these
-protocols complete in the round trip time between Ireland and Virginia ($88\,$ms).
+wide-area replica. For clients in CA, the nearest replica is VA and for clients in VA, the nearest is
+CA, so about 66\% of all read operations for these protocols complete in the round trip time between CA and
+VA ($72\,$ms). For clients in IR, the nearest replica is VA, so about 33\% of all read operations for these
+protocols complete in the round trip time between IR and VA ($88\,$ms).
 
 \paragraph{Execution dependencies delay EPaxos.}
 EPaxos always commits in the same round trip time for three replicas, however read operations cannot complete until a 
@@ -212,8 +212,8 @@ dependencies. This has a significant impact on latency when a locally committed 
 operations that have not yet arrived
 at the local replica from wide-area replicas. For 99\% reads and 2\% conflicts, operations rarely have dependencies.
 Figure~\ref{fig:read-write-med-conflict} shows, however, that with 10\% conflicts, about 7\% of reads are affected by
-this delay. Clients in California whose read operations conflict with write operations from Ireland must wait between
-0 and $88\,$ms for the Ireland replica to send a commit message to the California replica before the California replica can
+this delay. Clients in CA whose read operations conflict with write operations from IR must wait between
+0 and $88\,$ms for the IR replica to send a commit message to the CA replica before the CA replica can
 execute the dependent write and subsequent read operation. Clients in other regions experience similar delays. The effect on
 the read tail latency can be seen most clearly in figure~\ref{fig:read-write-high-conflict}, where a hitch in latency begins
 at the 63rd percentile through the 70th percentile and where a smooth tail forms above the 84th percentile.
@@ -222,8 +222,8 @@ at the 63rd percentile through the 70th percentile and where a smooth tail forms
 ABD can complete read operations in the same round trip time when reads do not conflict with concurrent
 write operations. Therefore, when 2\% of operations conflict, it rarely need to perform a second round of
 communication. However, with 10\% conflicts in figure~\ref{fig:read-write-med-conflict}, about two
-thirds of read operations above the 99.5 percentile complete in two round trips between California and Virginia and one
-third complete in two round trips between Ireland and Virginia. This occurs even more frequently in
+thirds of read operations above the 99.5 percentile complete in two round trips between CA and VA and one
+third complete in two round trips between IR and VA. This occurs even more frequently in
 figure~\ref{fig:read-write-high-conflict} because 25\% of operations conflict.
 
 %The effects of EPaxos taking the slow
@@ -235,10 +235,10 @@ figure~\ref{fig:read-write-high-conflict} because 25\% of operations conflict.
 
 \paragraph{Multi-paxos has client-dependent stable latency.}
 The Multi-Paxos leader can always commit and execute read operations in a single round-trip to the nearest replica, which
-in this case is from the leader's location in California to Virginia. However, clients must also incur a round trip delay
-to the leader. For clients in California, this delay is negligible, so 33\% of read operations complete in about $72\,$ms.
-For clients in Virginia, the round trip delay to the leader is $72\,$ms, so about 33\% of read operations complete in $144\,$ms.
-Finally, for clients in Ireland, the round trip delay to the leader is $151\,$ms, so about 33\% of read operations complete
+in this case is from the leader's location in CA to VA. However, clients must also incur a round trip delay
+to the leader. For clients in CA, this delay is negligible, so 33\% of read operations complete in about $72\,$ms.
+For clients in VA, the round trip delay to the leader is $72\,$ms, so about 33\% of read operations complete in $144\,$ms.
+Finally, for clients in IR, the round trip delay to the leader is $151\,$ms, so about 33\% of read operations complete
 in $223\,$ms.
 
 \subsection{Five Replica Read/Write Workloads}
@@ -336,10 +336,10 @@ two replicas because its timestamping mechanisms require communication
 with a majority of replicas to determine a timestamp that will usurp all previously recorded timestamps.
 %% SAVE SPACE
 %%Thus, 66\% of writes
-%%from clients in California and Virginia complete in 2x the round trip time between California and Virgini ($144\,$ms). The remaining
-%%33\% of writes from clients in Ireland complete in 2x the round trip time between Ireland and Virginia ($186\,$ms).
-For clients in California, this latency is worse than the latency they experience with Multi-Paxos, where a write operation
-only needs to make one wide-area round trip to Virginia to complete because they are co-located with the leader. However,
+%%from clients in CA and VA complete in 2x the round trip time between CA and Virgini ($144\,$ms). The remaining
+%%33\% of writes from clients in IR complete in 2x the round trip time between IR and VA ($186\,$ms).
+For clients in CA, this latency is worse than the latency they experience with Multi-Paxos, where a write operation
+only needs to make one wide-area round trip to VA to complete because they are co-located with the leader. However,
 clients further away from the Multi-Paxos leader experience better latency with \sys{} because they can
 complete by only communicating with the nearest majority of replicas. \mb{\sys{} write protocol is identical to ABD}
 
@@ -360,9 +360,9 @@ in times similar to its read operation times with a low percentage of conflicts.
 for rmw operations with $N=3$ replicas. \sys{}'s  rmw protocol requires three round
 trips to the nearest replica in order to prevent concurrent rmws from using the same base state
 and to ensure that future reads will see the result of the rmw. Thus, 66\% of rmws
-from clients in California and Virginia complete in 3x the round trip time between California and Virginia ($216\,$ms).
-Likewise, 33\% of rmws from clients in Ireland complete in 3x the round trip time
-between Ireland and Virginia ($264\,$ms).
+from clients in CA and VA complete in 3x the round trip time between CA and VA ($216\,$ms).
+Likewise, 33\% of rmws from clients in IR complete in 3x the round trip time
+between IR and VA ($264\,$ms).
 
 %%% SAVE SPACE
 %% EPaxos commits rmw operations identically to how it commits write operations, so it is able
@@ -452,23 +452,23 @@ for users in different regions. The experiment was run for 5 minutes with the fi
 to avoid artifacts from warm-up and cool-down.
 
 Clients using \sys{} only perceive a moderate delay in every region because read operations complete much faster than
-other operations and write and rmw operations are infrequent. In California and Virignia, the median end
+other operations and write and rmw operations are infrequent. In CA and Virignia, the median end
 user perceived latency is determined by the latency of write operations, which require two round trips between
-California and Virginia ($144\,$ms). Similarly, the median end user perceived latency in Ireland is determined by the time for
-two round trips between Ireland and Virginia ($176\,$ms).
+CA and VA ($144\,$ms). Similarly, the median end user perceived latency in IR is determined by the time for
+two round trips between IR and VA ($176\,$ms).
 
 Clients using EPaxos always have their operations committed in one round trip to the nearest replica, but suffer from
 the execution delay for operations that depend on other operations from wide-area clients. EPaxos provides a higher
 median latency than \sys{} for all regions because these execution delays that affect the tail latencies of read and
 rmw operations dominate the extra round trips that \sys{} requires for write and rmw operations.
 %
-On the other hand, clients using Multi-Paxos only achieve low latency when co-located with the leader in California. Otherwise,
+On the other hand, clients using Multi-Paxos only achieve low latency when co-located with the leader in CA. Otherwise,
 they incur long wide-area delays to forward their operations to the leader, and then again for the leader to commit, execute,
 and return the operations.
 %
-\sys{}'s worst median latency of $176.9\,$ms for clients in Ireland is 81\% of the worst latency for EPaxos ($218.7\,$ms)
+\sys{}'s worst median latency of $176.9\,$ms for clients in IR is 81\% of the worst latency for EPaxos ($218.7\,$ms)
 and 78\% of the worst latency for Multi-Paxos ($226.6\,$ms). Thus, \sys{} provides a better user experience in all geographic regions
-except for California with Multi-Paxos.
+except for CA with Multi-Paxos.
 
 
 %% 5 replica tail at scale is no more :(
@@ -489,10 +489,10 @@ except for California with Multi-Paxos.
 %% \end{figure}
 %% We also ran the same experiment for $N=5$ replicas: figure~\ref{fig:tail-at-scale-5-100} shows these results. \sys{} and Multi-Paxos
 %% exhibit similar behavior to the $N=3$ replica case. \sys{} sees an increase in latency because it needs to gather responses
-%% from one additional replica for all operations and with the exception of clients in California and Virginia, this additional
+%% from one additional replica for all operations and with the exception of clients in CA and VA, this additional
 %% replica is further away than any of the replicas in the $N=3$ case. Multi-Paxos does not see the same increase because the additional
 %% replica leader th which the leader needs to communicate is in Oregon, which happens to be closer than the other replica,
-%% Virginia, in the majority quorum. On the other hand, EPaxos sees a larger increase in median latency because more replicas
+%% VA, in the majority quorum. On the other hand, EPaxos sees a larger increase in median latency because more replicas
 %% introduce more chances for read operations to form dependencies on write and rmw operations from remote replicas.
 
 % \subsubsection{Large Request Fan-Out}
