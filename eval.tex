@@ -183,7 +183,7 @@ operations on the latencies of all operation types for \sys{}, Multi-Paxos, and 
     \caption{25\% conflicts.}
     \label{fig:read-write-high-conflict}
   \end{subfigure}
-  \caption{Read latency distribution for 99\% read/1\% write workload on 3 replicas with varying conflict percentages.}
+  \caption{Read latency distribution for 99\% read/1\% write workload on 3 replicas with varying conflicts.}
   \label{fig:read-write}
 \end{figure*}
 
@@ -201,7 +201,7 @@ Virginia ($72\,$ms). For clients in Ireland, the nearest replica is Virginia, so
 protocols complete in the round trip time between Ireland and Virginia ($88\,$ms).
 
 \paragraph{Execution dependencies delay EPaxos.}
-EPaxos-thrifty always commits in the same round trip time, however read operations cannot complete until a replica executes
+EPaxos always commits in the same round trip time, however read operations cannot complete until a replica executes
 them and replicas can only execute an operation after receiving and executing all of the operation's dependencies. This has
 a significant impact on latency when a locally committed operation has dependencies on operations that have not yet arrived
 at the local replica from wide-area replicas. For 99\% reads and 2\% conflicts, operations rarely have dependencies.
@@ -212,7 +212,7 @@ execute the dependent write and subsequent read operation. This can be seen in t
 the 63rd percentile and ends around the 70th percentile as well as the smooth tail above the 90th percentile that abrubtly
 ends around $175\,$ms. The effects are even more pronounced in figure~\ref{fig:read-write-high-conflict}.
 
-\paragraph{Conflicts lead to two rounds for ABD}
+\paragraph{Conflicts lead to two rounds for ABD.}
 ABD can complete read operations in the same round trip time when reads do not conflict with concurrent
 write operations. Therefore, when 2\% of operations conflict, it rarely need to perform a second round of
 communication. However, with 10\% conflicts in figure~\ref{fig:read-write-med-conflict}, about two
@@ -227,7 +227,7 @@ figure~\ref{fig:read-write-high-conflict} because 25\% of operations conflict.
 
 %\wl{These are 3 replicas, why would EPaxos take the slow path?! ... ahhh because it's not thrifty (that was confusing)}
 
-\paragraph{Multi-paxos ...}
+\paragraph{Multi-paxos has client-dependent stable latency.}
 The Multi-Paxos leader can always commit and execute read operations in a single round-trip to the nearest replica, which
 in this case is from the leader's location in California to Virginia. However, clients must also incur a round trip delay
 to the leader. For clients in California, this delay is negligible, so 33\% of read operations complete in about $72\,$ms.
@@ -235,8 +235,9 @@ For clients in Virginia, the round trip delay to the leader is $72\,$ms, so abou
 Finally, for clients in Ireland, the round trip delay to the leader is $151\,$ms, so about 33\% of read operations complete
 in $223\,$ms.
 
-Figure~\ref{fig:read-write-5} shows results for the same workload with $N=5$ replicas. \sys{}, ABD-Reg, ABD,
-and Multi-Paxos exhibit behavior similar to the $N=3$ case. However, EPaxos-thrifty
+\subsection{Five Replica Read/Write Workloads}
+Figure~\ref{fig:read-write-5} shows results for the same 99\% read, 1\% write workload with $N=5$ replicas. \sys{}, ABD-Reg, ABD,
+and Multi-Paxos exhibit behavior similar to the $N=3$ case. However, EPaxos
 %is subject to the same limitations as EPaxos for $N=3$; namely, EPaxos-thrifty
 can no longer always commit in a single round trip to the nearest three replicas. This
 is because any fast path quorum includes more than one replica other than the leader, so operations that conflict with
@@ -245,10 +246,11 @@ round.
 %EPaxos also suffers a latency penalty because the size of its fast path quorum increase to 4. Thus, even operations
 %that commit in one round of communication must wait for a roundtrip from the \emph{third} nearest replica to the leader.
 
+\paragraph{Always one round reads for \sys{}.}
 \sys{} achieves optimal read latency for both the 3 and 5 replica cases because its simpler quorum protocol, which resembles
 the protocol from ABD-Reg, is not affected by conflicting concurrent operations, does not incur an overhead by separating
-ordering from execution, and has no leader that handles all wide-area operations. Unlike ABD-Reg, \sys{} does not admit
-incorrect executions.
+ordering from execution, and has no leader that handles all wide-area operations. And, in contrast with ABD-Reg, \sys{} does not admit
+incorrect executions and does support read-modify-writes.
 
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
@@ -269,11 +271,11 @@ incorrect executions.
     \caption{25\% conflicts.}
     \label{fig:read-write-5-high-conflict}
   \end{subfigure}
-  \caption{Distribution of read latency for 99\% read/1\% write workload with varying conflict percentages for $N=5$ replicas.}
+  \caption{Read latency distribution for 99\% read/1\% write workload on 5 replicas with varying conflict.}
   \label{fig:read-write-5}
 \end{figure*}
 
-\subsubsection{Read/Write/Read-Modify-Write Workloads}
+\subsection{Read/Write/Read-Modify-Write}
 Workloads for large scale web applications that are not constrained by the semantic strength of the underlying storage
 system will, along with being read-heavy and highly skewed, often include infrequent read-modify-write operations. For example,
 a video streaming service that supports multi-party accounts may overwhelming perform read and write operations to user profiles
@@ -283,15 +285,15 @@ password field to prevent multiple users of the same account from changing the p
 To this end, we examine a workload of 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts. ABD does
 not support read-modify-write operations, so it was excluded from these experiments.
 
-\paragraph{Read-Modify-Write does not affect read latency} Figure~\ref{fig:read-write-rmw-reads} shows
+\paragraph{Read-modify-write does not affect read latency.} Figure~\ref{fig:read-write-rmw-reads} shows
 the distribution of latencies for read operations in this workload with $N=3$ replicas. These distributions match
 the distribution from the previous workload in figure~\ref{fig:read-write-high-conflict}, as the read protocols
 of neither \sys{}, EPaxos, nor Multi-Paxos are affected by read-modify-write operations in the same manner, if at all,
 as write operations. In \sys{}, reads proceed ignorant of all other concurrent operations. In Multi-Paxos, all operation
 types are treated identically. In EPaxos, read-modify-write operations that conflict with and are concurrent with read
-operations form dependency chains, just as write operatiosn that conflict with and are concurrent with read operations.
+operations form dependency chains, just as write operations that conflict with and are concurrent with read operations.
 
-\paragraph{Paxos writes can be fast} Figure~\ref{fig:read-write-rmw-writes} shows the results for write operations
+\paragraph{Paxos writes can be fast.} Figure~\ref{fig:read-write-rmw-writes} shows the results for write operations
 with $N=3$ replicas. \sys{} always complete in two round trips to the nearest
 two replicas because their timestamping mechanisms require communication
 with a majority of replicas to determine a timestamp that will usurp all previously recorded timestamps. Thus, 66\% of writes
@@ -305,14 +307,14 @@ complete by only communicating with the nearest majority of replicas. \mb{\sys{}
 \mb{I need to normalize how I discuss EPaxos/Multi-Paxos vs quorum protocols w.r.t. communicating with the nearest
 replica, nearest quorum of replicas, nearest majority of replicas, etc.}
 
-On the other hand, not only does EPaxos-thrifty always complete in one round trip to the nearest replica,
+On the other hand, not only does EPaxos always complete in one round trip to the nearest replica,
 but it does not need to wait for a write operation to be executed before returning to the requesting client.
-Thus, EPaxos-thrifty does not incur an execution delay for write operations as it did for read operations and completes
+Thus, EPaxos does not incur an execution delay for write operations as it did for read operations and completes
 in times similar to its read operation times with a low percentage of conflicts. EPaxos also does not incur the execution
 delay, but it still can require two rounds of communication to the nearest replica if operations arrive in different orders
 at replicas in the same fast quorum.
 
-\paragraph{Read-modify-writes require more coordination} Figure~\ref{fig:read-write-rmw-rmws} shows the results
+\paragraph{Read-modify-writes require more coordination.} Figure~\ref{fig:read-write-rmw-rmws} shows the results
 for read-modify-write operations with $N=3$ replicas. \sys{}'s  read-modify-write protocol requires three round
 trips to the nearest replica in order to prevent concurrent read-modify-writes from using the same base state
 and the ensure that future reads will see the result of the read-modify-write. Thus, 66\% of read-modify-writes
@@ -320,7 +322,7 @@ from clients in California and Virginia complete in 3x the round trip time betwe
 $216\,$ms. Likewise, 33\% of read-modify-writes from clients in Ireland complete in 3x the round trip time
 between Ireland and Virginia: $270\,$ms.
 
-EPaxos-thrifty performs read-modify-write operations identically to how it performs write operations, so it is able
+EPaxos performs read-modify-write operations identically to how it performs write operations, so it is able
 to commit in a single round trip to the nearest replica in the best case. As with read operations, EPaxos must wait
 to execute read-modify-write operations before returning to clients. Because read-modify-writes
 are so infrequent in this workload, the tail of latency due to delayed execution is step-like instead of smooth as it was
@@ -394,19 +396,24 @@ have completed - or more commonly, until all underlying subrequests that read da
 
 We evaluate how the tail latencies of \sys{} and the other strong consistency protocols impact end user perceived latencies
 in this setting. For this experiment, we again use a read/write/read-modify-write ratio of 99/0.9/0.1 with 25\% conflicts
-because it is representative of the pattern of subrequests underlying end user requests in large applications. For example,
-to serve the profile of a celebrity in a large social network, nearly X\% of N subrequests are
-reads~\cite{somefacebookpub}. \mb{It would be nice to have a citation for the common scenario we discuss with loading
-Facebook profiles}.
+because it is representative of the pattern of subrequests underlying end user requests in large applications.
+%% For example,
+%% to serve the profile of a celebrity in a large social network, nearly X\% of N subrequests are
+%% reads~\cite{somefacebookpub}. \mb{It would be nice to have a citation for the common scenario we discuss with loading
+%% Facebook profiles}.
+\wl{Commented out hopefully sentence with a concrete scenario from FB here :(}
 
 Because we do not have the resources to run hundreds or thousands of replicated storage services, we simulate the effects
 of request fan-out into $m$ subrequests by having closed loop clients execute operations on a single replicated storage
 system according to the workload parameters and recording the maximum latency across $m$ consecutive requests.
 
-We examine both $m=100$ and $m=1000$ in order to compare how the extent to which requests fan-out affect the end
-user latency between the different protocols.
 
-\subsubsection{Small Request Fan-Out}
+\wl{Small Request Fan-Out commented out here. Add back iff you also have Large request fan-out results with m=1000.}
+
+%% We examine both $m=100$ and $m=1000$ in order to compare how the extent to which requests fan-out affect the end
+%% user latency between the different protocols.
+
+%% \subsubsection{Small Request Fan-Out}
 
 \begin{figure}
   \includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
@@ -421,19 +428,19 @@ to avoid artifacts from warm-up and cool-down.
 Clients using \sys{} only perceive a moderate delay in every region because read operations complete much faster than
 other operations and write and read-modify-write operations are infrequent. In California and Virignia, the median end
 user perceived latency is determined by the latency of write operations, which require two round trips between
-California and Virginia (150ms). Similarly, the median end user perceived latency in Ireland is determined by the time for
-two round trips between Ireland and Virginia (180ms).
+California and Virginia ($150\,$ms). Similarly, the median end user perceived latency in Ireland is determined by the time for
+two round trips between Ireland and Virginia ($180\,$ms).
 
-Clients using EPaxos-thrifty suffer from the execution delay for operations that depend on other operations from wide-area
+Clients using EPaxos suffer from the execution delay for operations that depend on other operations from wide-area
 clients. These delays due to dependencies are frequent because a small percentage of objects in the storage
 system are accessed by a significant fraction of requests (25\%).
-
+%
 On the other hand, clients using Multi-Paxos only achieve low latency when co-located with the leader in California. Otherwise,
-they must incur long wide-area delays just to forward their operations to the leader, let alone for the leader to commit, execute,
+they incur long wide-area delays to forward their operations to the leader, and then again for the leader to commit, execute,
 and return the operations.
-
-\sys{}'s worst median latency of 176.9ms for clients in Ireland is 81\% of the worst latency for EPaxos-thrifty (218.7ms)
-and 78\% of the worst latency for Multi-Paxos (226.6ms). \sys{} provides a better user experience in all geographic regions
+%
+\sys{}'s worst median latency of $176.9\,$ms for clients in Ireland is 81\% of the worst latency for EPaxos ($218.7\,$ms)
+and 78\% of the worst latency for Multi-Paxos ($226.6\,$ms). Thus, \sys{} provides a better user experience in all geographic regions
 except for California with Multi-Paxos.
 
 %\subsubsection{Large Request Fan-Out}
