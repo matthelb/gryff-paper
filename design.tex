@@ -99,10 +99,15 @@ This section presents the design of \sys{}'s read, write, and read-modify-write 
 There are two roles in \sys{}: clients and servers. Clients are assumed to have unique ids, denoted $id_c$ for client $c$.
 We use $n$ to denote the number of servers, but there is no limit to the number of clients.
 Each object in the system is associated with a key $k$. For each key, each server maintain a value $v_s$ and a
-tag $\tau_s$ denoting the most recent value for a given key of which server $s$ is aware. A tag $\tau$ is a tuple
-containing three elements: a logical timestamp $ts$, a client id $id$, and a read-modify-write count $rmwc$.
+tag $\tau_s$ denoting the most recent value for a given key of which server $s$ is aware. A tag $\tau=(ts,id,rmwc)$ is a tuple
+containing three elements: a logical timestamp $ts$, a client id $id$, and a read-modify-write count $rmwc$. Tags
+can be compared lexicographically, first by logical timestamp, then by client id, and then by read-modify-write count.
+Namely, given two tags $\tau_1=(ts_1,id_1,rmwc_1)$ and $\tau_2=(ts_2,id_2,rmwc_2)$, $\tau_1 < \tau_2$ if and only if
+$ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$ or $ts_1 = ts_2$ and $id_1 = id_2$ and $rmwc_1 < rmwc_2$.
 Clients maintain a \emph{dependency list} which is a mapping from keys to value-tag pairs. Clients coordinate read
-and write operations; servers coordinate read-modify-write operations and return the result to clients.
+and write operations; servers coordinate read-modify-write operations and return the result to clients. A \emph{quorum}
+is a set of servers of size $\lceil\frac{n+1}{2}\rceil$\footnote{We will also use ``quorum'' to refer to the size of
+this set of servers.}
 
 \subsection{Read Protocol}
 The \sys{} read protocol is based on a common variant of the ABD read protocol that provides regularity instead
@@ -114,12 +119,14 @@ When the client receives a \emph{ReadReply} message from a server $s$ with a val
 dependency list with the pair for $k$. If the client does not have a previous entry for $k$ in its dependency list,
 it simply inserts an entry for $k$ with values $(v_s,\tau_s)$. If a previous entry $(v',\tau')$ exists for $k$ and
 $\tau' < \tau_s$ and the read operation has not yet completed, then the client overwrites the entry with the new pair.
-Finally, if $\tau'\leq\tau_s$, then the client increments the count of servers whose tag for $k$ is at least as large
-as $\tau'$. If this count is at least $\lceil\frac{n+1}{2}\rceil$, then the client can remove this entry for $k$ from
-its dependency list. Note that this last step can be done even after the original read operation completes if read responses
+Otherwise, if $\tau'\leq\tau_s$, then the client increments the count of servers whose tag for $k$ is at least as large
+as $\tau'$. If this count is at least a quorum, then the client can remove this entry for $k$ from
+its dependency list because it knows that the value it has observed for $k$, or some later value with a larger tag, has
+been propagated to a quorum to servers. Thus, all future operations that observe the value of $k$ are guaranteed to at least
+observe this value. Note that this last step can be done even after the original read operation completes if read responses
 from far-away replicas arrive later.
 
-After receiving responses from a quorum of $\lceil\frac{n+1}{2}\rceil$ servers, the client determines the value
+After receiving responses from a quorum of servers, the client determines the value
 to return for the read operation by determining the largest tag $\tau_s$ in the quorum of \emph{ReadReply} messages.
 If $\tau_s$ is larger than the tag for the entry in the client's dependency list corresponding to $k$, then the 
 value corresponding to $\tau_s$ is returned. Otherwise, the value from the entry in the dependency list is returned.
@@ -129,8 +136,8 @@ This prevents a client from reading a stale value for a key $k$ that it previous
 %for all update operations completed before the read operation is invoked.
 
 \subsection{Write Protocol}
-\sys{}'s write protocol is also based on the ABD: its first round of communication gathers tags from $\lceil\frac{n+1}{2}\rceil$
-servers and its second round propagates the new value to $\lceil\frac{n+1}{2}\rceil$ servers with a new tag
+\sys{}'s write protocol is also based on the ABD: its first round of communication gathers tags from a quorum of
+servers and its second round propagates the new value to a (possibly different) quorum of servers with a new tag
 based on the responses from the first round.
 
 A client $c$ begins a write operation for a key $k$ by removing from its dependency list the current entry for $k$,
@@ -138,15 +145,16 @@ if such an entry exists. It proceeds by sending a \emph{GatherTag} message for $
 a \emph{GatherTag} message, similar to the read protocol, it looks up its current value-tag mapping $(v_s,\tau_s)$ for $k$
 and responds with a \emph{GatherTagReply} message containing $\tau_s$.
 
-Upon receiving $\lceil\frac{n+1}{2}\rceil$ \emph{GatherTagReply} messages, the client generates a new tag $\tau$ by 
+Upon receiving a quorum of \emph{GatherTagReply} messages, the client generates a new tag $\tau$ by 
 choosing the largest $\tau_s = (ts_s, id_s, rmwc_s)$ in the quorum of responses,
 setting the logical timestamp of $\tau$ to $ts_s + 1$, setting the client id of $\tau$ to $id_c$, and setting the
 read-modify-write count of $\tau$ to $0$. Note that because the logical timestamp is the highest order field in
 a tag, this $\tau$ will always be larger than the largest tag in the quorum of responses.
 
 The client then propagates the new value $v$ for $k$ with $\tau$ by sending a \emph{Write} for $k$ containing $(v, \tau)$
-to all servers. Along with the new value, the client also attaches its entire dependency list consisting of value-tag pairs
-mapped to keys to the message. When a server $s$ receives a \emph{Write} message, it applies the new value-tag pair for $k$
+to all servers. Along with the new value, the client also attaches its entire dependency list
+to the message. \mb{Chris is surprised that we need to attach the entire the dependency list, or perhaps concerned
+at the performance penalty for doing so} When a server $s$ receives a \emph{Write} message, it applies the new value-tag pair for $k$
 along with each of the value-tag pairs in the dependency list using an \emph{overwrite} procedure.
 
 The overwrite procedure takes as parameters as key $k$, a value $v$, and a tag $\tau$. The server first looks up its
@@ -155,15 +163,24 @@ server overwrites its value $v_s$ and tag $\tau_s$ for $k$ with $v$ and $\tau$.
 
 After applying the new value-tag pair for $k$ and all of the value-tag pairs in the dependency list, the server
 acknowledges that it received the write by responding with an empty \emph{WriteReply} message. The client waits
-to receive $\lceil\frac{n+1}{2}\rceil$ \emph{WriteReply} messages before completing the write. On completion,
+to receive a quorum of \emph{WriteReply} messages before completing the write. On completion,
 the client clear its entire dependency list because it knows that all of its dependencies were propagated to
 a majority quorum of servers.
 
 \subsection{Read-Modify-Write Protocol}
-The read-modify-write protocol in \sys{} is driven by a server. First, a client sends a \emph{RMW} message to
-a server (typically the nearest server) containing the key $k$ corresponding to the object to the object to be modified,
-a modification function $f(v)$ that takes as argument the current value of object $k$ and returns a (possibly)
-new value, and the client's entire dependency list.
+The read-modify-write protocol in \sys{} is driven by a server. It resembles the single-decree Paxos~\cite{paxos}
+in that a server who wishes to propose a read-modify-write operation must first acquire promises for a unique ballot
+number larger than all previously used ballot numbers with a Prepare phase.
+The proposer then uses this ballot number to propose a read-modify-write operation for a particular tag in a Propose phase.
+Servers can accept read-modify-write operations at the granularity of tags, so they maintain a mapping from tags to
+accepted proposals instead of a single accepted proposal as in single-decree Paxos.
+
+A read-modify-write operation begins with a client sending a \emph{RMW} message to a server
+(typically the nearest server) containing the key $k$ corresponding to the object to be modified,
+a modification function $f(v)$ that takes as argument the current value of object $k$ and returns a
+(possibly) new value, and the client's entire dependency list. Because read-modify-write operations update state,
+a clients dependency list must be propagated to a quorum of servers before the read-modify-write operation
+completes.
 
 A server $s$, upon receiving an \emph{RMW} message, begins coordinating the execution of the read-modify-write
 if it is not already coordinating a different read-modify-write\footnote{In the case that $s$ is already
@@ -184,8 +201,8 @@ than $b$ by setting $b_{promised}$ to $b$.
 Then $s'$ responds to $s$ with a \emph{Promise} message containing the following pieces of data:
 \begin{itemize}[leftmargin=*]
   \item $b_{promised}$: the highest ballot number for which $s'$ has promised to not accept proposals with smaller ballots.
-  \item A list of proposals that $s'$ has accepted whose proposal tags are larger than $s'$ current tag $\tau_{s'}$ associated
-    with $k$.
+  \item A list of proposals that $s'$ has accepted whose associated tags are larger than $s'$'s current tag $\tau_{s'}$ for
+    $k$.
   \item The current value-tag pair $(v_{s'},\tau_{s'})$ associated with $k$ on $s'$.
 \end{itemize}
 
@@ -195,10 +212,10 @@ by a different coordinator with a higher ballot and the coordinator must retry t
 with a higher ballot.
 
 Otherwise, the coordinator records the data in the \emph{Promise} message. It merges the proposal list with the set of all
-proposal-proposal-tag pairs that it has received in \emph{Promise} messages for the current Prepare phase and it
+proposals that it has received in \emph{Promise} messages for the current Prepare phase and it
 records the value-tag pair.
 
-When the coordinator receives $\lceil\frac{n+1}{2}\rceil$ \emph{Promise} messages with promises to not accept
+When the coordinator receives a quorum of \emph{Promise} messages with promises to not accept
 proposals with ballots smaller than $b$ and it has not yet been preempted by a higher ballot, it proceeds to
 the Propose phase.
 
@@ -211,10 +228,11 @@ and client id $id$, but with $rmwc'=rmwc+1$. The cytokinetic timestamp ensures t
 the read-modify-write operation, no other update operation can be inserted between the read-modify-write operation
 and its base update with whom it shares the first two higher order fields in its tag.
 
-The coordinator then uses $\tau'$ to determine which proposal it must propose by checking the set of all proposal-proposal-tag
-pairs for a proposal-tag that matches $\tau'$. If such a pair exists, it chooses the proposal with the highest ballot amongst
-these pairs. Otherwise, it forms a new proposal for the read-modify-write operation that it is coordinating. The new proposal
-is formed from the current promised ballot $b$, the tag $\tau'$ and the new value $v'=f(v)$ where $v$ is the value corresponding
+The coordinator then uses $\tau'$ to determine which proposal it must propose by checking the set of all proposals it has
+received in the Prepare phase for proposals whose associated tag matches $\tau'$ - there are possibly multiple if different
+servers have accepted different proposals for the same tag. If at least one such proposal exists, it chooses the proposal
+with the highest ballot. Otherwise, it forms a new proposal for the read-modify-write operation that it is coordinating.
+The new proposal is formed from the current promised ballot $b$, the tag $\tau'$ and the new value $v'=f(v)$ where $v$ is the value corresponding
 to the maximum tag used to generate $\tau'$. The coordinator sends a \emph{Propose} message to all servers containing the
 chosen proposal. If the coordinator is not able to propose its own proposal because a server has already accepted a proposal
 for $\tau'$, it must first propose and commit the existing proposal before restarting the coordination process for its
@@ -226,7 +244,7 @@ so it simply ignores the message. Otherwise, it accepts the proposal for the cor
 any existing accepted proposal for $\tau'$ with the new proposal. Finally, the server responds with an \emph{Accept}
 message that contains $b_{promised}$.
 
-If the coordinator receives $\lceil\frac{n+1}{2}\rceil$ \emph{Accept} messages with promised ballots that match $b$,
+If the coordinator receives a quorum of \emph{Accept} messages with promised ballots that match $b$,
 it knows that its proposal has been accepted by a majority of server for the proposal tag and thus, no other
 proposal can ever be accepted for the same tag. In this case, it can safely proceed to the Commit phase. Otherwise,
 the coordinator must retry the Prepare phase with a higher ballot.
@@ -235,15 +253,13 @@ the coordinator must retry the Prepare phase with a higher ballot.
 To commit a read-modify-write operation, the coordinator sends a \emph{Commit} message to all servers containing
 the new value-tag pair $(v',\tau')$ of the accepted proposal. As with the second round of write operation, servers
 apply the value-tag pair upon receiving a \emph{Commit} message and acknowledge receipt of the commit by sending
-a \emph{CommitReply} back to the coordinator. The coordinator must wait for $\lceil\frac{n+1}{2}\rceil$ \emph{CommitReply}
+a \emph{CommitReply} back to the coordinator. The coordinator must wait for a quorum \emph{CommitReply}
 messages before continuing to ensure that future read and read-modify-write operations will see the result
 of the committed proposal on at least one server.
 
 If the coordinator successfully proposed and committed its own read-modify-write operation, it can return the result to
 the requesting client with a \emph{RMWReply} message that contains the previous value of the object $k$. Otherwise,
 it must restart the coordination procedure with the Prepare phase for the pending read-modify-write operation.
-
-
 
 \wl{There is a lot here to flesh out and explain!  I recommend you start with motivation, use an example or two to keep things easy to understand, highlight your key insights, and use diagrams to explain things so they are easy to understand.}
 
