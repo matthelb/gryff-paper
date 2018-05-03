@@ -2,10 +2,10 @@ set datafile separator ','
 set key top
 set xlabel 'Regions'
 set ylabel 'Median Latency (ms)'
-set yrange [0:250]
+set yrange [0:275]
 set xrange [0.25:4]
 set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,20'
-set output 'tail-at-scale-3-100.png'
+set output 'tail-at-scale-3-1000.png'
 set style line 1 linetype 1 linecolor "red" linewidth 4
 set style line 2 linetype 1 linecolor "green" linewidth 4
 set style line 3 linetype 1 linecolor "blue" linewidth 4

@@ -7,4 +7,7 @@
 (cd read-write-rmw-reads; gnuplot read-write-rmw-reads.gpi; gnuplot read-write-rmw-reads-log.gpi)
 (cd read-write-rmw-writes; gnuplot read-write-rmw-writes.gpi; gnuplot read-write-rmw-writes-log.gpi)
 (cd read-write-rmw-rmws; gnuplot read-write-rmw-rmws.gpi; gnuplot read-write-rmw-rmws-log.gpi)
-
+(cd tail-at-scale-3-100; gnuplot tail-at-scale-3-100.gpi)
+(cd tail-at-scale-3-1000; gnuplot tail-at-scale-3-1000.gpi)
+(cd tail-at-scale-5-100; gnuplot tail-at-scale-5-100.gpi)
+(cd tail-at-scale-5-1000; gnuplot tail-at-scale-5-1000.gpi)
