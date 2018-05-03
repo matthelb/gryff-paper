@@ -24,14 +24,203 @@
 @string{SIGMOD = {ACM SIGMOD International Conference on Management of Data}}
 @string{SOSP = {Symposium on Operating System Principles}}
 
-% how to cite: CockroachDB, etcd?
-% can't find: vr, gpaxos, abd, fastreads (consistency.tex), regularity (lamport),
-%   		  shaoreg, vukolicreg, vukolicquorums, neiger, somefacebookpub (eval, nice...)
-% you have "tao" in the intro but "facebooktao" in the eval
+% primary backup, "others"
 
 @misc{cockroachdb,
   key={CockroachDB},
   howpublished={\url{https://www.cockroachlabs.com/}}
+}
+
+@misc{etcd,
+  key={etcd},
+  howpublished={\url{https://coreos.com/etcd/}}
+}
+
+@inproceedings{occult, 
+  title={I Can't Believe It's Not Causal! Scalable Causal Consistency with No Slowdown Cascades.},
+  author={Mehdi, Syed Akbar and Littley, Cody and Crooks, Natacha and Alvisi, Lorenzo and Bronson, Nathan and Lloyd, Wyatt},
+  booktitle={NSDI},
+  pages={453--468},
+  year={2017}
+}
+
+@inproceedings{cops,
+  title={Don't settle for eventual: scalable causal consistency for wide-area storage with COPS},
+  author={Lloyd, Wyatt and Freedman, Michael J and Kaminsky, Michael and Andersen, David G},
+  booktitle={Proceedings of the Twenty-Third ACM Symposium on Operating Systems Principles},
+  pages={401--416},
+  year={2011},
+  organization={ACM}
+}
+
+@inproceedings{dynamo,
+  title={Dynamo: amazon's highly available key-value store},
+  author={DeCandia, Giuseppe and Hastorun, Deniz and Jampani, Madan and Kakulapati, Gunavardhan and Lakshman, Avinash and Pilchin, Alex and Sivasubramanian, Swaminathan and Vosshall, Peter and Vogels, Werner},
+  booktitle={ACM SIGOPS operating systems review},
+  volume={41},
+  number={6},
+  pages={205--220},
+  year={2007},
+  organization={ACM}
+}
+
+@inproceedings{pileus,
+  title={Consistency-based service level agreements for cloud storage},
+  author={Terry, Douglas B and Prabhakaran, Vijayan and Kotla, Ramakrishna and Balakrishnan, Mahesh and Aguilera, Marcos K and Abu-Libdeh, Hussam},
+  booktitle={Proceedings of the Twenty-Fourth ACM Symposium on Operating Systems Principles},
+  pages={309--324},
+  year={2013},
+  organization={ACM}
+}
+
+@inproceedings{sinfonia,
+  title={Sinfonia: a new paradigm for building scalable distributed systems},
+  author={Aguilera, Marcos K and Merchant, Arif and Shah, Mehul and Veitch, Alistair and Karamanolis, Christos},
+  booktitle={ACM SIGOPS Operating Systems Review},
+  volume={41},
+  number={6},
+  pages={159--174},
+  year={2007},
+  organization={ACM}
+}
+
+@article{dynastore,
+  title={Dynamic atomic storage without consensus},
+  author={Aguilera, Marcos K and Keidar, Idit and Malkhi, Dahlia and Shraer, Alexander},
+  journal={Journal of the ACM (JACM)},
+  volume={58},
+  number={2},
+  pages={7},
+  year={2011},
+  publisher={ACM}
+}
+
+@inproceedings{cassandra,
+  title={Cassandra-a decentralized structured storage system},
+  author={PrashantMalik, AvinashLakshman},
+  booktitle={The 3rd ACM SIGOPS International Workshop on Large Scale Distributed Systems and Middleware (LADIS 09)},
+  year={2009}
+}
+
+@inproceedings{pbft,
+  title={Practical Byzantine fault tolerance},
+  author={Castro, Miguel and Liskov, Barbara and others},
+  booktitle={OSDI},
+  volume={99},
+  pages={173--186},
+  year={1999}
+}
+
+@article{aqs,
+  title={Active quorum systems},
+  author={Sousa, Alysson Bessani Paulo and Correia, Miguel},
+  year={2010}
+}
+
+@inproceedings{incrementalconsistency,
+  title={Incremental Consistency Guarantees for Replicated Objects.},
+  author={Guerraoui, Rachid and Pavlovic, Matej and Seredinschi, Dragos-Adrian},
+  booktitle={OSDI},
+  pages={169--184},
+  year={2016}
+}
+
+@inproceedings{gentlerain,
+  title={Gentlerain: Cheap and scalable causal consistency with physical clocks},
+  author={Du, Jiaqing and Iorgulescu, C{\u{a}}lin and Roy, Amitabha and Zwaenepoel, Willy},
+  booktitle={Proceedings of the ACM Symposium on Cloud Computing},
+  pages={1--13},
+  year={2014},
+  organization={ACM}
+}
+
+@article{pnuts,
+  title={PNUTS: Yahoo!'s hosted data serving platform},
+  author={Cooper, Brian F and Ramakrishnan, Raghu and Srivastava, Utkarsh and Silberstein, Adam and Bohannon, Philip and Jacobsen, Hans-Arno and Puz, Nick and Weaver, Daniel and Yerneni, Ramana},
+  journal={Proceedings of the VLDB Endowment},
+  volume={1},
+  number={2},
+  pages={1277--1288},
+  year={2008},
+  publisher={VLDB Endowment}
+}
+
+@inproceedings{fastwrites,
+  title={On the efficiency of atomic multi-reader, multi-writer distributed memory},
+  author={Englert, Burkhard and Georgiou, Chryssis and Musial, Peter M and Nicolaou, Nicolas and Shvartsman, Alexander A},
+  booktitle={International Conference On Principles Of Distributed Systems},
+  pages={240--254},
+  year={2009},
+  organization={Springer}
+}
+
+@article{smrschneider,
+  title={Implementing fault-tolerant services using the state machine approach: A tutorial},
+  author={Schneider, Fred B},
+  journal={ACM Computing Surveys (CSUR)},
+  volume={22},
+  number={4},
+  pages={299--319},
+  year={1990},
+  publisher={ACM}
+}
+
+@inproceedings{paxosquorumleases,
+  title={Paxos quorum leases: Fast reads without sacrificing writes},
+  author={Moraru, Iulian and Andersen, David G and Kaminsky, Michael},
+  booktitle={Proceedings of the ACM Symposium on Cloud Computing},
+  pages={1--13},
+  year={2014},
+  organization={ACM}
+}
+
+@inproceedings{zookeeper,
+  title={ZooKeeper: Wait-free Coordination for Internet-scale Systems.},
+  author={Hunt, Patrick and Konar, Mahadev and Junqueira, Flavio Paiva and Reed, Benjamin},
+  booktitle={USENIX annual technical conference},
+  volume={8},
+  number={9},
+  year={2010},
+  organization={Boston, MA, USA}
+}
+
+@inproceedings{chubby,
+  title={The Chubby lock service for loosely-coupled distributed systems},
+  author={Burrows, Mike},
+  booktitle={Proceedings of the 7th symposium on Operating systems design and implementation},
+  pages={335--350},
+  year={2006},
+  organization={USENIX Association}
+}
+
+@article{paxosmadesimple,
+  title={Paxos made simple},
+  author={Lamport, Leslie and others},
+  journal={ACM Sigact News},
+  volume={32},
+  number={4},
+  pages={18--25},
+  year={2001}
+}
+
+@article{herlihywaitfree,
+  title={Wait-free synchronization},
+  author={Herlihy, Maurice},
+  journal={ACM Transactions on Programming Languages and Systems (TOPLAS)},
+  volume={13},
+  number={1},
+  pages={124--149},
+  year={1991},
+  publisher={ACM}
+}
+
+@inproceedings{chainreplication,
+  title={Chain Replication for Supporting High Throughput and Availability.},
+  author={Van Renesse, Robbert and Schneider, Fred B},
+  booktitle={OSDI},
+  volume={4},
+  number={91--104},
+  year={2004}
 }
 
 @article{lamportseq,
