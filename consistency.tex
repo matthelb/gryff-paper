@@ -88,7 +88,7 @@ of writes from their real-time order.
 Unfortunately, regularity admits executions that could not have resulted from a sequential execution, which
 means that programming correct applications using regular storage can be difficult. Consider the execution
 in figure~\ref{subfig:regular}. Client $c_2$ first reads the new value of $x$ that is concurrently being
-written by $c_1$. Susbequently, client $c_2$ reads the old value of $x$ because the write for the new
+written by $c_1$. Subsequently, client $c_2$ reads the old value of $x$ because the write for the new
 value is still ongoing. The total order induced by this execution, while regular, could not result from
 a sequential execution because the second read from client $c_2$ appears before the write from $c_1$ in the
 total order, despite coming after the first read from $c_2$ which appears after the write in the total order.
@@ -116,7 +116,7 @@ executions of a regular storage system.
 
 \subsection{Regular Sequential Consistency}
 Individually, neither regularity nor sequential consistency achieve \emph{application correctness} and
-\emph{few visible anomalies}, though both allow for read operatiosn to always be fast. Their intersection, however,
+\emph{few visible anomalies}, though both allow for read operations to always be fast. Their intersection, however,
 into a consistency model that we call \emph{regular sequential consistency} ensures the applications using regular
 sequential storage will be correct and prevents important anomalies. % from being visible.
 \begin{definition}[Regular Sequential Consistency]
@@ -140,7 +140,7 @@ execution in figure~\ref{subfig:regular-sequential}. Client $c_3$ invokes a read
 from client $c_2$ has completed in real-time. Even though the read from client $c_2$ returned the new value for $x$
 written by client $c_1$, the read from client $c_3$ is allowed to return the old value of $x$. This is because,
 the reads for client $c_2$ and $c_3$ are not related by the process-order relation. These read-read inversions
-would not occur in admissible exeuctions of linearizable storage systems.
+would not occur in admissible executions of linearizable storage systems.
 
 Moreover, these read-read inversions that linearizability is required to prevent are exactly the reason that
 linearizability cannot always allow reads to be fast~\cite{fastreads}. \mb{again, I'd like to expand on this
@@ -163,10 +163,10 @@ by $r_1$. Similarly, the values returned by the respective reads are not depende
 each other because semantically, reads do not modify the state of the system.
 
 In the following section, we will describe how regular sequential consistency can be enforced for read, write, and
-read-modify-write operations in TUPAQ such that read operations are \emph{latency optimal}, thus achieiving the
+read-modify-write operations in TUPAQ such that read operations are \emph{latency optimal}, thus achieving the
 three desired properties of correctness, few visible anomalies, and low tail latency.
 
-\wl{I think it's good to discuss a concrete scenario that makes it easy for readers to intutively
+\wl{I think it's good to discuss a concrete scenario that makes it easy for readers to intuitively
 understand why regular sequential is sufficient.}
 
 \mb{
