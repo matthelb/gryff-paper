@@ -31,23 +31,25 @@ write operation total order via cytokinetic timestamping.
   \caption{Not sequentially consistent.}
   \label{fig:not-sequential}
 \end{figure}
-Regularity can quite naturally be provided by quorum protocols because it only requires that updates to the state
-of objects in the storage system be observable after those updates have been completed in real-time. This is
-easily achieved by requiring that operations which update objects propagate the update to a majority quorum
-of servers and that operations which observe the states of objects read from a majority of servers. Because any
-two majorities have a common intersection, an operation that observes the state of an object is guaranteed to
-read from at least one server that received a preceding update.
+Regularity is nearly a direct consequence of quorum protocols which enforce that their read and write operations
+communicate with intersecting sets of servers. From the definition of regularity, a read not concurrent with a write
+must return the value of the latest completed write, and this can always be done since a read operation will communicate
+with at least one server that received the latest completed write.
 
-Sequential consistency, on the other hand, does not immediately follow from requiring operations to intersect
-in at least one node. This is because new values for objects are visible on servers independently of when other
-servers receive these new values. Thus, causal dependency chains can form on update operations that are still
-in progress. For example, consider the execution in figure~\ref{fig:not-sequential}. Client $c_2$ forms a
-dependency between $w(x)=\text{new}$ and $w(y)=\text{new}$ by reading the new value of $x$ and subsequently writing
-a new value for $y$. In a sequentially consistent system, any client that observes the new value of $y$ must also
-observe the new value of $x$, but its entirely possible that the ongoing write $w(x)=\text{new}$ has not yet
-been propagated to a majority of servers by the time $c_3$ attempts to read $x$.
+Enforcing sequential consistency with quorum protocols is not as straightforward because read operations can observe
+the state of partially completed writes. Consider the execution in figure~\ref{fig:not-sequential}. Client $c_2$
+observes an ongoing write to $x$ by $c_1$. Because the write is ongoing, a regular quorum protocol does not guarantee
+that a later read from $c_3$ for the same object $x$ will see the same value as $c_2$. This is, however, a problem
+when $c_3$ has observed values for other objects that were written by the same client $c_2$ that observed the new
+value for $x$.
 
-\sys{} ensures that executions remain sequential by explicitly tracking these dependency chains on clients and forcing
+In general, the process order constraint that sequential consistency imposes on the total order of operations
+requires that once a value has been read by a processor, any reads to the same object that follow initial read in
+processor order must see the same value or a more recently updated value with respect to the total order. Thus,
+reads form dependencies between the update that wrote the read value and later values that are written by
+the reading processor. A formal treatment of these constraints has been explored by Mizuno et al~\cite{sequentializability}.
+
+\sys{} ensures that executions remain sequential by explicitly tracking these dependencies on clients and forcing
 operations that update object states to propagate their dependencies to servers. When a client reads the state of an
 object, it adds the specific update that produced the state to a \emph{dependency list}. When a client performs
 a write or read-modify-write operation, the current list of dependencies is propagated to a majority quorum of servers,
@@ -60,12 +62,11 @@ ensuring that future reads will see these dependencies.
   and client id of their base update and incrementing the rmwc.}
   \label{fig:cytokinetic}
 \end{figure}
-Read-modify-write operations are ordered after the updates on which they execute by introducing a third lowest
-order field to the typical timestamping mechanisms that are used in quorum protocols. Logical timestamps are
-still used to order write operations with respect to other write operations and client ids are used to break
-logical timestamp ties. However, read-modify-write operations copy the logical timestamp and client id of the
-update on which they execute and use a lower order field called the \emph{read-modify-writer counter} to
-order themselves immediately after their base write in timestamp order.
+Read-modify-write operations are ordered after the updates on which they execute with \emph{cytokinetic timestamps}.
+Typically quorum protocols use a logical timestamp field to order updates and a client id field to break ties between
+concurrent updates with the same logical timestamp. Cytokinetic timestamps introduce a third field called the
+\emph{read-modify-write counter} that ensures no update falls between a read-modify-write and the update on which
+it executes. Figure~\ref{fig:cytokinetic}
 
 \subsection{TUPAQ Design Sketch}
 TUPAQ provides regular sequential consistency for read, write, and read-modify-write operations. % on an object.
@@ -88,12 +89,9 @@ Regularity is provided by write and read-modify-writes being applied to a majori
 Sequential consistency is provided by reads tracking dependencies in combination with writes and read-modify-writes applying them.
 The total order of operations in the system is defined by their cytokinetic timestamps, an example of which is shown in Figure~\ref{fig:cytokinetic}.
 
-
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 
 \section{\sys{} Design}
-This section presents the design of \sys{}'s read, write, and read-modify-write protocols.
-
 
 \subsection{Preliminaries}
 There are two roles in \sys{}: clients and servers. Clients are assumed to have unique ids, denoted $id_c$ for client $c$.
