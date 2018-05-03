@@ -11,12 +11,11 @@ expensive coordination protocols (two-phase commit and atomic broadcast respecti
 consistency. \sys{} guarantees strong consistency for read, write, and read-modify-write operations, but only
 incurs expensive coordination overhead when it needs to: for read-modify-writes.
 
-ABD~\cite{abd} is the most prominent quorum protocol that can be used to provide strongly consistent read
-and write operations. Further work has explored the possibility that some or all read~\cite{fastreads} or
-write~\cite{fastwrites} operations in these protocols can be fast - i.e. complete after one round of communication.
+Following ABD~\cite{abd}, further work has explored the possibility that some or all read~\cite{fastreads} or
+write~\cite{fastwrites} operations in quorum protocols can be fast - i.e. complete after one round of communication.
 Like these protocols, \sys{} uses quorum intersections to provide strongly consistent read and write operations
 with low overhead, but \sys{} also augments these operations with stronger synchronization primitives via
-read-modify-write operations to ease the burden of implementing correct applications.
+rmw operations to ease the burden of implementing correct applications.
 
 \paragraph{Weaker semantics for lower latency.} Other geo-replicated storage systems eschew strong consistency in favor
 of weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts} provides per-timeline
