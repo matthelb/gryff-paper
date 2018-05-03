@@ -421,7 +421,13 @@ system according to the workload parameters and recording the maximum latency ac
 \subsubsection{Small Request Fan-Out}
 
 \begin{figure}
-  \includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
+  %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
+  \begin{tabular}{c | c | c | c}
+      & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
+      CA & 77.9 & 156.2 & 144.9 \\
+      VA & 149.8 & 147.3 & 144.8 \\
+      IR & 226.8 & 211.7 & 176.9 \\
+  \end{tabular}
   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts
   for $N=3$ replicas.}
   \label{fig:tail-at-scale-3-100}
@@ -451,7 +457,15 @@ except for California with Multi-Paxos.
 
 
 \begin{figure}
-  \includegraphics[width=\linewidth]{figs/eval/tail-at-scale-5-100/tail-at-scale-5-100.png}
+  %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-5-100/tail-at-scale-5-100.png}
+  \begin{tabular}{c | c | c | c}
+      & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
+      CA & 78.4 & 421.3 & 144.9 \\
+      VA & 150.5 & 373.1 & 176.9 \\
+      IR & 228.2 & 364.3 & 289.0 \\
+      OR & 135.5 & 417.3 & 184.9 \\
+      JP & 190.9 & 466.1 & 241.0 \\
+  \end{tabular}
   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts
   for $N=5$ replicas.}
   \label{fig:tail-at-scale-5-100}
