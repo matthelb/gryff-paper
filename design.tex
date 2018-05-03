@@ -72,9 +72,11 @@ Read-modify-writes complete in three round trips to the nearest quorum of server
 when there is contention they take a potentially unbounded number of round trips.
 The read-modify-write protocol is similar to two-phase Paxos (Basic Paxos) including its third, commit, phase.
 The first phase is the prepare phase from Paxos with the additions of reading current values to establish the base operation from this read-modify-write and applying dependencies.
-The second phase is the accept phase from Paxos with the addition of using the cytokinetic timestamp to define the instance.
+The second phase is the accept phase from Paxos, but instead of proposing values for log positions, values are proposed
+for cytokinetic timestamps.
 The third phase is the commit phase from Paxos with the modification of being on path for the read-modify-write.
-The ballot numbers used in the protocol are global---i.e., they apply to all instances---because this allows us to extract promises from the servers in the first phase before the instance number is determined.
+The ballot numbers used in the protocol are global---i.e., they apply to all proposals---because this allows us to extract
+promises from the servers in the first phase before the timestamps is determined.
 
 Regularity is provided by write and read-modify-writes being applied to a majority of servers before returning in combination with reads and read-modify-writes observing state from a majority of servers.
 Sequential consistency is provided by reads tracking dependencies in combination with writes and read-modify-writes applying them.
@@ -98,7 +100,7 @@ and write operations; servers coordinate read-modify-write operations and return
 
 \subsection{Read Protocol}
 The \sys{} read protocol is based on a common variant of the ABD read protocol that provides regularity instead
-of linearizability~\cite{guerraouidistributedcomp}. A client $c$ begins a read operation for a key $k$ by sending a \emph{Read}
+of linearizability~\cite{vukolicquorums}. A client $c$ begins a read operation for a key $k$ by sending a \emph{Read}
 message for $k$ to all servers. Upon receiving a \emph{Read} message, a server $s$ looks up its current value-tag mapping
 $(v_s, \tau_s)$ for $k$ and responds with a \emph{ReadReply} message containing this mapping to the requesting client.
 
@@ -112,10 +114,13 @@ its dependency list. Note that this last step can be done even after the origina
 from far-away replicas arrive later.
 
 After receiving responses from a quorum of $\lceil\frac{n+1}{2}\rceil$ servers, the client determines the value
-to return for the read operation by choosing the value $v_s$ corresponding to the largest tag $\tau_s$
-in the quorum of \emph{ReadReply} messages. By waiting for a response from a majority of servers, the client is guaranteed to
-receive a response from at least one server that received a completed update (write or read-modify-write) operation
-for all update operations completed before the read operation is invoked.
+to return for the read operation by determining the largest tag $\tau_s$ in the quorum of \emph{ReadReply} messages.
+If $\tau_s$ is larger than the tag for the entry in the client's dependency list corresponding to $k$, then the 
+value corresponding to $\tau_s$ is returned. Otherwise, the value from the entry in the dependency list is returned.
+This prevents a client from reading a stale value for a key $k$ that it previously read.
+%By waiting for a response from a majority of servers, the client is guaranteed to
+%receive a response from at least one server that received a completed update (write or read-modify-write) operation
+%for all update operations completed before the read operation is invoked.
 
 \subsection{Write Protocol}
 \sys{}'s write protocol is also based on the ABD: its first round of communication gathers tags from $\lceil\frac{n+1}{2}\rceil$
@@ -150,7 +155,7 @@ a majority quorum of servers.
 
 \subsection{Read-Modify-Write Protocol}
 The read-modify-write protocol in \sys{} is driven by a server. First, a client sends a \emph{RMW} message to
-a server (typically the nearest server) containing the $k$ corresponding to the object to the object to be modified,
+a server (typically the nearest server) containing the key $k$ corresponding to the object to the object to be modified,
 a modification function $f(v)$ that takes as argument the current value of object $k$ and returns a (possibly)
 new value, and the client's entire dependency list.
 
