@@ -420,69 +420,76 @@ perspective of being fair to the other protocols, 3 replicas is more common and 
 %  for $N=3$ replicas.}
 %\end{figure*}
 
-\begin{figure}
-  %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
-  \begin{tabular}{c | c | c | c}
-      & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
-      CA & $78\,$ms  & $156\,$ms & $145\,$ms \\
-      VA & $150\,$ms & $147\,$ms & $145\,$ms \\
-      IR & $227\,$ms & $212\,$ms & $177\,$ms \\
-  \end{tabular}
-  \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% rmws with 25\% conflicts
-  for $N=3$ replicas.}
-  \label{fig:tail-at-scale-3-100}
-\end{figure}
+%% \begin{figure}
+%%   %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
+%%   \begin{tabular}{c | c | c | c}
+%%       & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
+%%       CA & $78\,$ms  & $156\,$ms & $145\,$ms \\
+%%       VA & $150\,$ms & $147\,$ms & $145\,$ms \\
+%%       IR & $227\,$ms & $212\,$ms & $177\,$ms \\
+%%   \end{tabular}
+%%   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% rmws with 25\% conflicts
+%%   for $N=3$ replicas.}
+%%   \label{fig:tail-at-scale-3-100}
+%% \end{figure}
 
 \subsection{Tail at Scale}
-The effects of long tail latencies are not particularly noticeable at the granularity of individual operations. However,
-large scale web applications typically serve end user requests by pulling and updating data from hundreds or thousands
-of underlying storage systems in parallel~\cite{tailatscale,challenges}. This high request fan-out causes latency outliers
-to affect the median end user perceived latency because end user requests do not complete until all underlying subrequests
-have completed.% - or more commonly, until all underlying subrequests that read data have completed.
-
-We evaluate how the tail latencies of \sys{} and the other strong consistency protocols impact end user perceived latencies
-in this setting. For this experiment, we again use a read/write/rmw ratio of 99/0.9/0.1 with 25\% conflicts
-because it is representative of the pattern of subrequests underlying end user requests in large applications.
-%% For example,
-%% to serve the profile of a celebrity in a large social network, nearly X\% of N subrequests are
-%% reads~\cite{somefacebookpub}. \mb{It would be nice to have a citation for the common scenario we discuss with loading
-%% Facebook profiles}.
-%\wl{Commented out hopefully sentence with a concrete scenario from FB here :(}
-%
-Because we do not have the resources to run hundreds or thousands of replicated storage services, we simulate the effects
-of request fan-out into $m$ subrequests by having closed loop clients execute operations on a single replicated storage
-system according to the workload parameters and recording the maximum latency across $m$ consecutive requests.
-
-
-\wl{Small Request Fan-Out commented out here. Add back iff you also have Large request fan-out results with m=1000.}
-
-%% We examine both $m=100$ and $m=1000$ in order to compare how the extent to which requests fan-out affect the end
-%% user latency between the different protocols.
-
-%\subsubsection{Small Request Fan-Out}
-
-Figure~\ref{fig:tail-at-scale-3-100} shows the median end user perceived latency for $m=100$ and $N=3$ replicas
-for users in different regions. The experiment was run for 5 minutes with the first 15 and last 15 seconds excluded
-to avoid artifacts from warm-up and cool-down.
-
-Clients using \sys{} only perceive a moderate delay in every region because read operations complete much faster than
-other operations and write and rmw operations are infrequent. In CA and Virignia, the median end
-user perceived latency is determined by the latency of write operations, which require two round trips between
-CA and VA ($144\,$ms). Similarly, the median end user perceived latency in IR is determined by the time for
-two round trips between IR and VA ($176\,$ms).
-
-Clients using EPaxos always have their operations committed in one round trip to the nearest replica, but suffer from
-the execution delay for operations that depend on other operations from wide-area clients. EPaxos provides a higher
-median latency than \sys{} for all regions because these execution delays that affect the tail latencies of read and
-rmw operations dominate the extra round trips that \sys{} requires for write and rmw operations.
-%
-On the other hand, clients using Multi-Paxos only achieve low latency when co-located with the leader in CA. Otherwise,
-they incur long wide-area delays to forward their operations to the leader, and then again for the leader to commit, execute,
-and return the operations.
-%
-\sys{}'s worst median latency of $176.9\,$ms for clients in IR is 81\% of the worst latency for EPaxos ($218.7\,$ms)
+We ran tail at scale experiments with 3 replicas, a 99/0.9/0.1 read/write/rmw ratio, 25\% conflicts, and 100 subrequests per user request.
+We found that \sys{}'s worst median latency of $176.9\,$ms for clients in IR is 81\% of the worst latency for EPaxos ($218.7\,$ms)
 and 78\% of the worst latency for Multi-Paxos ($226.6\,$ms). Thus, \sys{} provides a better user experience in all geographic regions
 except for CA with Multi-Paxos.
+Further details omitted due to space limitations.
+
+%% \subsection{Tail at Scale}
+%% The effects of long tail latencies are not particularly noticeable at the granularity of individual operations. However,
+%% large scale web applications typically serve end user requests by pulling and updating data from hundreds or thousands
+%% of underlying storage systems in parallel~\cite{tailatscale,challenges}. This high request fan-out causes latency outliers
+%% to affect the median end user perceived latency because end user requests do not complete until all underlying subrequests
+%% have completed.% - or more commonly, until all underlying subrequests that read data have completed.
+
+%% We evaluate how the tail latencies of \sys{} and the other strong consistency protocols impact end user perceived latencies
+%% in this setting. For this experiment, we again use a read/write/rmw ratio of 99/0.9/0.1 with 25\% conflicts
+%% because it is representative of the pattern of subrequests underlying end user requests in large applications.
+%% %% For example,
+%% %% to serve the profile of a celebrity in a large social network, nearly X\% of N subrequests are
+%% %% reads~\cite{somefacebookpub}. \mb{It would be nice to have a citation for the common scenario we discuss with loading
+%% %% Facebook profiles}.
+%% %\wl{Commented out hopefully sentence with a concrete scenario from FB here :(}
+%% %
+%% Because we do not have the resources to run hundreds or thousands of replicated storage services, we simulate the effects
+%% of request fan-out into $m$ subrequests by having closed loop clients execute operations on a single replicated storage
+%% system according to the workload parameters and recording the maximum latency across $m$ consecutive requests.
+
+
+%% \wl{Small Request Fan-Out commented out here. Add back iff you also have Large request fan-out results with m=1000.}
+
+%% %% We examine both $m=100$ and $m=1000$ in order to compare how the extent to which requests fan-out affect the end
+%% %% user latency between the different protocols.
+
+%% %\subsubsection{Small Request Fan-Out}
+
+%% Figure~\ref{fig:tail-at-scale-3-100} shows the median end user perceived latency for $m=100$ and $N=3$ replicas
+%% for users in different regions. The experiment was run for 5 minutes with the first 15 and last 15 seconds excluded
+%% to avoid artifacts from warm-up and cool-down.
+
+%% Clients using \sys{} only perceive a moderate delay in every region because read operations complete much faster than
+%% other operations and write and rmw operations are infrequent. In CA and Virignia, the median end
+%% user perceived latency is determined by the latency of write operations, which require two round trips between
+%% CA and VA ($144\,$ms). Similarly, the median end user perceived latency in IR is determined by the time for
+%% two round trips between IR and VA ($176\,$ms).
+
+%% Clients using EPaxos always have their operations committed in one round trip to the nearest replica, but suffer from
+%% the execution delay for operations that depend on other operations from wide-area clients. EPaxos provides a higher
+%% median latency than \sys{} for all regions because these execution delays that affect the tail latencies of read and
+%% rmw operations dominate the extra round trips that \sys{} requires for write and rmw operations.
+%% %
+%% On the other hand, clients using Multi-Paxos only achieve low latency when co-located with the leader in CA. Otherwise,
+%% they incur long wide-area delays to forward their operations to the leader, and then again for the leader to commit, execute,
+%% and return the operations.
+%% %
+%% \sys{}'s worst median latency of $176.9\,$ms for clients in IR is 81\% of the worst latency for EPaxos ($218.7\,$ms)
+%% and 78\% of the worst latency for Multi-Paxos ($226.6\,$ms). Thus, \sys{} provides a better user experience in all geographic regions
+%% except for CA with Multi-Paxos.
 
 
 %% 5 replica tail at scale is no more :(
