@@ -30,7 +30,7 @@ about building correct applications and reduce user-visible anomalies.
 Active Quorum Systems (AQS)~\cite{aqs} have previously looked at combining quorum protocols with state machine
 replication to provide read, write, and read-modify-write operations for better storage system performance.
 AQS assumes the possibility of Byzantine failures and thus uses a protocol similar to PBFT~\cite{pbft} to 
-consistently order read-modify-write operations through sequence numbers assigned by a primary server. \sys{}
+consistently order rmw operations through sequence numbers assigned by a primary server. \sys{}
 instead considers crash failures and inserts read-modify-write operations directly into the implicit log
 of read and write operations that results from its quorum protocol. In addition, \sys{} is implemented and
 evaluated.
