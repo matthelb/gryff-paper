@@ -24,12 +24,12 @@ don't. See comment about ``asynchrony'' below.\\
 \section{Introduction}
 \label{sec:intro}
 Large-scale web applications rely on replication to provide the abstraction
-of highly available storage in the presence of individual storage node
+of highly available storage in the presence of individual storage server 
 failures. Increasingly, application developers are turning to storage systems that
 provide strong consistency because it reduces the complexity of implementing
 correct applications and helps to prevent user-visible anomalies. 
 Recent systems from both academia~\cite{scatter,redblue,
-ramcloud,nopaxos} and industry~\cite{spanner,megastore,cockroachdb,etcd}
+ramcloud,nopaxos} and industry~\cite{spanner,megastore,cockroachdb,etcd,azure}
 demonstrate this trend.
 
 \mb{nit: not all strong consistency models
@@ -50,10 +50,10 @@ systems, further easing the burden on developers.
 
 Strong consistency for geo-replicated storage, however, currently comes with a tradeoff
 between strong guarantees and low latency. It is well known that strong consistency requires
-a minimum amount of communication between storage nodes\cite{cap}, and in the wide-area,
+a minimum amount of communication between storae servers\cite{cap}, and in the wide-area,
 this communication incurs a considerable latency cost even during best-case operation.
 The tradeoff is more stark for tail latency, where adverse conditions such as network delays,
-slow or failed nodes, and concurrent storage requests further delay responses to clients.
+slow or failed servers, and concurrent storage requests further delay responses to clients.
 
 Tail latency is of particular importance for large-scale web applications, where end-user
 requests for high-level application objects, such as web pages, fan-out into hundreds or
@@ -62,8 +62,8 @@ do not complete until all sub-requests complete. Thus, the median user perceived
 determined by the tail end of the storage system's latency distribution.
 
 Paxos and related protocols demonstrate this tradeoff. In order to provide strong consistency
-and strong synchronization primitives through the shared command log abstraction, commands
-are placed in the log by solving consensus amongst the storage nodes. Fundamentally, these
+and strong synchronization primitives through the command log, commands
+are placed in the log by solving consensus amongst the storage servers. Fundamentally, these
 instances of consensus are not always guaranteed to terminate~\cite{flp}, and in practice
 this results in some commands taking at least two communication rounds. Though these individual
 delays are rare, they happen enough at scale to impact the end-user experience.
@@ -71,8 +71,8 @@ delays are rare, they happen enough at scale to impact the end-user experience.
 Fortunately, consensus is not necessary to provide strongly consistent read and write
 operations; it is merely necessary for stronger synchronization primitives. \emph{Quorum
 protocols} rely on read and write operations communicating with intersecting sets of storage
-nodes, or \emph{quorums}, to provide strong consistency. Unlike Paxos and related protocols, quorum
-protocols do not suffer from increased latency due to possibly unbounded executions.
+servers, or \emph{quorums}, to provide strong consistency. Unlike Paxos and related protocols, quorum
+protocols bounded execution time.
 
 \mb{we need to carefully compare our work to Active Quorum Systems - is it
 worth citing them directly in the introduction due to their overlap with us?} 
@@ -81,9 +81,6 @@ worth citing them directly in the introduction due to their overlap with us?}
 We propose a new approach to providing strongly
 consistent storage that reduces the tradeoff between strong consistency and low tail latency
 in geo-replicated systems: our approach only pays for the cost of these strong synchronization operations when necessary.
-% In order to do so, our approach only pays for the cost of these strong
-%synchronization operations when needed.
-\wl{IamChristopher: Is this a better phrasing?}
 By unifying Paxos with simpler quorum protocols, we can provide
 the correctness properties of strongly consistent storage in conjunction with stronger
 synchronization primitives without incurring high tail latency.
@@ -91,22 +88,19 @@ synchronization primitives without incurring high tail latency.
 \sys{} (\textbf{T}UPAQ \textbf{U}nifies \textbf{P}axos \textbf{A}nd \textbf{Q}uorums) is our system that
 demonstrates this approach. \sys{} is designed to provide low tail latency for a sufficiently large class of
 workloads that are representative of large-scale globally-distributed applications. These workloads
-are read-heavy and heavily skewed toward a popular set of objects~\cite{facebooktao,others}. \sys{} provides
+are read-heavy and heavily skewed toward a popular set of objects~\cite{facebooktao,challenges}. \sys{} provides
 \emph{fast reads}, i.e. reads that terminate after one round of communication to the nearest
 majority of servers, and bounded-latency writes. In order to support applications whose correctness
 or simplicity relies on stronger synchronization primitives, \sys{} also provides read-modify-write operations.
 \wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
 \wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fwer RMWs up here.}
 
-The key insight in \sys{} is that the timestamping mechanisms of quorum protocols that allow
-reads and writes to be totally ordered implicitly form an operation log that can be leveraged to
-consistently order read-modify-write operations without explicitly maintaining a log.
-\sys{} ensures that read-modify-write operations are ordered consistently with respect to their
-base states using a novel timestamping mechanism called \emph{cytokinetic timestamps}. For the total
-order of operations to be legal, no operation can exist between a read-modify-write and its base
-update that updates the state of the same object. Cytokinetic timestamps maintain this condition by
-forcing read-modify-write operations to diverge directly from their base updates, using the same
-high order bits for their timestamps.
+The key insight in \sys{} is that the timestamping mechanisms of quorum protocols implicitly form an
+operation log that can be leveraged to consistently order read-modify-write operations without
+explicitly maintaining a log. \sys{} ensures that read-modify-write operations are ordered consistently with respect
+to the states on which they execute using a novel timestamping mechanism called \emph{cytokinetic timestamps}.
+Cytokinetic timestamps prevent other updates from occuring between when a read-modify-write operation reads and
+when it writes, which would violate the atomicity of the operation.
 
 \wl{IamChristopher: I found the key insight a bit confusing to follow at first read and had to read it a couple times to understand what it was saying. I think this is the first time that you mention the timestamping mechanism, so this immediately confused me and I got more confused reading the phrase ``that allow reads and writes to be totally ordered''. I think you can remove that phrase entirely and just leave it ``They key insight is that the timestamping mechanisms of quorum protocol for an operaiton...'' This would be easire to understand at first glance and then you can go in and describe exactly what the timestamping mechanisms are or what they are for if that is necessary.}
 \wl{IamChristopher: What is a base state?}

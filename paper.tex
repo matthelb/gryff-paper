@@ -179,8 +179,16 @@ bookmarksopen = {true}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{xifthen}
-\usepackage[subtle,wordspacing=normal]{savetrees}
+%\usepackage[subtle,wordspacing=normal]{savetrees}
 \frenchspacing %no extra space between sentences
+
+%%% fixing bug of section number missing                          
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\ttlh@hang}{\parindent\z@}{\parindent\z@\leavevmode}{}{}
+\patchcmd{\ttlh@hang}{\noindent}{}{}{}
+\makeatother
+%%% end fixing  
 
 %\usepackage{algorithm}
 % algpsuedocode is part of MacTeXtras.zip for Mac, TeXLive-full for Linux distros I think
