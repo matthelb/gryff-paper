@@ -25,7 +25,7 @@ observe anomalous states of the system that contradict the natural intuition tha
 before $b$ in real-time means that $b$ should see the effects of $a$.
 
 While these guarantees are desirable for large scale web applications, linearizability cannot meet
-the low tail latency demanded by these applications. As discussed in section~\ref{sec:consensus}, linearizability via
+the low tail latency demanded by these applications. As discussed in section~\ref{sec:background}, linearizability via
 state machine replication incurs overheads that adversely affect tail latency at scale. Moreover,
 it has been shown~\cite{fastreads} that linearizability cannot even be provided with low tail latency
 for simpler read-write objects. \mb{should I expand on impossibility results for fast reads, semi-fast reads,
@@ -34,7 +34,8 @@ etc.?}
 Clearly, for strong consistency to be adopted by large scale web applications, a model weaker than linearizability
 is needed that still provide the strong guarantees of \emph{application correctness} and \emph{few visible
 anomalies} without incurring \emph{higher latency costs}. To this end, we will briefly introduce two models
-from the literature that individually achieve different subsets of these three properties.
+from the literature that individually achieve different subsets
+% of these three properties.
 
 \begin{figure*}[t]
   \centering
@@ -68,13 +69,16 @@ from the literature that individually achieve different subsets of these three p
 Lamport initially proposed regularity as a correctness condition for shared registers~\cite{lamportreg}.
 \begin{definition}[Regularity]
 A read not concurrent with any write obtains the most recently written value
-and a read  that overlaps a write obtains either the old or new value.
+and a read  that overlaps a write obtains %either
+the old or new value.
 \end{definition}
+\noindent
 Intuitively, a regular register can return either its old value or its new value when its value is in
 the process of changing, but when its value is stable, it must return its latest written value. This definition
 was originally proposed for a model where only a single writer could be writing values to the register.
 Later works~\cite{shaoreg,vukolicreg} have generalized this notion to multiple writer models that are
-more representative of todays replicated storage environments.
+more representative of todays replicated storage.
+% environments.
 
 Regularity, unlike linearizability, can always allow reads to fast. A simple quorum-based protocol, that
 has been identified as a variant of the ABD protocol for linearizable registers~\cite{vukolicquorums},
@@ -90,13 +94,15 @@ a sequential execution because the second read from client $c_2$ appears before 
 total order, despite coming after the first read from $c_2$ which appears after the write in the total order.
 
 \subsection{Sequential Consistency}
-Lamport also initially proposed sequential consistency as a correctness condition for the execution
+Lamport also initially proposed sequential consistency %as a correctness condition
+for the execution
 of multiprocess programs~\cite{lamportseq}
 \begin{definition}[Sequential Consistency]
 The result of any execution is the same as if the operations of all the processors were executed in
 some sequential order, and the operations of each individual processor appear in this sequence in
 the order specified by its program.
 \end{definition}
+\noindent
 By definition, sequential consistency only admits executions that are correct in that they could have
 resulted from a sequential execution. In fact, in terms of application correctness, sequential consistency
 is indistinguishable from linearizability~\cite{neiger}.
@@ -112,12 +118,12 @@ executions of a regular storage system.
 Individually, neither regularity nor sequential consistency achieve \emph{application correctness} and
 \emph{few visible anomalies}, though both allow for read operatiosn to always be fast. Their intersection, however,
 into a consistency model that we call \emph{regular sequential consistency} ensures the applications using regular
-sequential storage will be correct and prevents important anomalies from being visible.
+sequential storage will be correct and prevents important anomalies. % from being visible.
 \begin{definition}[Regular Sequential Consistency]
 An execution is \emph{regular sequentially consistent} if and only if the execution is regular and sequentially
 consistent.
 \end{definition}
-
+\noindent
 The execution in figure~\ref{subfig:regular} that demonstrated an important shortcoming of regularity, namely
 the admission of incorrect executions, is not regular sequentially consistent because it is not sequentially
 consistent. Regular sequential consistency only admits correct executions, which eases the burden of implementing
