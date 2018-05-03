@@ -286,6 +286,32 @@ And, in contrast with ABD-Reg, \sys{} does not admit incorrect executions and do
 %%   \label{fig:read-write-5}
 %% \end{figure*}
 
+\begin{figure*}[t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads.png}
+%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads-log.png}
+    \caption{Read operations.}
+    \label{fig:read-write-rmw-reads}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes.png}
+%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes-log.png}
+    \caption{Write operations.}
+    \label{fig:read-write-rmw-writes}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws.png}
+%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws-log.png}
+    \caption{Read-modify-write operations.}
+    \label{fig:read-write-rmw-rmws}
+  \end{subfigure}
+  \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% read-modify-write workload with 25\% conflicts
+  for $N=3$ replicas. Log scale plots showing tail latency committed due to space limitations and because they are all vertical with the exception of reads in EPaxos.}
+  \label{fig:read-write-rmw}
+\end{figure*}
+
+
+
 \subsection{Read/Write/Read-Modify-Write}
 Workloads for large scale web applications that are not constrained by the semantic strength of the underlying storage
 system will, along with being read-heavy and highly skewed, often include infrequent read-modify-write operations. For example,
@@ -350,30 +376,6 @@ performance and thus are better suited for update-heavy workloads. We believe wh
 are important for practical applications, they are not common in large scale web applications where low latency
 for user requests and few user visibile anomalies are desirable.
 
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads.png}
-%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads-log.png}
-    \caption{Read operations.}
-    \label{fig:read-write-rmw-reads}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes.png}
-%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes-log.png}
-    \caption{Write operations.}
-    \label{fig:read-write-rmw-writes}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws.png}
-%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws-log.png}
-    \caption{Read-modify-write operations.}
-    \label{fig:read-write-rmw-rmws}
-  \end{subfigure}
-  \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% read-modify-write workload with 25\% conflicts
-  for $N=3$ replicas. Log scale plots showing tail latency committed due to space limitations and because they are all vertical with the exception of reads in EPaxos.}
-  \label{fig:read-write-rmw}
-\end{figure*}
-
 \mb{I'm not sure if we should discuss the 5 replica case. On the one hand, \sys{} reads are \emph{even better} than the
 other protocols with $N=5$, but it's write protocol becomes worse than Multi-Paxos due to our latency setup. From the
 perspective of being fair to the other protocols, 3 replicas is more common and EPaxos will always be better with 3 replicas.}
@@ -400,6 +402,19 @@ perspective of being fair to the other protocols, 3 replicas is more common and 
 %  \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% read-modify-write workload with 25\% conflicts
 %  for $N=3$ replicas.}
 %\end{figure*}
+
+\begin{figure}
+  %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
+  \begin{tabular}{c | c | c | c}
+      & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
+      CA & $78\,$ms  & $156\,$ms & $145\,$ms \\
+      VA & $150\,$ms & $147\,$ms & $145\,$ms \\
+      IR & $227\,$ms & $212\,$ms & $177\,$ms \\
+  \end{tabular}
+  \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts
+  for $N=3$ replicas.}
+  \label{fig:tail-at-scale-3-100}
+\end{figure}
 
 \subsection{Tail at Scale}
 The effects of long tail latencies are not particularly noticeable at the granularity of individual operations. However,
@@ -429,18 +444,6 @@ system according to the workload parameters and recording the maximum latency ac
 
 %\subsubsection{Small Request Fan-Out}
 
-\begin{figure}
-  %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
-  \begin{tabular}{c | c | c | c}
-      & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
-      CA & 77.9 & 156.2 & 144.9 \\
-      VA & 149.8 & 147.3 & 144.8 \\
-      IR & 226.8 & 211.7 & 176.9 \\
-  \end{tabular}
-  \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts
-  for $N=3$ replicas.}
-  \label{fig:tail-at-scale-3-100}
-\end{figure}
 Figure~\ref{fig:tail-at-scale-3-100} shows the median end user perceived latency for $m=100$ and $N=3$ replicas
 for users in different regions. The experiment was run for 5 minutes with the first 15 and last 15 seconds excluded
 to avoid artifacts from warm-up and cool-down.
