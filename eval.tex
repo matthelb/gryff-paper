@@ -416,7 +416,7 @@ because it is representative of the pattern of subrequests underlying end user r
 %% reads~\cite{somefacebookpub}. \mb{It would be nice to have a citation for the common scenario we discuss with loading
 %% Facebook profiles}.
 \wl{Commented out hopefully sentence with a concrete scenario from FB here :(}
-
+%
 Because we do not have the resources to run hundreds or thousands of replicated storage services, we simulate the effects
 of request fan-out into $m$ subrequests by having closed loop clients execute operations on a single replicated storage
 system according to the workload parameters and recording the maximum latency across $m$ consecutive requests.
@@ -427,7 +427,7 @@ system according to the workload parameters and recording the maximum latency ac
 %% We examine both $m=100$ and $m=1000$ in order to compare how the extent to which requests fan-out affect the end
 %% user latency between the different protocols.
 
-\subsubsection{Small Request Fan-Out}
+%\subsubsection{Small Request Fan-Out}
 
 \begin{figure}
   %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-3-100/tail-at-scale-3-100.png}
@@ -465,27 +465,29 @@ and 78\% of the worst latency for Multi-Paxos ($226.6\,$ms). Thus, \sys{} provid
 except for California with Multi-Paxos.
 
 
-\begin{figure}
-  %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-5-100/tail-at-scale-5-100.png}
-  \begin{tabular}{c | c | c | c}
-      & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
-      CA & 78.4 & 421.3 & 144.9 \\
-      VA & 150.5 & 373.1 & 176.9 \\
-      IR & 228.2 & 364.3 & 289.0 \\
-      OR & 135.5 & 417.3 & 184.9 \\
-      JP & 190.9 & 466.1 & 241.0 \\
-  \end{tabular}
-  \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts
-  for $N=5$ replicas.}
-  \label{fig:tail-at-scale-5-100}
-\end{figure}
-We also ran the same experiment for $N=5$ replicas: figure~\ref{fig:tail-at-scale-5-100} shows these results. \sys{} and Multi-Paxos
-exhibit similar behavior to the $N=3$ replica case. \sys{} sees an increase in latency because it needs to gather responses
-from one additional replica for all operations and with the exception of clients in California and Virginia, this additional
-replica is further away than any of the replicas in the $N=3$ case. Multi-Paxos does not see the same increase because the additional
-replica leader th which the leader needs to communicate is in Oregon, which happens to be closer than the other replica,
-Virginia, in the majority quorum. On the other hand, EPaxos sees a larger increase in median latency because more replicas
-introduce more chances for read operations to form dependencies on write and read-modify-write operations from remote replicas.
+%% 5 replica tail at scale is no more :(
+
+%% \begin{figure}
+%%   %\includegraphics[width=\linewidth]{figs/eval/tail-at-scale-5-100/tail-at-scale-5-100.png}
+%%   \begin{tabular}{c | c | c | c}
+%%       & Multi-Paxos & EPaxos-thrifty & TUPAQ \\
+%%       CA & 78.4 & 421.3 & 144.9 \\
+%%       VA & 150.5 & 373.1 & 176.9 \\
+%%       IR & 228.2 & 364.3 & 289.0 \\
+%%       OR & 135.5 & 417.3 & 184.9 \\
+%%       JP & 190.9 & 466.1 & 241.0 \\
+%%   \end{tabular}
+%%   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% read-modify-writes with 25\% conflicts
+%%   for $N=5$ replicas.}
+%%   \label{fig:tail-at-scale-5-100}
+%% \end{figure}
+%% We also ran the same experiment for $N=5$ replicas: figure~\ref{fig:tail-at-scale-5-100} shows these results. \sys{} and Multi-Paxos
+%% exhibit similar behavior to the $N=3$ replica case. \sys{} sees an increase in latency because it needs to gather responses
+%% from one additional replica for all operations and with the exception of clients in California and Virginia, this additional
+%% replica is further away than any of the replicas in the $N=3$ case. Multi-Paxos does not see the same increase because the additional
+%% replica leader th which the leader needs to communicate is in Oregon, which happens to be closer than the other replica,
+%% Virginia, in the majority quorum. On the other hand, EPaxos sees a larger increase in median latency because more replicas
+%% introduce more chances for read operations to form dependencies on write and read-modify-write operations from remote replicas.
 
 % \subsubsection{Large Request Fan-Out}
 %for users in different regions. The experiment was run for 10 minutes with the first 15 and last 15 seconds excluded
