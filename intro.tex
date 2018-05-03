@@ -68,10 +68,10 @@ instances of consensus are not always guaranteed to terminate~\cite{flp}, and in
 this results in some commands taking at least two communication rounds. Though these individual
 delays are rare, they happen enough at scale to impact the end-user experience.
 
-Fortunately, solving consensus is not necessary to provide strongly consistent read and write
+Fortunately, consensus is not necessary to provide strongly consistent read and write
 operations; it is merely necessary for stronger synchronization primitives. \emph{Quorum
 protocols} rely on read and write operations communicating with intersecting sets of storage
-nodes, or \emph{quorums} to provide strong consistency. Unlike Paxos and related protocols, quorum
+nodes, or \emph{quorums}, to provide strong consistency. Unlike Paxos and related protocols, quorum
 protocols do not suffer from increased latency due to possibly unbounded executions.
 
 \mb{we need to carefully compare our work to Active Quorum Systems - is it
@@ -80,16 +80,19 @@ worth citing them directly in the introduction due to their overlap with us?}
 
 We propose a new approach to providing strongly
 consistent storage that reduces the tradeoff between strong consistency and low tail latency
-in geo-replicated systems. In order to do so, our approach only pays for the cost of these strong
-synchronization operations when needed. By unifying Paxos with simpler quorum protocols, we can provide
+in geo-replicated systems: our approach only pays for the cost of these strong synchronization operations when absolutely necessary.
+% In order to do so, our approach only pays for the cost of these strong
+%synchronization operations when needed.
+\wl{IamChristopher: Is this a better phrasing?}
+By unifying Paxos with simpler quorum protocols, we can provide
 the correctness properties of strongly consistent storage in conjunction with stronger
 synchronization primitives without incurring high tail latency.
 
 \sys{} (\textbf{T}he \textbf{U}nification of \textbf{P}axos \textbf{A}nd \textbf{Q}uorums) is our system that
 demonstrates this approach. \sys{} is designed to provide low tail latency for a sufficiently large class of
-workloads that are representative of large-scale globally-distributed application. These workloads
-are read-heavy and heavily skewed toward a popular set of objects~\cite{tao,others}. \sys{} provides
-\emph{fast reads}, i.e. reads that terminate after a single round of communication to the nearest
+workloads that are representative of large-scale globally-distributed applications. These workloads
+are read-heavy and heavily skewed toward a popular set of objects~\cite{facebooktao,others}. \sys{} provides
+\emph{fast reads}, i.e. reads that terminate after one round of communication to the nearest
 majority of servers, and bounded-latency writes. In order to support applications whose correctness
 or simplicity relies on stronger synchronization primitives, \sys{} also provides read-modify-write operations.
 \wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
@@ -105,6 +108,10 @@ update that updates the state of the same object. Cytokinetic timestamps maintai
 forcing read-modify-write operations to diverge directly from their base updates, using the same
 high order bits for their timestamps.
 
+\wl{IamChristopher: I found the key insight a bit confusing to follow at first read and had to read it a couple times to understand what it was saying. I think this is the first time that you mention the timestamping mechanism, so this immediately confused me and I got more confused reading the phrase ``that allow reads and writes to be totally ordered''. I think you can remove that phrase entirely and just leave it ``They key insight is that the timestamping mechanisms of quorum protocol for an operaiton...'' This would be easire to understand at first glance and then you can go in and describe exactly what the timestamping mechanisms are or what they are for if that is necessary.}
+\wl{IamChristopher: What is a base state?}
+\wl{IamChristopher: Don't introduce new terminology until you are about to explain what it means. The reader gets distracted while reading the in between sentence wondering what cytokinetic timestamps are. Also, maybe explain the naming? I have no idea what cytokinetic means.}
+
  \mb{need more thorough explanation of key insight} \wl{Indeed! This may be easier to flesh out into something great once the design section is finished.  The bit I thought was cool was that you dont put quorum ops into the RMW total order, you put the RMWs in the quorum op total order.  There feels like there is a principled reason why this might be the right way to do it?}
 
 
@@ -117,11 +124,13 @@ but admits executions that are not correct. The intersection of these two models
 sequential consistency allows us to provide fast reads, maintain application correctness,
 and eliminate all important user-visible anomalies.
 
+\wl{IamChristopher: I might be alone in this, but when I read "strong consistency" I always think of strict serializability or linearizability. So, when I read that TUPAQ provides strong consistency and then it actually provides regular sequential consistency (which is stronger than sequential but not as strong as lin.? Is this a new consistency model?) it seems a little off.}
+
 We have implemented \sys{} in the same framework as other strongly consistent replication
 protocols such as Multi-Paxos~\cite{paxos}, EPaxos~\cite{epaxos}, and ABD~\cite{abd} and
 evaluated its performance relative to other protocols on a variety of workloads. Our evaluation
 shows that \sys{} reduces the tradeoff between strong consistency and low tail latency for
-a class of workloads representative of large-scale globally distributed applications by achieving
+a class of workloads representative of large-scale globally-distributed applications by achieving
 much lower tail latency than existing systems. We also show that this reduction in tail latency
 translates to a lower median latency for end-to-end user requests.
 

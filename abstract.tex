@@ -1,7 +1,7 @@
 \begin{abstract}
 Strong consistency reduces the complexity of building correct applications and prevents
 user-visible anomalies. However, there is a tradeoff between using strong consistency
-for geo-replication applications and providing low latency interactions with users. The
+for geo-replicated applications and providing low latency interactions with users. The
 tradeoff is amplified for tail latencies at scale, where infrequent slow requests can
 impact the median user experience. Common methods for achieving strong consistency in
 a geo-replicated setting, such as Paxos and other consensus protocols, are susceptible
@@ -14,11 +14,12 @@ when necessary. \sys{} unifies Paxos with quorum protocols by routing read and w
 through a simpler quorum protocol and routing stronger read-modify-write operations through
 a Paxos-like protocol.
 This unification in \sys{} is safe because it uses cytokinetic timestamps,
-a novel timestamping mechanism that correctly orders read-modify-writes in among the simpler quorum operations.
+a novel timestamping mechanism that correctly orders read-modify-writes among the simpler quorum operations.
 \sys{} further reigns in tail latency by providing regular sequential consistency, a consistency model slightly
 weaker than linearizability, that allows it to guarantee reads will terminate quickly.
 
 \wl{I commented out the line about the evaluation.  Let's leave that out of what's in HotCRP until you have the results.}
+\wl{IamChristopher: How do you know that most of the gains are not just from providing weaker consistency? Can you realize most by doing that rather than the extra stuff TUPAQ does? Also, is sequential consistency really "strong consistency"?}
 
 %% Our evaluation
 %% shows that these techniques allow \sys{} to achieve a $\geq X$\% improvement in tail latency
