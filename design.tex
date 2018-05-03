@@ -1,4 +1,4 @@
-\section{Design}
+\section{\sys{} Overview}
 \sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
 without sacrificing the benefits of strong consistency and strong synchronization primitives. In order
 to do so, \sys{} builds on low cost quorum protocols to provide read and write operations, which comprise
@@ -24,11 +24,13 @@ write operations by directly inserting read-modify-write operations into the app
 write operation total order via cytokinetic timestamping.
 
 \subsection{From Regular to Regular Sequential}
-%% \begin{figure}
-%%   \includegraphics[width=\linewidth]{figs/not-sequential-crop.pdf}
-%%   \caption{An execution that is not sequentially consistent..}
-%%   \label{fig:not-sequential}
-%% \end{figure}
+\begin{figure}
+  \centering
+  \includegraphics[width=1.6in]{figs/not-sequential-crop.pdf}
+%  \caption{An execution that is not sequentially consistent.}
+  \caption{Not sequentially consistent.}
+  \label{fig:not-sequential}
+\end{figure}
 Regularity can quite naturally be provided by quorum protocols because it only requires that updates to the state
 of objects in the storage system be observable after those updates have been completed in real-time. This is
 easily achieved by requiring that operations which update objects propagate the update to a majority quorum
@@ -51,7 +53,7 @@ object, it adds the specific update that produced the state to a \emph{dependenc
 a write or read-modify-write operation, the current list of dependencies is propagated to a majority quorum of servers,
 ensuring that future reads will see these dependencies.
 
-\subsection{Ordering RMWs with Cytokinetic Timestamps}
+\subsection{Ordering Read-Modify-Writes with Cytokinetic Timestamps}
 Read-modify-write operations are ordered after the updates on which they execute by introducing a third lowest
 order field to the typical timestamping mechanisms that are used in quorum protocols. Logical timestamps are
 still used to order write operations with respect to other write operations and client ids are used to break
@@ -59,14 +61,40 @@ logical timestamp ties. However, read-modify-write operations copy the logical t
 update on which they execute and use a lower order field called the \emph{read-modify-writer counter} to
 order themselves immediately after their base write in timestamp order.
 
+\subsection{TUPAQ Design Sketch}
+TUPAQ provides regular sequential consistency for read, write, and read-modify-write operations. % on an object.
+Reads complete in one round trip to the nearest quorum of servers and track dependencies.
+Writes complete in two round trips to the nearest quorum of servers.
+The first round trip establishes a sufficiently up to date timestamp for the write.
+The second round trip applies the write and any outstanding dependencies.
+
+Read-modify-writes complete in three round trips to the nearest quorum of servers when there is not contention;
+when there is contention they take a potentially unbounded number of round trips.
+The read-modify-write protocol is similar to two-phase Paxos (Basic Paxos) including its third, commit, phase.
+The first phase is the prepare phase from Paxos with the additions of reading current values to establish the base operation from this read-modify-write and applying dependencies.
+The second phase is the accept phase from Paxos with the addition of using the cytokinetic timestamp to define the instance.
+The third phase is the commit phase from Paxos with the modification of being on path for the read-modify-write.
+The ballot numbers used in the protocol are global---i.e., they apply to all instances---because this allows us to extract promises from the servers in the first phase before the instance number is determined.
+
+Regularity is provided by write and read-modify-writes being applied to a majority of servers before returning in combination with reads and read-modify-writes observing state from a majority of servers.
+Sequential consistency is provided by reads tracking dependencies in combination with writes and read-modify-writes applying them.
+The total order of operations in the system is defined by their cytokinetic timestamps, an example of which is shown in Figure~\ref{fig:cytokinetic}.
+
+
+\wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
+
+\section{\sys{} Design}
+This section presents the design of \sys{}'s read, write, and read-modify-write protocols.
+
+
 \subsection{Preliminaries}
 There are two roles in \sys{}: clients and servers. Clients are assumed to have unique ids, denoted $id_c$ for client $c$.
 We use $n$ to denote the number of servers, but there is no limit to the number of clients.
 Each object in the system is associated with a key $k$. For each key, each server maintain a value $v_s$ and a
 tag $\tau_s$ denoting the most recent value for a given key of which server $s$ is aware. A tag $\tau$ is a tuple
 containing three elements: a logical timestamp $ts$, a client id $id$, and a read-modify-write count $rmwc$.
-Clients maintain a \emph{dependency list} which is a mapping from keys to value-tag pairs Clients coordinate read
-and write operations, whereas servers coordinate read-modify-write operations and return the result to clients.
+Clients maintain a \emph{dependency list} which is a mapping from keys to value-tag pairs. Clients coordinate read
+and write operations; servers coordinate read-modify-write operations and return the result to clients.
 
 \subsection{Read Protocol}
 The \sys{} read protocol is based on a common variant of the ABD read protocol that provides regularity instead
