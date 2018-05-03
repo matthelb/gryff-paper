@@ -100,11 +100,13 @@ with all servers.
 %
 All clients perform operations in a closed loop by invoking a single operation
 and waiting for a response before invoking subsequent operations. For all benchmark
-experiment, we ran experiments using 32 clients co-located with each replica. After running
-many experiments with varying the number of clients per replica, we chose 32
-as a number that provides enough load to the system to observe the effects of that concurrent
-operations from different clients have on each of the protocols without overloading the system such
-that the tail latencies begin to suffer from queueing at various points in our implementations.
+experiment, we ran experiments using 32 clients co-located with each replica.
+%% SAVE SPACE
+%% After running
+%% many experiments with varying the number of clients per replica, we chose 32
+%% as a number that provides enough load to the system to observe the effects of that concurrent
+%% operations from different clients have on each of the protocols without overloading the system such
+%% that the tail latencies begin to suffer from queueing at various points in our implementations.
 
 %varying from 1 to 1024,
 
@@ -112,13 +114,15 @@ that the tail latencies begin to suffer from queueing at various points in our i
 the first 7 seconds and last 7 seconds excluded to avoid artifacts from start-up
 and cool-down. The latency for an individual operation is measured as the time between
 when a client invokes the operation and when it receives enough response messages from
-the servers to complete. In all of our CDF graphs, we show the normalized latency
-distribution by taking the minimum of the number of operations completed across
-all regions and randomly sampling this number of operations from all regions' 
-totals. Without this normalization procedure, clients in regions that benefit
-from our particular experimental setup (region-to-region latencies,
-location of leader, etc.) will complete more operations simply due to lower latency
-and skew the aggregate distribution of latencies.
+the servers to complete.
+%% SAVE SPACE
+%% In all of our CDF graphs, we show the normalized latency
+%% distribution by taking the minimum of the number of operations completed across
+%% all regions and randomly sampling this number of operations from all regions' 
+%% totals. Without this normalization procedure, clients in regions that benefit
+%% from our particular experimental setup (region-to-region latencies,
+%% location of leader, etc.) will complete more operations simply due to lower latency
+%% and skew the aggregate distribution of latencies.
 
 \paragraph{Conflicting Operations} When two operations target the same key in a storage
 system, we say the operations \emph{conflict}. Conflicting operations that are invoked
@@ -214,17 +218,24 @@ at the local replica from wide-area replicas. For 99\% reads and 2\% conflicts, 
 Figure~\ref{fig:read-write-med-conflict} shows, however, that with 10\% conflicts, about 7\% of reads are affected by
 this delay. Clients in CA whose read operations conflict with write operations from IR must wait between
 0 and $88\,$ms for the IR replica to send a commit message to the CA replica before the CA replica can
-execute the dependent write and subsequent read operation. Clients in other regions experience similar delays. The effect on
-the read tail latency can be seen most clearly in figure~\ref{fig:read-write-high-conflict}, where a hitch in latency begins
-at the 63rd percentile through the 70th percentile and where a smooth tail forms above the 84th percentile.
+execute the dependent write and subsequent read operation. Clients in other regions experience similar delays.
+The effect on tail latency is clearest in Figure~\ref{fig:read-write-high-conflict}.
+%% SAVE SPACE
+%%The effect on
+%%the read tail latency can be seen most clearly in figure~\ref{fig:read-write-high-conflict}.
+%%, where a hitch in latency begins
+%%at the 63rd percentile through the 70th percentile and where a smooth tail forms above the 84th percentile.
 
 \paragraph{Conflicts lead to two rounds for ABD.}
 ABD can complete read operations in the same round trip time when reads do not conflict with concurrent
 write operations. Therefore, when 2\% of operations conflict, it rarely need to perform a second round of
-communication. However, with 10\% conflicts in figure~\ref{fig:read-write-med-conflict}, about two
-thirds of read operations above the 99.5 percentile complete in two round trips between CA and VA and one
-third complete in two round trips between IR and VA. This occurs even more frequently in
-figure~\ref{fig:read-write-high-conflict} because 25\% of operations conflict.
+communication. However, with 10\% and 25\% conflicts in two rounds are often necessary in the tail of the distribution.
+
+%% SAVE SPACE
+%% communication. However, with 10\% conflicts in Figure~\ref{fig:read-write-med-conflict}, about two
+%% thirds of read operations above the 99.5 percentile complete in two round trips between CA and VA and one
+%% third complete in two round trips between IR and VA. This occurs even more frequently in
+%% Figure~\ref{fig:read-write-high-conflict} because 25\% of operations conflict.
 
 %The effects of EPaxos taking the slow
 %path are not apparent from the CDFs show in figures~\ref{fig:read-write-med-conflict} and~\ref{fig:read-write-high-conflict},
@@ -236,10 +247,13 @@ figure~\ref{fig:read-write-high-conflict} because 25\% of operations conflict.
 \paragraph{Multi-paxos has client-dependent stable latency.}
 The Multi-Paxos leader can always commit and execute read operations in a single round-trip to the nearest replica, which
 in this case is from the leader's location in CA to VA. However, clients must also incur a round trip delay
-to the leader. For clients in CA, this delay is negligible, so 33\% of read operations complete in about $72\,$ms.
-For clients in VA, the round trip delay to the leader is $72\,$ms, so about 33\% of read operations complete in $144\,$ms.
-Finally, for clients in IR, the round trip delay to the leader is $151\,$ms, so about 33\% of read operations complete
-in $223\,$ms.
+to the leader. This results in latencies of $72\,$ms, $144\,$ms, and $151\,$ms for clients in CA, VA, and IR respectively.
+
+%% SAVE SPACE
+%%  For clients in CA, this delay is negligible, so 33\% of read operations complete in about $72\,$ms.
+%% For clients in VA, the round trip delay to the leader is $72\,$ms, so about 33\% of read operations complete in $144\,$ms.
+%% Finally, for clients in IR, the round trip delay to the leader is $151\,$ms, so about 33\% of read operations complete
+%% in $223\,$ms.
 
 \subsection{Five Replica Read/Write Workloads}
 We ran experiments for the same 99\% read, 1\% write workload with $N=5$ replicas, but omit the figure due to space limitations. \sys{}, ABD-Reg, ABD,
