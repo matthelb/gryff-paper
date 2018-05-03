@@ -3,7 +3,7 @@
 without sacrificing the benefits of strong consistency and strong synchronization primitives. In order
 to do so, \sys{} builds on low cost quorum protocols to provide read and write operations, which comprise
 an overwhelming fraction of the operations in large applications. \sys{} provides strong synchronization
-primitives through read-modify-write operations with a Paxos-based protocol.
+primitives through read-modify-write (rmw) operations with a Paxos-based protocol.
 
 There are two challenges in achieving the aforementioned properties. First, though quorum protocols are
 better suited to provide read and write operations than Paxos-based protocols,
@@ -13,14 +13,14 @@ operations where all reads terminate after one round of communication~\cite{fast
 variant of ABD can provide regular read and write operations, but regularity admits incorrect executions. \sys{} reconciles
 this tension by targeting regular sequential consistency.
 
-Second, the result of a read-modify-write operation, unlike with write operations, depends on the result of the previous
+Second, the result of a rmw operation, unlike with write operations, depends on the result of the previous
 update to the object being modified in the total ordering of operations. Paxos-based protocols resolve this issue
-by placing all operations in log positions of a totally ordered log, guaranteeing that when a read-modify-write operation
+by placing all operations in log positions of a totally ordered log, guaranteeing that when a rmw operation
 is executed, it will be on the state of the object resulting from the last update to the object in the log. Previous
-approaches to combining read-modify-write operations with quorum-based read and write operations similarly assign
-read-modify-write operations to log positions, which requires the existence of a leader to maintain the log and
-assign positions. \sys{} takes a novel approach to ordering read-modify-write operations with respect to read and
-write operations by directly inserting read-modify-write operations into the appropriate locations in the read and
+approaches to combining rmw operations with quorum-based read and write operations similarly assign
+rmw operations to log positions, which requires the existence of a leader to maintain the log and
+assign positions. \sys{} takes a novel approach to ordering rmw operations with respect to read and
+write operations by directly inserting rmw operations into the appropriate locations in the read and
 write operation total order via cytokinetic timestamping.
 
 \subsection{From Regular to Regular Sequential}
@@ -52,12 +52,12 @@ the reading processor. A formal treatment of these constraints has been explored
 \sys{} ensures that executions remain sequential by explicitly tracking these dependencies on clients and forcing
 operations that update object states to propagate their dependencies to servers. When a client reads the state of an
 object, it adds the specific update that produced the state to a \emph{dependency list}. When a client performs
-a write or read-modify-write operation, the current list of dependencies is propagated to a majority quorum of servers,
+a write or rmw operation, the current list of dependencies is propagated to a majority of servers,
 ensuring that future reads will see these dependencies.
 
 \subsection{Ordering Read-Modify-Writes with Cytokinetic Timestamps}
 \begin{figure}
-  \includegraphics[width=\linewidth]{figs/cytokinetic_timestamps-crop.pdf}
+  \includegraphics[width=0.66\linewidth]{figs/cytokinetic_timestamps-crop.pdf}
   \caption{Read-modify-write operations are ordered after their base updates by cloning the logical timestamp
   and client id of their base update and incrementing the rmwc.}
   \label{fig:cytokinetic}
@@ -65,28 +65,36 @@ ensuring that future reads will see these dependencies.
 Read-modify-write operations are ordered after the updates on which they execute with \emph{cytokinetic timestamps}.
 Typically quorum protocols use a logical timestamp field to order updates and a client id field to break ties between
 concurrent updates with the same logical timestamp. Cytokinetic timestamps introduce a third field called the
-\emph{read-modify-write counter} that ensures no update falls between a read-modify-write and the update on which
-it executes. Figure~\ref{fig:cytokinetic}
+\emph{rmw counter} that ensures no update falls between a rmw and the update on which
+it executes. Figure~\ref{fig:cytokinetic} demonstrates how this ordering works.
+Read-modify-writes grow outward from left to right, splitting off from the base update on which the execute by cloning
+the logical timestamp and client id and incrementing the rmw count. Write operations that occur
+stem the horizontal timestamp growth by always using a higher logical timestamp, which is the highest order field, than
+any of the timestamps they observe during their execution. Because write operations do not modify the rmw
+count and rmw operations do not modify the logical timestamp or client id, it is impossible for a write
+operation to be inserted between a rmw and its base update. Then all that remains is to guarantee that
+rmw operations do not illegally insert themselves between other rmw operations. The design
+of our rmw protocol, which is based on Paxos, ensures this property.
 
 \subsection{TUPAQ Design Sketch}
-TUPAQ provides regular sequential consistency for read, write, and read-modify-write operations. % on an object.
-Reads complete in one round trip to the nearest quorum of servers and track dependencies.
-Writes complete in two round trips to the nearest quorum of servers.
+TUPAQ provides regular sequential consistency for read, write, and rmw operations. % on an object.
+Reads complete in one round trip to the nearest majority of servers and track dependencies.
+Writes complete in two round trips to the nearest majroity of servers.
 The first round trip establishes a sufficiently up to date timestamp for the write.
 The second round trip applies the write and any outstanding dependencies.
 
 Read-modify-writes complete in three round trips to the nearest quorum of servers when there is not contention;
 when there is contention they take a potentially unbounded number of round trips.
-The read-modify-write protocol is similar to two-phase Paxos (Basic Paxos) including its third, commit, phase.
-The first phase is the prepare phase from Paxos with the additions of reading current values to establish the base operation from this read-modify-write and applying dependencies.
+The rmw protocol is similar to two-phase Paxos (Basic Paxos) including its third, commit, phase.
+The first phase is the prepare phase from Paxos with the additions of reading current values to establish the base operation from this rmw and applying dependencies.
 The second phase is the accept phase from Paxos, but instead of proposing values for log positions, values are proposed
 for cytokinetic timestamps.
-The third phase is the commit phase from Paxos with the modification of being on path for the read-modify-write.
+The third phase is the commit phase from Paxos with the modification of being on path for the rmw.
 The ballot numbers used in the protocol are global---i.e., they apply to all proposals---because this allows us to extract
 promises from the servers in the first phase before the timestamps is determined.
 
-Regularity is provided by write and read-modify-writes being applied to a majority of servers before returning in combination with reads and read-modify-writes observing state from a majority of servers.
-Sequential consistency is provided by reads tracking dependencies in combination with writes and read-modify-writes applying them.
+Regularity is provided by write and rmws being applied to a majority of servers before returning in combination with reads and rmws observing state from a majority of servers.
+Sequential consistency is provided by reads tracking dependencies in combination with writes and rmws applying them.
 The total order of operations in the system is defined by their cytokinetic timestamps, an example of which is shown in Figure~\ref{fig:cytokinetic}.
 
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
@@ -98,14 +106,14 @@ There are two roles in \sys{}: clients and servers. Clients are assumed to have 
 We use $n$ to denote the number of servers, but there is no limit to the number of clients.
 Each object in the system is associated with a key $k$. For each key, each server maintain a value $v_s$ and a
 tag $\tau_s$ denoting the most recent value for a given key of which server $s$ is aware. A tag $\tau=(ts,id,rmwc)$ is a tuple
-containing three elements: a logical timestamp $ts$, a client id $id$, and a read-modify-write count $rmwc$. Tags
-can be compared lexicographically, first by logical timestamp, then by client id, and then by read-modify-write count.
+containing three elements: a logical timestamp $ts$, a client id $id$, and a rmw count $rmwc$. Tags
+can be compared lexicographically, first by logical timestamp, then by client id, and then by rmw count.
 Namely, given two tags $\tau_1=(ts_1,id_1,rmwc_1)$ and $\tau_2=(ts_2,id_2,rmwc_2)$, $\tau_1 < \tau_2$ if and only if
 $ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$ or $ts_1 = ts_2$ and $id_1 = id_2$ and $rmwc_1 < rmwc_2$.
 Clients maintain a \emph{dependency list} which is a mapping from keys to value-tag pairs. Clients coordinate read
-and write operations; servers coordinate read-modify-write operations and return the result to clients. A \emph{quorum}
+and write operations; servers coordinate rmw operations and return the result to clients. A \emph{quorum}
 is a set of servers of size $\lceil\frac{n+1}{2}\rceil$\footnote{We will also use ``quorum'' to refer to the size of
-this set of servers.}
+this set of servers.}.
 
 \subsection{Read Protocol}
 The \sys{} read protocol is based on a common variant of the ABD read protocol that provides regularity instead
@@ -130,7 +138,7 @@ If $\tau_s$ is larger than the tag for the entry in the client's dependency list
 value corresponding to $\tau_s$ is returned. Otherwise, the value from the entry in the dependency list is returned.
 This prevents a client from reading a stale value for a key $k$ that it previously read.
 %By waiting for a response from a majority of servers, the client is guaranteed to
-%receive a response from at least one server that received a completed update (write or read-modify-write) operation
+%receive a response from at least one server that received a completed update (write or rmw) operation
 %for all update operations completed before the read operation is invoked.
 
 \subsection{Write Protocol}
@@ -146,7 +154,7 @@ and responds with a \emph{GatherTagReply} message containing $\tau_s$.
 Upon receiving a quorum of \emph{GatherTagReply} messages, the client generates a new tag $\tau$ by 
 choosing the largest $\tau_s = (ts_s, id_s, rmwc_s)$ in the quorum of responses,
 setting the logical timestamp of $\tau$ to $ts_s + 1$, setting the client id of $\tau$ to $id_c$, and setting the
-read-modify-write count of $\tau$ to $0$. Note that because the logical timestamp is the highest order field in
+rmw count of $\tau$ to $0$. Note that because the logical timestamp is the highest order field in
 a tag, this $\tau$ will always be larger than the largest tag in the quorum of responses.
 
 The client then propagates the new value $v$ for $k$ with $\tau$ by sending a \emph{Write} for $k$ containing $(v, \tau)$
@@ -167,23 +175,23 @@ a majority quorum of servers.
 
 \subsection{Read-Modify-Write Protocol}
 The read-modify-write protocol in \sys{} is driven by a server. It resembles the single-decree Paxos~\cite{paxos}
-in that a server who wishes to propose a read-modify-write operation must first acquire promises for a unique ballot
+in that a server who wishes to propose a rmw operation must first acquire promises for a unique ballot
 number larger than all previously used ballot numbers with a Prepare phase.
-The proposer then uses this ballot number to propose a read-modify-write operation for a particular tag in a Propose phase.
-Servers can accept read-modify-write operations at the granularity of tags, so they maintain a mapping from tags to
+The proposer then uses this ballot number to propose a rmw operation for a particular tag in a Propose phase.
+Servers can accept rmw operations at the granularity of tags, so they maintain a mapping from tags to
 accepted proposals instead of a single accepted proposal as in single-decree Paxos.
 
-A read-modify-write operation begins with a client sending a \emph{RMW} message to a server
+A rmw operation begins with a client sending a \emph{RMW} message to a server
 (typically the nearest server) containing the key $k$ corresponding to the object to be modified,
 a modification function $f(v)$ that takes as argument the current value of object $k$ and returns a
-(possibly) new value, and the client's entire dependency list. Because read-modify-write operations update state,
-a clients dependency list must be propagated to a quorum of servers before the read-modify-write operation
+(possibly) new value, and the client's entire dependency list. Because rmw operations update state,
+a clients dependency list must be propagated to a quorum of servers before the rmw operation
 completes.
 
-A server $s$, upon receiving an \emph{RMW} message, begins coordinating the execution of the read-modify-write
-if it is not already coordinating a different read-modify-write\footnote{In the case that $s$ is already
-coordinating a read-modify-write, the newly received \emph{RMW} message is placed in a queue at $s$ to
-be coordinated later\mb{or we can \emph{attempt} to batch all queued RMWs during the Accept phase}}
+A server $s$, upon receiving an \emph{RMW} message, begins coordinating the execution of the rmw
+if it is not already coordinating a different rmw\footnote{In the case that $s$ is already
+coordinating a rmw, the newly received \emph{RMW} message is placed in a queue at $s$ to
+be coordinated later\mb{or we can \emph{attempt} to batch all queued RMWs during the Accept phase}.}
 by generating a unique ballot number $b$ higher than all other ballot numbers of which $s$ is aware.
 
 \mb{Maybe renaming the phases to be more semantically relevant would help with understandability?}
@@ -192,7 +200,7 @@ The coordinator server $s$ sends a \emph{Prepare} message for $k$
 containing $b$ to all servers along with the dependency list. When a server $s'$ receives a \emph{Prepare} message,
 it applies the dependency list as in the second round of write operations before it compares $b$
 with the highest ballot $b_{promised}$ for $k$ for which $s'$ has promised to not accept proposals with
-smaller ballots. This ensures that any client which observes the effect of the read-modify-write will also necessarily
+smaller ballots. This ensures that any client which observes the effect of the rmw will also necessarily
 observe its dependencies. If $b > b_{promised}$, then $s'$ promises to not accept proposals with ballots less
 than $b$ by setting $b_{promised}$ to $b$.
 
@@ -223,18 +231,18 @@ At the beginning of the Propose phase, the coordinator generates a cytokinetic t
 tag received from \emph{Promise} messages in the preceding promise phase. Namely, if the maximum tag is
 $\tau=(ts,id,rmwc)$ then the coordinator generates a new tag $\tau'=(ts,id,rmwc')$ with the same logical timestamp $ts$
 and client id $id$, but with $rmwc'=rmwc+1$. The cytokinetic timestamp ensures that, if this is the final timestamp for
-the read-modify-write operation, no other update operation can be inserted between the read-modify-write operation
+the rmw operation, no other update operation can be inserted between the rmw operation
 and its base update with whom it shares the first two higher order fields in its tag.
 
 The coordinator then uses $\tau'$ to determine which proposal it must propose by checking the set of all proposals it has
 received in the Prepare phase for proposals whose associated tag matches $\tau'$ - there are possibly multiple if different
 servers have accepted different proposals for the same tag. If at least one such proposal exists, it chooses the proposal
-with the highest ballot. Otherwise, it forms a new proposal for the read-modify-write operation that it is coordinating.
+with the highest ballot. Otherwise, it forms a new proposal for the rmw operation that it is coordinating.
 The new proposal is formed from the current promised ballot $b$, the tag $\tau'$ and the new value $v'=f(v)$ where $v$ is the value corresponding
 to the maximum tag used to generate $\tau'$. The coordinator sends a \emph{Propose} message to all servers containing the
 chosen proposal. If the coordinator is not able to propose its own proposal because a server has already accepted a proposal
 for $\tau'$, it must first propose and commit the existing proposal before restarting the coordination process for its
-pending read-modify-write operation.
+pending rmw operation.
 
 On receiving a \emph{Propose} message, a server checks that it is allowed accept the proposal by comparing its
 $b_{promised}$ with $b$. If $b_{promised}$ is not equal to $b$, it is unsafe for the server to accept the proposal,
@@ -248,16 +256,16 @@ proposal can ever be accepted for the same tag. In this case, it can safely proc
 the coordinator must retry the Prepare phase with a higher ballot.
 
 \paragraph{Commit}
-To commit a read-modify-write operation, the coordinator sends a \emph{Commit} message to all servers containing
+To commit a rmw operation, the coordinator sends a \emph{Commit} message to all servers containing
 the new value-tag pair $(v',\tau')$ of the accepted proposal. As with the second round of write operation, servers
 apply the value-tag pair upon receiving a \emph{Commit} message and acknowledge receipt of the commit by sending
 a \emph{CommitReply} back to the coordinator. The coordinator must wait for a quorum \emph{CommitReply}
-messages before continuing to ensure that future read and read-modify-write operations will see the result
+messages before continuing to ensure that future read and rmw operations will see the result
 of the committed proposal on at least one server.
 
-If the coordinator successfully proposed and committed its own read-modify-write operation, it can return the result to
+If the coordinator successfully proposed and committed its own rmw operation, it can return the result to
 the requesting client with a \emph{RMWReply} message that contains the previous value of the object $k$. Otherwise,
-it must restart the coordination procedure with the Prepare phase for the pending read-modify-write operation.
+it must restart the coordination procedure with the Prepare phase for the pending rmw operation.
 
 \wl{There is a lot here to flesh out and explain!  I recommend you start with motivation, use an example or two to keep things easy to understand, highlight your key insights, and use diagrams to explain things so they are easy to understand.}
 
@@ -303,7 +311,7 @@ it must restart the coordination procedure with the Prepare phase for the pendin
 %\end{algorithm}
 %
 %\begin{algorithm}
-%\caption{Client read-modify-write procedure.}
+%\caption{Client rmw procedure.}
 %\label{alg:rmw-client}
 %\begin{algorithmic}[1]
 %\Function{RMW}{f}
