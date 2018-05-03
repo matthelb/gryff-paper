@@ -54,6 +54,12 @@ a write or read-modify-write operation, the current list of dependencies is prop
 ensuring that future reads will see these dependencies.
 
 \subsection{Ordering Read-Modify-Writes with Cytokinetic Timestamps}
+\begin{figure}
+  \includegraphics[width=\linewidth]{figs/cytokinetic_timestamps-crop.pdf}
+  \caption{Read-modify-write operations are ordered after their base updates by cloning the logical timestamp
+  and client id of their base update and incrementing the rmwc.}
+  \label{fig:cytokinetic}
+\end{figure}
 Read-modify-write operations are ordered after the updates on which they execute by introducing a third lowest
 order field to the typical timestamping mechanisms that are used in quorum protocols. Logical timestamps are
 still used to order write operations with respect to other write operations and client ids are used to break
