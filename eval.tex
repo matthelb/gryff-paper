@@ -226,10 +226,11 @@ The effect on tail latency is clearest in Figure~\ref{fig:read-write-high-confli
 %%, where a hitch in latency begins
 %%at the 63rd percentile through the 70th percentile and where a smooth tail forms above the 84th percentile.
 
-\paragraph{Conflicts lead to two rounds for ABD.}
-ABD can complete read operations in the same round trip time when reads do not conflict with concurrent
-write operations. Therefore, when 2\% of operations conflict, it rarely need to perform a second round of
-communication. However, with 10\% and 25\% conflicts in two rounds are often necessary in the tail of the distribution.
+%% SAVE SPACE
+%% \paragraph{Conflicts lead to two rounds for ABD.}
+%% ABD can complete read operations in the same round trip time when reads do not conflict with concurrent
+%% write operations. Therefore, when 2\% of operations conflict, it rarely need to perform a second round of
+%% communication. However, with 10\% and 25\% conflicts in two rounds are often necessary in the tail of the distribution.
 
 %% SAVE SPACE
 %% communication. However, with 10\% conflicts in Figure~\ref{fig:read-write-med-conflict}, about two
@@ -340,9 +341,11 @@ not support rmw operations, so it was excluded from these experiments.
 the distribution of latencies for read operations in this workload with $N=3$ replicas. These distributions match
 the distribution from the previous workload in figure~\ref{fig:read-write-high-conflict}, as the read protocols
 of \sys{}, EPaxos, and Multi-Paxos are affected by rmw operations in the same manner, if at all,
-as write operations. In \sys{}, reads proceed ignorant of all other concurrent operations. In Multi-Paxos, all operation
-types are treated identically. In EPaxos, rmw operations that conflict with and are concurrent with read
-operations form dependency chains, just as write operations that conflict with and are concurrent with read operations.
+as write operations.
+%% SAVE SPACE
+%%In \sys{}, reads proceed ignorant of all other concurrent operations. In Multi-Paxos, all operation
+%%types are treated identically. In EPaxos, rmw operations that conflict with and are concurrent with read
+%%operations form dependency chains, just as write operations that conflict with and are concurrent with read operations.
 
 \paragraph{Paxos writes can be fast.} Figure~\ref{fig:read-write-rmw-writes} shows the results for write operations
 with $N=3$ replicas. \sys{} always complete in two round trips to the nearest
@@ -391,7 +394,7 @@ between IR and VA ($264\,$ms).
 and quorum protocols. On the other hand, Multi-Paxos and EPaxos dominate \sys{} for write and rmw
 performance and thus are better suited for update-heavy workloads. We believe while these workloads exist and
 are important for practical applications, they are not common in large scale web applications where low latency
-for user requests and few user visibile anomalies are desirable.
+for user requests and few visible anomalies are desirable.
 
 \mb{I'm not sure if we should discuss the 5 replica case. On the one hand, \sys{} reads are \emph{even better} than the
 other protocols with $N=5$, but it's write protocol becomes worse than Multi-Paxos due to our latency setup. From the
