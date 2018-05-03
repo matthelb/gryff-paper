@@ -97,7 +97,7 @@ scripts, as well as instructions for running experiments, are available on githu
 region. We also add delays to outgoing packets from client nodes to server
 nodes in different regions for protocols that have clients directly communicating
 with all servers.
-
+%
 All clients perform operations in a closed loop by invoking a single operation
 and waiting for a response before invoking subsequent operations. For all benchmark
 experiment, we ran experiments using 32 clients co-located with each replica. After running
@@ -130,7 +130,8 @@ fast quorums in different orders. We use \emph{conflict percentage} as a paramet
 to control the percentage of operations from each client that will target the same key. Workloads
 are highly skewed if and only if their conflict percentage is high.
 
-\subsection{Baselines} We evaluate \sys{} against both Paxos-based protocols and quorum protocols for strongly consistent
+\subsection{Baselines and Implementation}
+We evaluate \sys{} against both Paxos-based protocols and quorum protocols for strongly consistent
 replicated storage. Multi-Paxos (and Raft~\cite{raft}, a protocol whose core design is based on Multi-Paxos) is a popular choice for
 implementing strong consistency in real-world storage systems~\cite{spanner,cockroachdb,etcd}, so we seek to quantify
 how \sys{} can improve current standard practice. EPaxos~\cite{epaxos} is a more recent Paxos variant that improves on
@@ -141,6 +142,9 @@ and write operations. We use ABD and a modified version of ABD that provides reg
 to quantify how \sys{}'s regular sequential operations compare to quorum protocols providing
 other strong consistency models.
 
+We implemented TUPAQ in Go using the framework from EPaxos to facilitate apples-to-apples comparisons between protocols.
+We also implemented ABD and ABD-Reg in the same framework.
+
 \wl{You should have a subsection here that talks about your baselines for comparison. Often you can also put implementation here too.  You want to describe what the baselines are and why you compare to them.}
 \mb{I feel like I need to write Section 2 (Paxos vs Quorum Protocols) to provide some background for why we're using these
 base lines}
@@ -150,7 +154,7 @@ Workloads typical of large scale web application are primarily read-heavy. For e
 workload from Facebook's TAO storage system that is representative of requests for user content
 over 99.8\% of operations are read operations~\cite{facebooktao}. Moreover, 3 out of 5 of YCSB's
 core workloads (B, C, and D) are over 95\% read operations~\cite{ycsb}.
-
+%
 In addition to being read heavy, these workloads are typically also highly skewed. Facebook engineers
 and researchers note that a small set of objects account for a large fraction of total read and
 write operations in the social graph~\cite{challenges}.
