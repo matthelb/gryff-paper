@@ -1,11 +1,14 @@
 set datafile separator ','
 set key bottom right
-set ytics (0,0.9,0.99)
+set border 3
+set xtics nomirror
+set ytics nomirror
 set xlabel 'Latency (ms)'
-set ylabel 'Cumulative ratio of operations'
-set xrange [60:240]
-set xtics 60,60,240
-set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,20'
+set ylabel 'CDF (log)'
+set xrange [60:300]
+set xtics 60,60,300
+set key right top
+set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
 set output 'read-write-rmw-reads-log.png'
 set style line 1 linetype 1 linecolor "red" linewidth 4
 set style line 2 linetype 1 linecolor "green" linewidth 4

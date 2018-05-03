@@ -1,12 +1,15 @@
 set datafile separator ','
 set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror
 set xlabel 'Latency (ms)'
-set ylabel 'Cumulative ratio of operations'
-set xrange [60:450]
+set ylabel 'CDF'
 set yrange [0:1]
-set xtics 60,60,450
 set ytics 0,0.2,1
-set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,20'
+set xrange [60:550]
+set xtics 60,60,550
+set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
 set output 'read-write-5-low-conflict.png'
 set style line 1 linetype 1 linecolor "red" linewidth 4
 set style line 2 linetype 1 linecolor "green" linewidth 4
