@@ -40,25 +40,25 @@ from the literature that individually achieve different subsets of these three p
   \centering
   \begin{subfigure}[b]{0.31\linewidth}
     \centering
-    \label{subfig:regular}
     \includegraphics[width=1.6in]{figs/regular-crop.pdf}
     \caption{Regular but not sequential.}
+    \label{subfig:regular}
     %\caption{An execution that is regular, but not sequentially consistent.}
   \end{subfigure}
   ~
   \begin{subfigure}[b]{0.31\linewidth}
     \centering
-    \label{subfig:sequential}
     \includegraphics[width=1.6in]{figs/sequential-crop.pdf}
     \caption{Sequential but not regular.}
+    \label{subfig:sequential}
     %\caption{An execution that is sequentially consistent, but not regular.}
   \end{subfigure}
   ~
   \begin{subfigure}[b]{0.35\linewidth}
     \centering
-    \label{subfig:regular-sequential}
-    \includegraphics[width=1.6in]{figs/regular-sequential-crop.pdf}
+     \includegraphics[width=1.6in]{figs/regular-sequential-crop.pdf}
     \caption{Regular sequential but not linearizable.}
+   \label{subfig:regular-sequential}
   \end{subfigure}
 \caption{Executions that demonstrate the differences between consistency models.}
 \label{fig:xyz}
@@ -83,7 +83,7 @@ of writes from their real-time order.
 
 Unfortunately, regularity admits executions that could not have resulted from a sequential execution, which
 means that programming correct applications using regular storage can be difficult. Consider the execution
-in figure~\ref{fig:regular}. Client $c_2$ first reads the new value of $x$ that is concurrently being
+in figure~\ref{subfig:regular}. Client $c_2$ first reads the new value of $x$ that is concurrently being
 written by $c_1$. Susbequently, client $c_2$ reads the old value of $x$ because the write for the new
 value is still ongoing. The total order induced by this execution, while regular, could not result from
 a sequential execution because the second read from client $c_2$ appears before the write from $c_1$ in the
@@ -103,7 +103,7 @@ is indistinguishable from linearizability~\cite{neiger}.
 
 Sequential consistency, however, fails to prevent user visible anomalies. In a sequentially consistent system,
 a write that completed hours, days, or even years before a subsequent read from a client different from the writer
-can fail to be observed. Consider the execution in figure~\ref{fig:sequential}. Client $c_2$ invokes a read
+can fail to be observed. Consider the execution in figure~\ref{subfig:sequential}. Client $c_2$ invokes a read
 operation after the write operation to $x$ from client $c_1$ has completed in real-time. Yet, the read by $c_2$
 returns the old value of $x$. This particular class of anomalies, amongst others, would not occur in admissible
 executions of a regular storage system.
@@ -118,19 +118,19 @@ An execution is \emph{regular sequentially consistent} if and only if the execut
 consistent.
 \end{definition}
 
-The execution in figure~\ref{fig:regular} that demonstrated an important shortcoming of regularity, namely
+The execution in figure~\ref{subfig:regular} that demonstrated an important shortcoming of regularity, namely
 the admission of incorrect executions, is not regular sequentially consistent because it is not sequentially
 consistent. Regular sequential consistency only admits correct executions, which eases the burden of implementing
 correct applications on top of a regular sequential storage.
 
-The execution in figure~\ref{fig:sequential} is also not regular sequentially consistent because the read from client
+The execution in figure~\ref{subfig:sequential} is also not regular sequentially consistent because the read from client
 $c_2$ is invoked after the write from client $c_1$ completes in real-time, but returns a value older than the
 latest written value. As does regularity, regular sequential consistency only admits executions that respect the
 real time constraint between operations when at least one operation updates the state of an object.
 
 In fact, regular sequential consistency is nearly as strong as linearizability in that there is only a single
 class of anomalies that regular sequential consistency admits that linearizability does not. Consider the
-execution in figure~\ref{fig:regular-sequential}. Client $c_3$ invokes a read operation after the read operation
+execution in figure~\ref{subfig:regular-sequential}. Client $c_3$ invokes a read operation after the read operation
 from client $c_2$ has completed in real-time. Even though the read from client $c_2$ returned the new value for $x$
 written by client $c_1$, the read from client $c_3$ is allowed to return the old value of $x$. This is because,
 the reads for client $c_2$ and $c_3$ are not related by the process-order relation. These read-read inversions
