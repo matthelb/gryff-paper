@@ -27,8 +27,7 @@ before $b$ in real-time means that $b$ should see the effects of $a$.
 While these guarantees are desirable for large scale web applications, linearizability cannot meet
 the low tail latency demanded by these applications. As discussed in section~\ref{sec:background}, linearizability via
 state machine replication incurs overheads that adversely affect tail latency at scale. Moreover,
-it has been shown~\cite{fastreads} that linearizability cannot even be provided with low tail latency
-for simpler read-write objects. \mb{should I expand on impossibility results for fast reads, semi-fast reads,
+that linearizability cannot even be provided with low latency for simple read-write registers~\cite{fastreads}. \mb{should I expand on impossibility results for fast reads, semi-fast reads,
 etc.?}
 
 Clearly, for strong consistency to be adopted by large scale web applications, a model weaker than linearizability

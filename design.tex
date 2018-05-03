@@ -119,8 +119,8 @@ this set of servers.}.
 \subsection{Read Protocol}
 The \sys{} read protocol is based on a common variant of the ABD read protocol that provides regularity instead
 of linearizability~\cite{vukolicquorums}. A client $c$ begins a read operation for a key $k$ by sending a \emph{Read}
-message for $k$ to all servers. Upon receiving a \emph{Read} message, a server $s$ looks up its current value-tag mapping
-$(v_s, \tau_s)$ for $k$ and responds with a \emph{ReadReply} message containing this mapping to the requesting client.
+message for $k$ to all servers. Upon receiving a \emph{Read}, a server $s$ looks up its current value-tag mapping
+$(v_s, \tau_s)$ for $k$ and responds with a \emph{ReadReply} message with $(v_s,\tau_s)$ to the client.
 
 When the client receives a \emph{ReadReply} message from a server $s$ with a value-tag pair $(v_s,\tau_s)$, it updates its
 dependency list with the pair for $k$. If the client does not have a previous entry for $k$ in its dependency list,
@@ -231,8 +231,8 @@ At the beginning of the Propose phase, the coordinator generates a cytokinetic t
 tag received from \emph{Promise} messages in the preceding promise phase. Namely, if the maximum tag is
 $\tau=(ts,id,rmwc)$ then the coordinator generates a new tag $\tau'=(ts,id,rmwc')$ with the same logical timestamp $ts$
 and client id $id$, but with $rmwc'=rmwc+1$. The cytokinetic timestamp ensures that, if this is the final timestamp for
-the rmw operation, no other update operation can be inserted between the rmw operation
-and its base update with whom it shares the first two higher order fields in its tag.
+the rmw operation, no other update can be inserted between the rmw operation
+and its base update.
 
 The coordinator then uses $\tau'$ to determine which proposal it must propose by checking the set of all proposals it has
 received in the Prepare phase for proposals whose associated tag matches $\tau'$ - there are possibly multiple if different
