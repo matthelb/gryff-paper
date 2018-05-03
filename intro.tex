@@ -45,7 +45,7 @@ gpaxos,mencius,epaxos}. These protocols are specifically designed to be safe und
 asynchronous network conditions that are common in wide-area networks. Furthermore, they
 provide the abstraction of a shared command log, which allows for the implementation of 
 arbitrary state machines. Strong synchronization primitives such as compare-and-swaps and
-more general read-modify-writes can thus be used by applications built on top of these
+more general read-modify-writes (rmws) can thus be used by applications built on top of these
 systems, further easing the burden on developers.
 
 Strong consistency for geo-replicated storage, however, currently comes with a tradeoff
@@ -71,8 +71,8 @@ delays are rare, they happen enough at scale to impact the end-user experience.
 Fortunately, consensus is not necessary to provide strongly consistent read and write
 operations; it is merely necessary for stronger synchronization primitives. \emph{Quorum
 protocols} rely on read and write operations communicating with intersecting sets of storage
-servers, or \emph{quorums}, to provide strong consistency. Unlike Paxos and related protocols, quorum
-protocols bounded execution time.
+servers, or \emph{quorums}, to provide strong consistency. Unlike Paxos, quorum
+protocols provide bounded execution time.
 
 \mb{we need to carefully compare our work to Active Quorum Systems - is it
 worth citing them directly in the introduction due to their overlap with us?} 
@@ -82,7 +82,7 @@ We propose a new approach to providing strongly
 consistent storage that reduces the tradeoff between strong consistency and low tail latency
 in geo-replicated systems: our approach only pays for the cost of these strong synchronization operations when necessary.
 By unifying Paxos with simpler quorum protocols, we can provide
-the correctness properties of strongly consistent storage in conjunction with stronger
+the correctness of strongly consistent storage in conjunction with stronger
 synchronization primitives without incurring high tail latency.
 
 \sys{} (\textbf{T}UPAQ \textbf{U}nifies \textbf{P}axos \textbf{A}nd \textbf{Q}uorums) is our system that
@@ -91,15 +91,15 @@ workloads that are representative of large-scale globally-distributed applicatio
 are read-heavy and heavily skewed toward a popular set of objects~\cite{facebooktao,challenges}. \sys{} provides
 \emph{fast reads}, i.e. reads that terminate after one round of communication to the nearest
 majority of servers, and bounded-latency writes. In order to support applications whose correctness
-or simplicity relies on stronger synchronization primitives, \sys{} also provides read-modify-write operations.
+or simplicity relies on stronger synchronization primitives, \sys{} also provides rmw operations.
 \wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
 \wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fwer RMWs up here.}
 
 The key insight in \sys{} is that the timestamping mechanisms of quorum protocols implicitly form an
-operation log that can be leveraged to consistently order read-modify-write operations without
-explicitly maintaining a log. \sys{} ensures that read-modify-write operations are ordered consistently with respect
+operation log that can be leveraged to consistently order rmw operations without
+explicitly maintaining a log. \sys{} ensures that rmw operations are ordered consistently with respect
 to the states on which they execute using a novel timestamping mechanism called \emph{cytokinetic timestamps}.
-Cytokinetic timestamps prevent other updates from occuring between when a read-modify-write operation reads and
+Cytokinetic timestamps prevent other updates from occuring between when a rmw operation reads and
 when it writes, which would violate the atomicity of the operation.
 
 \wl{IamChristopher: I found the key insight a bit confusing to follow at first read and had to read it a couple times to understand what it was saying. I think this is the first time that you mention the timestamping mechanism, so this immediately confused me and I got more confused reading the phrase ``that allow reads and writes to be totally ordered''. I think you can remove that phrase entirely and just leave it ``They key insight is that the timestamping mechanisms of quorum protocol for an operaiton...'' This would be easire to understand at first glance and then you can go in and describe exactly what the timestamping mechanisms are or what they are for if that is necessary.}
