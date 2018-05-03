@@ -44,9 +44,11 @@ storage systems by providing a quorum protocol which allows servers to dynamical
 the system. \sys{} does not consider storage in dynamic settings.
 Apache Cassandra~\cite{cassandra} provides read and write operations with tunable consistency
 based on Dynamo, but implements a compare-and-swap primitive for specific use-cases that require
-stronger synchronization. Unlike \sys{} and despite documentation stating otherwise \mb{too strong of wording?},
+stronger synchronization. Unlike \sys{} and despite documentation suggesting otherwise,
 Cassandra's read and write operations are not strongly consistent and its compare-and-swap primitive can not
 be used in conjunction with read and write operations on the same data.
+
+\mb{too strong of wording?}
 
 %% \begin{itemize}
 %%   \item How does Active Quorum Systems related to our work (most closely related)?
