@@ -1,18 +1,84 @@
 \section{Background}
 \label{sec:background}
-  \wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}
-\begin{itemize}
-  \item Herlihy's consensus hierarchy tells us that $n$-process consensus can
-    be solved with a sequential read-modify-write object. FLP implies, then, that
-    a sequential read-modify-write object which always terminates cannot be implemented
-    in an $n$-process asynchronous system if even a single process can fail by crashing.
-  \item This is in contrast to atomic registers, which can be implemented in the aforementioned
-    system such that read and write operations always terminate.
-  \item In practice, consensus protocols ensure eventual termination through randomized timeouts, etc.
-    However, contention between concurrent operations (Paxos duelling proposers) still results in increased
-    latency. This effect is amplified at scale, when the end-to-end latency of a request is determined by
-    the slowest latency of all sub-requests.
-  \item Thus, we seek a protocol that can guarantee termination for read and writer operations as atomic
-    registers do, but that supports stronger read-modify-write operations, which we can only guarantee to
-    terminate with high probability (or after the network becomes synchronous).
-\end{itemize}
+Paxos~\cite{paxos} and Paxos-based protocols~\cite{vr,raft,fastpaxos,gpaxos,mencius,epaxos} are popular methods
+for ensuring the Agreement property of the state machine approach~\cite{smrschneider} to implementing fault-tolerant
+services in wide-area networks. Unlike other methods that rely on some sort of synchrony in the network to detect
+the failures of replicas, such as primary-backup~\cite{primarybackup} or chain replication~\cite{chainreplication},
+these asynchronous consensus protocols safely function under the network conditions and failure assumptions that are
+realistic for wide-area networks.
+
+In the context of replicated storage, these protocols have an additional advantage: the replicated log abstraction
+with which they consistently order client operations easily affords the use of storage primitives stronger than 
+read or write operations. Namely strong synchronization primitives such as increment, test-and-set, compare-and-swap,
+or the most general read-modify-write, can be easily implemented in storage systems that use these protocols. In
+fact, asynchronous consensus protocols are not only sufficient, but necessary~\cite{herlihywaitfree} to implement
+read-modify-write operations.
+
+These benefits are not without tradeoffs, both fundamental and practical. Fundamentally, Paxos and Paxos-based protocols
+cannot guarantee termination in asynchronous systems where at least one process can fail by crashing~\cite{flp}. This
+impossibility result gives rise to ``FLP-scenarios'' where normal-case operation ordering is
+delayed in order to remain safe because replicas are unsure if they can proceed with ordering. For example, in single-decree
+Paxos~\cite{paxos}, concurrent proposers can enter into ``duels'' where each proposer in turn extracts promises from a majority of 
+replicas to accept their proposal but fails to get their proposal accepted before the other proposer extracts more
+recent promises. This fundamental tradeoff can delay the execution of client operations at higher latency percentiles.
+
+Practically, the implementations of these protocols introduce several sources of overhead that stem from the
+difficulty of solving consensus. First, these protocols separate the ordering of operations from the execution
+of operations in order to reduce contention on positions in the shared log. A consequence of this implementation
+detail is that replicas must run a logically separate thread that executes operations in the order specified by
+the log. Background tasks such as this have proven to adversely impact tail latency in large scale systems~\cite{tailatscale}.
+
+Second, the decisions for old log positions must be saved by each replica until a sufficient number of replicas
+have confirmed and executed the decided operations. Therefore, log-compaction procedures must be built alongside
+these protocols in order to curb the unbounded growth of used storage, and periodic log-compaction also
+affects tail latency at scale~\cite{tailatscale}. For example, EPaxos'~\cite{epaxos} log compaction procedure periodically
+inserts a checkpoint command into the operation log that has dependencies on all known instances on all replicas.
+These checkpoint commands can delay the execution of subsequent commands due to the artificial dependencies.
+
+Paxos is not, however, necessary to provide strongly consistent read and write operations. Atomic register protocols,
+or \emph{quorum protocols}\footnote{Paxos-based protocols also use the concept of sets of servers
+with non-empty intersection to ensure safety properties} as we will refer to them to generalize them beyond atomic or
+linearizable consistency, have a vast body of literature that has established many of their performance properties and
+limitations. The seminal ABD protocol~\cite{abd}, for example, establishes that linearizable read and write operations
+can be provided in an asynchronous system where at least one process can fail by crashing with guaranteed termination.
+This is in contrast to implementing linearizable read and write operations with Paxos, where the FLP impossibility result
+prevents read or write operations from guaranteeing termination. \mb{technically it just stats that at most one of
+\{safety, liveness\} can be guaranteed}
+
+Unlike read optimizations frequently applied to replicated state machines that either require the management of 
+read leases~\cite{paxosmadesimple,paxosquorumleases} or the possibility of returning stale values~\cite{zookeeper,chubby}
+to improve the \emph{best-case} latency of reads, reads in quorum protocols are always guaranteed to terminate and
+always return up-to-date values with respect to the total ordering of read and update operations. This bound on
+read latency allows quorum protocols to provide better read tail latency than Paxos-based protocols.
+
+Quorum protocols are not without their own tradeoffs. Linearizable quorum protocols are bound by their own
+impossibility result in that read operations cannot always be \emph{fast reads} that terminate in a single
+round trip to a majority quorum of replicas~\cite{fastreads}. Furthermore, \emph{fast write} operations
+that terminate in a single round trip cannot be provided when multiple clients are allowed to write values~\cite{fastwrites}.
+
+Beyond read and write performance, quorum protocols are fundamentally weaker than Paxos-based consensus protocols
+in that strong synchronization primitives, such as read-modify-write, cannot be implemented solely by composing
+quorum protocols~\cite{herlihywaitfree}.
+
+\sys{} aims to reconcile these tradeoffs in order to provide strongly consistent read, write, and
+read-modify-write operations. \sys{} avoids the costly overheads of Paxos-based protocols for read and write
+operations by using a simpler quorum protocol for these operation types. However linearizable fast reads are
+still not possible to provide with quorum protocols, so we next discuss a workaround for this barrier that
+still provides the benefits of lienarizability.
+
+\wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}
+%\begin{itemize}
+%  \item Herlihy's consensus hierarchy tells us that $n$-process consensus can
+%    be solved with a sequential read-modify-write object. FLP implies, then, that
+%    a sequential read-modify-write object which always terminates cannot be implemented
+%    in an $n$-process asynchronous system if even a single process can fail by crashing.
+%  \item This is in contrast to atomic registers, which can be implemented in the aforementioned
+%    system such that read and write operations always terminate.
+%  \item In practice, consensus protocols ensure eventual termination through randomized timeouts, etc.
+%    However, contention between concurrent operations (Paxos duelling proposers) still results in increased
+%    latency. This effect is amplified at scale, when the end-to-end latency of a request is determined by
+%    the slowest latency of all sub-requests.
+%  \item Thus, we seek a protocol that can guarantee termination for read and writer operations as atomic
+%    registers do, but that supports stronger read-modify-write operations, which we can only guarantee to
+%    terminate with high probability (or after the network becomes synchronous).
+%\end{itemize}
