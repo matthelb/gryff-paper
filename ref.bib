@@ -24,6 +24,189 @@
 @string{SIGMOD = {ACM SIGMOD International Conference on Management of Data}}
 @string{SOSP = {Symposium on Operating System Principles}}
 
+% how to cite: CockroachDB, etcd?
+% can't find: vr, gpaxos, abd, fastreads (consistency.tex), regularity (lamport),
+%   		  shaoreg, vukolicreg, vukolicquorums, neiger, somefacebookpub (eval, nice...)
+% you have "tao" in the intro but "facebooktao" in the eval
+
+@article{lamportseq,
+  title={How to make a multiprocessor computer that correctly executes multiprocess progranm},
+  author={Lamport, Leslie},
+  journal={IEEE transactions on computers},
+  number={9},
+  pages={690--691},
+  year={1979},
+  publisher={IEEE}
+}
+
+% correct?
+@article{tailatscale,
+  title={The tail at scale},
+  author={Dean, Jeffrey and Barroso, Luiz Andr{\'e}},
+  journal={Communications of the ACM},
+  volume={56},
+  number={2},
+  pages={74--80},
+  year={2013},
+  publisher={ACM}
+}
+
+% correct?
+@inproceedings{challenges,
+  title={Challenges to Adopting Stronger Consistency at Scale.},
+  author={Ajoux, Phillipe and Bronson, Nathan and Kumar, Sanjeev and Lloyd, Wyatt and Veeraraghavan, Kaushik},
+  booktitle={HotOS},
+  year={2015}
+}
+
+% is this the correct citation?
+@inproceedings{ycsb,
+  title={Benchmarking cloud serving systems with YCSB},
+  author={Cooper, Brian F and Silberstein, Adam and Tam, Erwin and Ramakrishnan, Raghu and Sears, Russell},
+  booktitle={Proceedings of the 1st ACM symposium on Cloud computing},
+  pages={143--154},
+  year={2010},
+  organization={ACM}
+}
+
+% this is the correct citation?
+@inproceedings{scatter, 
+  title={Scalable consistency in Scatter},
+  author={Glendenning, Lisa and Beschastnikh, Ivan and Krishnamurthy, Arvind and Anderson, Thomas},
+  booktitle={Proceedings of the Twenty-Third ACM Symposium on Operating Systems Principles},
+  pages={15--28},
+  year={2011},
+  organization={ACM}
+}
+
+@inproceedings{redblue,
+  title={Making Geo-Replicated Systems Fast as Possible, Consistent when Necessary.},
+  author={Li, Cheng and Porto, Daniel and Clement, Allen and Gehrke, Johannes and Pregui{\c{c}}a, Nuno M and Rodrigues, Rodrigo},
+  booktitle={OSDI},
+  volume={12},
+  pages={265--278},
+  year={2012}
+}
+
+@article{linearizability,
+  title={Linearizability: A correctness condition for concurrent objects},
+  author={Herlihy, Maurice P and Wing, Jeannette M},
+  journal={ACM Transactions on Programming Languages and Systems (TOPLAS)},
+  volume={12},
+  number={3},
+  pages={463--492},
+  year={1990},
+  publisher={ACM}
+}
+
+@article{paxos,
+  title={The part-time parliament},
+  author={Lamport, Leslie},
+  journal={ACM Transactions on Computer Systems (TOCS)},
+  volume={16},
+  number={2},
+  pages={133--169},
+  year={1998},
+  publisher={ACM}
+}
+
+@inproceedings{raft,
+  title={In search of an understandable consensus algorithm.},
+  author={Ongaro, Diego and Ousterhout, John K},
+  booktitle={USENIX Annual Technical Conference},
+  pages={305--319},
+  year={2014}
+}
+
+@article{fastpaxos,
+  title={Fast paxos},
+  author={Lamport, Leslie},
+  journal={Distributed Computing},
+  volume={19},
+  number={2},
+  pages={79--103},
+  year={2006},
+  publisher={Springer}
+}
+
+@inproceedings{mencius,
+  title={Mencius: building efficient replicated state machines for WANs},
+  author={Mao, Yanhua and Junqueira, Flavio Paiva and Marzullo, Keith},
+  booktitle={OSDI},
+  volume={8},
+  pages={369--384},
+  year={2008}
+}
+
+@inproceedings{epaxos,
+  title={Egalitarian paxos},
+  author={Moraru, Iulian and Andersen, David G and Kaminsky, Michael},
+  booktitle={ACM Symposium on Operating Systems Principles},
+  year={2012}
+}
+
+% this is the right citation?
+@inproceedings{cap,
+  title={Towards robust distributed systems},
+  author={Brewer, Eric A},
+  booktitle={PODC},
+  volume={7},
+  year={2000}
+}
+
+@article{flp,
+  title={Impossibility of distributed consensus with one faulty process},
+  author={Fischer, Michael J and Lynch, Nancy A and Paterson, Michael S},
+  journal={Journal of the ACM (JACM)},
+  volume={32},
+  number={2},
+  pages={374--382},
+  year={1985},
+  publisher={ACM}
+}
+
+@inproceedings{tao,
+  title={TAO: Facebook's Distributed Data Store for the Social Graph.},
+  author={Bronson, Nathan and Amsden, Zach and Cabrera, George and Chakka, Prasad and Dimov, Peter and Ding, Hui and Ferris, Jack and Giardullo, Anthony and Kulkarni, Sachin and Li, Harry C and others},
+  booktitle={USENIX Annual Technical Conference},
+  pages={49--60},
+  year={2013}
+}
+
+% is this the right one?
+@inproceedings{ramcloud,
+  title={Fast crash recovery in RAMCloud},
+  author={Ongaro, Diego and Rumble, Stephen M and Stutsman, Ryan and Ousterhout, John and Rosenblum, Mendel},
+  booktitle={Proceedings of the Twenty-Third ACM Symposium on Operating Systems Principles},
+  pages={29--41},
+  year={2011},
+  organization={ACM}
+}
+
+@inproceedings{nopaxos,
+  title={Just Say NO to Paxos Overhead: Replacing Consensus with Network Ordering.},
+  author={Li, Jialin and Michael, Ellis and Sharma, Naveen Kr and Szekeres, Adriana and Ports, Dan RK},
+  booktitle={OSDI},
+  pages={467--483},
+  year={2016}
+}
+
+@article{spanner,
+  title={Spanner: Google’s globally distributed database},
+  author={Corbett, James C and Dean, Jeffrey and Epstein, Michael and Fikes, Andrew and Frost, Christopher and Furman, JJ and Ghemawat, Sanjay and Gubarev, Andrey and Heiser, Christopher and Hochschild, Peter and Hsieh, Wilson and Kanthak, Sebastian and Kogan, Eugene and Li, Hongyi and Lloyd, Alexander and Melnik, Sergey and Mwaura, David and Nagle, David and Quinlan, Sean and Rao, Rajesh and Rolig, Lindsay and Saito, Yasushi and Szymaniak, Michal and Taylor, Christopher and Wang, Ruth and Woodford, Dale},
+  booktitle={OSDI 2012},
+  pages={261--264}
+}
+
+@inproceedings{megastore,
+  title={Megastore: Providing scalable, highly available storage for interactive services.},
+  author={Baker, Jason and Bond, Chris and Corbett, James C and Furman, JJ and Khorlin, Andrey and Larson, James and Leon, Jean-Michel and Li, Yawei and Lloyd, Alexander and Yushprakh, Vadim},
+  booktitle={CIDR},
+  volume={11},
+  pages={223--234},
+  year={2011}
+}
+
 @article{shao2011multiwriter,
   title={Multiwriter consistency conditions for shared memory registers},
   author={Shao, Cheng and Welch, Jennifer L and Pierce, Evelyn and Lee, Hyunyoung},
