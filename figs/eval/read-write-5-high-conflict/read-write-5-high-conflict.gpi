@@ -14,9 +14,8 @@ set output 'read-write-5-high-conflict.png'
 set style line 1 linetype 1 linecolor "red" linewidth 4
 set style line 2 linetype 1 linecolor "green" linewidth 4
 set style line 3 linetype 1 linecolor "blue" linewidth 4
-set style line 4 linetype 4 linewidth 4 dt 2
-set style line 5 linetype 5 linewidth 4 dt 3
-set style line 6 linetype 8 linewidth 4
+set style line 4 linetype 3 linewidth 4 dt "-"
+set style line 5 linetype 4 linewidth 4 dt "..-."
 plot 'multi-paxos.csv' title 'Multi-Paxos' ls 1 with lines, \
 'epaxos-thrifty.csv' title 'EPaxos-thrifty' ls 2 with lines, \
 'tupaq.csv' title 'TUPAQ' ls 3 with lines, \
