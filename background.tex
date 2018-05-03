@@ -33,11 +33,11 @@ have confirmed and executed the decided operations. Therefore, log-compaction pr
 these protocols in order to curb the unbounded growth of used storage, and periodic log-compaction also
 affects tail latency at scale~\cite{tailatscale}. For example, EPaxos'~\cite{epaxos} log compaction procedure periodically
 inserts a checkpoint command into the operation log that has dependencies on all known instances on all replicas.
-These checkpoint commands can delay the execution of subsequent commands due to the artificial dependencies.
+These checkpoints can delay the execution of subsequent commands due to the artificial dependencies.
 
 Paxos is not, however, necessary to provide strongly consistent read and write operations. Atomic register protocols,
 or \emph{quorum protocols}\footnote{Paxos-based protocols also use the concept of sets of servers
-with non-empty intersection to ensure safety properties} as we will refer to them to generalize them beyond atomic or
+with non-empty intersection to ensure safety properties.} as we will refer to them to generalize them beyond atomic or
 linearizable consistency, have a vast body of literature that has established many of their performance properties and
 limitations. The seminal ABD protocol~\cite{abd}, for example, establishes that linearizable read and write operations
 can be provided in an asynchronous system where at least one process can fail by crashing with guaranteed termination.
@@ -54,7 +54,8 @@ read latency allows quorum protocols to provide better read tail latency than Pa
 Quorum protocols are not without their own tradeoffs. Linearizable quorum protocols are bound by their own
 impossibility result in that read operations cannot always be \emph{fast reads} that terminate in a single
 round trip to a majority quorum of replicas~\cite{fastreads}. Furthermore, \emph{fast write} operations
-that terminate in a single round trip cannot be provided when multiple clients are allowed to write values~\cite{fastwrites}.
+that terminate in a single round when multiple clients are allowed to write values~\cite{fastwrites}.
+% trip cannot be provided 
 
 Beyond read and write performance, quorum protocols are fundamentally weaker than Paxos-based consensus protocols
 in that strong synchronization primitives, such as read-modify-write, cannot be implemented solely by composing
@@ -64,7 +65,7 @@ quorum protocols~\cite{herlihywaitfree}.
 read-modify-write operations. \sys{} avoids the costly overheads of Paxos-based protocols for read and write
 operations by using a simpler quorum protocol for these operation types. However linearizable fast reads are
 still not possible to provide with quorum protocols, so we next discuss a workaround for this barrier that
-still provides the benefits of lienarizability.
+still provides the benefits of linearizability.
 
 \wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}
 %\begin{itemize}
