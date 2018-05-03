@@ -66,7 +66,7 @@ We find that for the high read workloads we target, however, TUPAQ's tradeoff re
 \end{tabular}
 \caption{Round trip latencies in ms between nodes in emulated geographic regions.}
 \label{tab:latencies}
-\end{figure}
+\vspace{-2ex}\end{figure}
 
 \wl{I prefer to wrap everything in a figure (instead of say table) so the numbers of things like that don't jump around like crazy.}
 
@@ -153,26 +153,6 @@ We also implemented ABD and ABD-Reg in the same framework.
 \mb{I feel like I need to write Section 2 (Paxos vs Quorum Protocols) to provide some background for why we're using these
 base lines}
 
-\subsection{Benchmarks}
-Workloads typical of large scale web application are primarily read-heavy. For example, in the USR
-workload from Facebook's TAO storage system that is representative of requests for user content
-over 99.8\% of operations are read operations~\cite{facebooktao}. Moreover, 3 out of 5 of YCSB's
-core workloads (B, C, and D) are over 95\% read operations~\cite{ycsb}.
-%
-In addition to being read heavy, these workloads are typically also highly skewed. Facebook engineers
-and researchers note that a small set of objects account for a large fraction of total read and
-write operations in the social graph~\cite{challenges}.
-
-We thus want to examine how \sys{} compares to other strongly consistent replication protocols in read-heavy,
-highly skewed workloads. To compare \sys{}, Multi-Paxos, and EPaxos with ABD and ABD-Reg, we examine the read latencies
-in a workload with 99\% reads and 1\% writes with varying levels of skew. We also examine the impact of rmw
-operations on the latencies of all operation types for \sys{}, Multi-Paxos, and EPaxos with a workload comprised of
-99\% reads, 0.9\% writes, and 0.1\% rmw with high skew.
-
-\wl{This gives readers the general shape of the benchmarks you'll run, but it doesn't have the details.  The payoff here from these explanation is that you'll run 99:1 and 990:9:1 workloads to test these systems with varying skew!}
-
-\subsection{Read/Write Workloads}
-
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/read-write-low-conflict/read-write-low-conflict.png}
@@ -194,7 +174,29 @@ operations on the latencies of all operation types for \sys{}, Multi-Paxos, and 
   \end{subfigure}
   \caption{Read latency distribution for 99\% read/1\% write workload on 3 replicas with varying conflicts.}
   \label{fig:read-write}
-\end{figure*}
+\vspace{-2ex}\end{figure*}
+
+
+\subsection{Benchmarks}
+Workloads typical of large scale web application are primarily read-heavy. For example, in the USR
+workload from Facebook's TAO storage system that is representative of requests for user content
+over 99.8\% of operations are read operations~\cite{facebooktao}. Moreover, 3 out of 5 of YCSB's
+core workloads (B, C, and D) are over 95\% read operations~\cite{ycsb}.
+%
+In addition to being read heavy, these workloads are typically also highly skewed. Facebook engineers
+and researchers note that a small set of objects account for a large fraction of total read and
+write operations in the social graph~\cite{challenges}.
+
+We thus want to examine how \sys{} compares to other strongly consistent replication protocols in read-heavy,
+highly skewed workloads. To compare \sys{}, Multi-Paxos, and EPaxos with ABD and ABD-Reg, we examine the read latencies
+in a workload with 99\% reads and 1\% writes with varying levels of skew. We also examine the impact of rmw
+operations on the latencies of all operation types for \sys{}, Multi-Paxos, and EPaxos with a workload comprised of
+99\% reads, 0.9\% writes, and 0.1\% rmw with high skew.
+
+\wl{This gives readers the general shape of the benchmarks you'll run, but it doesn't have the details.  The payoff here from these explanation is that you'll run 99:1 and 990:9:1 workloads to test these systems with varying skew!}
+
+\subsection{Read/Write Workloads}
+
 
 Many workloads are comprised completely of read and write operations because the underlying storage systems
 do not support stronger operations such as rmws. We first examine how \sys{} and other 
@@ -245,6 +247,31 @@ The effect on tail latency is clearest in Figure~\ref{fig:read-write-high-confli
 
 %\wl{These are 3 replicas, why would EPaxos take the slow path?! ... ahhh because it's not thrifty (that was confusing)}
 
+\begin{figure*}[t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads.png}
+%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads-log.png}
+    \caption{Read operations.}
+    \label{fig:read-write-rmw-reads}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes.png}
+%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes-log.png}
+    \caption{Write operations.}
+    \label{fig:read-write-rmw-writes}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws.png}
+%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws-log.png}
+    \caption{rmw operations.}
+    \label{fig:read-write-rmw-rmws}
+  \end{subfigure}
+  \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% rmw workload with 25\% conflicts
+  for $N=3$ replicas. Log scale plots showing tail latency committed due to space limitations and because they are all vertical with the exception of reads in EPaxos.}
+  \label{fig:read-write-rmw}
+\vspace{-2ex}\end{figure*}
+
+
 \paragraph{Multi-paxos has client-dependent stable latency.}
 The Multi-Paxos leader can always commit and execute read operations in a single round-trip to the nearest replica, which
 in this case is from the leader's location in CA to VA. However, clients must also incur a round trip delay
@@ -255,6 +282,8 @@ to the leader. This results in latencies of $72\,$ms, $144\,$ms, and $151\,$ms f
 %% For clients in VA, the round trip delay to the leader is $72\,$ms, so about 33\% of read operations complete in $144\,$ms.
 %% Finally, for clients in IR, the round trip delay to the leader is $151\,$ms, so about 33\% of read operations complete
 %% in $223\,$ms.
+
+
 
 \subsection{Five Replica Read/Write Workloads}
 We ran experiments for the same 99\% read, 1\% write workload with $N=5$ replicas, but omit the figure due to space limitations. \sys{}, ABD-Reg, ABD,
@@ -300,30 +329,6 @@ And, in contrast with ABD-Reg, \sys{} does not admit incorrect executions and do
 %%   \caption{Read latency distribution for 99\% read/1\% write workload on 5 replicas with varying conflict.}
 %%   \label{fig:read-write-5}
 %% \end{figure*}
-
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads.png}
-%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-reads/read-write-rmw-reads-log.png}
-    \caption{Read operations.}
-    \label{fig:read-write-rmw-reads}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes.png}
-%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-writes/read-write-rmw-writes-log.png}
-    \caption{Write operations.}
-    \label{fig:read-write-rmw-writes}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws.png}
-%    \includegraphics[width=\linewidth]{figs/eval/read-write-rmw-rmws/read-write-rmw-rmws-log.png}
-    \caption{rmw operations.}
-    \label{fig:read-write-rmw-rmws}
-  \end{subfigure}
-  \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% rmw workload with 25\% conflicts
-  for $N=3$ replicas. Log scale plots showing tail latency committed due to space limitations and because they are all vertical with the exception of reads in EPaxos.}
-  \label{fig:read-write-rmw}
-\end{figure*}
 
 
 
@@ -434,9 +439,11 @@ perspective of being fair to the other protocols, 3 replicas is more common and 
 %%   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% rmws with 25\% conflicts
 %%   for $N=3$ replicas.}
 %%   \label{fig:tail-at-scale-3-100}
-%% \end{figure}
+%% \vspace{-2ex}\end{figure}
 
+\vspace{-.5ex}
 \subsection{Tail at Scale}
+\vspace{-.5ex}
 We ran tail at scale experiments with 3 replicas, a 99/0.9/0.1 read/write/rmw ratio, 25\% conflicts, and 100 subrequests per user request.
 We found that \sys{}'s worst median latency of $176.9\,$ms for clients in IR is 81\% of the worst latency for EPaxos ($218.7\,$ms)
 and 78\% of the worst latency for Multi-Paxos ($226.6\,$ms). Thus, \sys{} provides a better user experience in all geographic regions
@@ -510,7 +517,7 @@ Further details omitted due to space limitations.
 %%   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% rmws with 25\% conflicts
 %%   for $N=5$ replicas.}
 %%   \label{fig:tail-at-scale-5-100}
-%% \end{figure}
+%% \vspace{-2ex}\end{figure}
 %% We also ran the same experiment for $N=5$ replicas: figure~\ref{fig:tail-at-scale-5-100} shows these results. \sys{} and Multi-Paxos
 %% exhibit similar behavior to the $N=3$ replica case. \sys{} sees an increase in latency because it needs to gather responses
 %% from one additional replica for all operations and with the exception of clients in CA and VA, this additional
