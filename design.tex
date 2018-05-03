@@ -24,11 +24,11 @@ write operations by directly inserting read-modify-write operations into the app
 write operation total order via cytokinetic timestamping.
 
 \subsection{From Regular to Regular Sequential}
-\begin{figure}
-  \includegraphics[width=\linewidth]{figs/not-sequential-crop.pdf}
-  \caption{An execution that is not sequentially consistent..}
-  \label{fig:not-sequential}
-\end{figure}
+%% \begin{figure}
+%%   \includegraphics[width=\linewidth]{figs/not-sequential-crop.pdf}
+%%   \caption{An execution that is not sequentially consistent..}
+%%   \label{fig:not-sequential}
+%% \end{figure}
 Regularity can quite naturally be provided by quorum protocols because it only requires that updates to the state
 of objects in the storage system be observable after those updates have been completed in real-time. This is
 easily achieved by requiring that operations which update objects propagate the update to a majority quorum
@@ -139,11 +139,11 @@ containing $b$ to all servers along with the dependency list. When a server $s'$
 it applies the dependency list as in the second round of write operations before it compares $b$
 with the highest ballot $b_{promised}$ for $k$ for which $s'$ has promised to not accept proposals with
 smaller ballots. This ensures that any client which observes the effect of the read-modify-write will also necessarily
-observe its dependencies. If $b > b_{promised}$, then $s'$ promises to not not accept proposals with ballots less
+observe its dependencies. If $b > b_{promised}$, then $s'$ promises to not accept proposals with ballots less
 than $b$ by setting $b_{promised}$ to $b$.
 
 Then $s'$ responds to $s$ with a \emph{Promise} message containing the following pieces of data:
-\begin{itemize}
+\begin{itemize}[leftmargin=*]
   \item $b_{promised}$: the highest ballot number for which $s'$ has promised to not accept proposals with smaller ballots.
   \item A list of proposals that $s'$ has accepted whose proposal tags are larger than $s'$ current tag $\tau_{s'}$ associated
     with $k$.
@@ -155,7 +155,7 @@ to not accept proposals with ballots smaller than $b$. If this is not the case, 
 by a different coordinator with a higher ballot and the coordinator must retry the Prepare phase
 with a higher ballot.
 
-Otherwise, the coordinator records the data in the \emph{Promise} message. It merges the proposal list the set of all
+Otherwise, the coordinator records the data in the \emph{Promise} message. It merges the proposal list with the set of all
 proposal-proposal-tag pairs that it has received in \emph{Promise} messages for the current Prepare phase and it
 records the value-tag pair.
 
