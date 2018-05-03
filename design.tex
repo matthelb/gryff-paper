@@ -57,6 +57,7 @@ ensuring that future reads will see these dependencies.
 
 \subsection{Ordering Read-Modify-Writes with Cytokinetic Timestamps}
 \begin{figure}
+  \centering
   \includegraphics[width=0.66\linewidth]{figs/cytokinetic_timestamps-crop.pdf}
   \caption{Read-modify-write operations are ordered after their base updates by cloning the logical timestamp
   and client id of their base update and incrementing the rmwc.}
@@ -101,7 +102,7 @@ The total order of operations in the system is defined by their cytokinetic time
 
 \section{\sys{} Design}
 
-\subsection{Preliminaries}
+%\subsection{Preliminaries}
 There are two roles in \sys{}: clients and servers. Clients are assumed to have unique ids, denoted $id_c$ for client $c$.
 We use $n$ to denote the number of servers, but there is no limit to the number of clients.
 Each object in the system is associated with a key $k$. For each key, each server maintain a value $v_s$ and a
