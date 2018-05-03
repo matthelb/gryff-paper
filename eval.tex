@@ -4,36 +4,54 @@
 Our experimental evaluation seeks to understand the strengths and limitations
 of \sys{}'s approaches of unifying Paxos and quorum protocols and weakening
 linearizability to regular sequential consistency. In particular, we examine
-under which workloads does \sys{} reduce the tradeoff between strong consistency
+under what workloads does \sys{} reduce the tradeoff between strong consistency
 and low tail latency, relative to state-of-the-art protocols. The specific
 questions we aim to answer are:
-\begin{itemize}
+
+\begin{itemize}[leftmargin=*]
   \item How does \sys{} compare to other replication protocols for simple
-    read/write workloads with low skew and high read ratios?
+    read/write workloads with high read ratios and varying skew?
   \item How does \sys{} compare to other replication protocols for more
-    complex read/write/read-modify-write workloads under varying levels
+    complex read/write/read-modify-write workloads with high read ratios under varying levels
     of skew?
   \item Does \sys{} improve the median user-perceived latency for end-to-end
     requests whose structure are typical of large scale applications?
 \end{itemize}
 
-The results of our evaluation show that:
-\begin{itemize}
-  \item \sys{}'s 99th percentile latency for read operations under simple read-write
-    workloads is 47\% of EPaxos, 39\% of Multi-Paxos, and 59\% of ABD. \sys{} has a 
-    short read latency tail and as such improves upon these percentages for higher
-    percentiles. \mb{These percentages were grabbed from $N=3$, 25\% conflicts. Not sure how to summarize the other
-    experiemnts ($N=5$, 2\%, 10\% conflicts)}
-  \item \sys{}'s 99th percentile latency for write operations
-    is only 190\% of EPaxos and is 78\% of Multi-Paxos under read/write/read-modify-write
-    workloads while still providing 47\% and 39\% 99th percentile read latency compared
-    to EPaxos and Multi-Paxos respectively. \mb{again these were grabbed from $N=3$, 25\% conflicts}
-  \item \sys{}'s worst case median end user latency is 78\% of EPaxos and 81\% of Multi-Paxos
-    for requests that fan-out into a large number of storage system subrequests.
-\end{itemize}
-\wl{I'd suggest a high-level results summary here OR a eval conclusion
-  / takeaways subsection at the end that highlights what you think
-  people should learn from your evaluation.}
+\noindent
+We find that \sys{}'s latency, and especially tail latency, for read operations under simple read-write workloads is always lower than all other protocols.
+The magnitude of the difference varies based on workload and is more significant as workloads become more skewed or more replicas are used.
+This read latency advantage also holds for read/write/read-modify-write workloads.
+The tradeoff for this lower tail latency for reads is that TUPAQ's write and read-modify-write operations have higher latency.
+We find that for the high read workloads we target, however, TUPAQ's tradeoff results in lower median end user request latency.
+
+\wl{Perhaps weave back in numbers if we have time.}
+
+
+%% \mb{These percentages were grabbed from $N=3$, 25\% conflicts. Not sure how to summarize the other
+%%     experiemnts ($N=5$, 2\%, 10\% conflicts)}
+%%   \item \sys{}'s 99th percentile latency for write operations
+%%     is only 190\% of EPaxos and is 78\% of Multi-Paxos under read/write/read-modify-write
+%%      workloads while still providing 47\% and 39\% 99th percentile read latency compared
+%%     to EPaxos and Multi-Paxos respectively. \mb{again these were grabbed from $N=3$, 25\% conflicts}
+%%    \item \sys{}'s worst case median end user latency is 78\% of EPaxos and 81\% of Multi-Paxos
+%%      for requests that fan-out into a large number of storage system subrequests.
+%%  \end{itemize}
+
+%% We find that \sys{}'s 99th percentile latency for read operations under simple read-write
+%% workloads is 47\% of EPaxos, 39\% of Multi-Paxos, and 59\% of ABD. \sys{} has a 
+%% short read latency tail and as such improves upon these percentages for higher
+%% percentiles.
+%% \mb{These percentages were grabbed from $N=3$, 25\% conflicts. Not sure how to summarize the other
+%%     experiemnts ($N=5$, 2\%, 10\% conflicts)}
+%%   \item \sys{}'s 99th percentile latency for write operations
+%%     is only 190\% of EPaxos and is 78\% of Multi-Paxos under read/write/read-modify-write
+%%     workloads while still providing 47\% and 39\% 99th percentile read latency compared
+%%     to EPaxos and Multi-Paxos respectively. \mb{again these were grabbed from $N=3$, 25\% conflicts}
+%%   \item \sys{}'s worst case median end user latency is 78\% of EPaxos and 81\% of Multi-Paxos
+%%     for requests that fan-out into a large number of storage system subrequests.
+%% \end{itemize}
+
 
 \subsection{Experimental Setup}
 \begin{figure}
@@ -83,14 +101,16 @@ with all servers.
 All clients perform operations in a closed loop by invoking a single operation
 and waiting for a response before invoking subsequent operations. For all benchmark
 experiment, we ran experiments using 32 clients co-located with each replica. After running
-many experiments with the number of clients per replica varying from 1 to 1024, we chose 32
-as a number that provides enough throughput to the system to observe the effects of that concurrent
+many experiments with varying the number of clients per replica, we chose 32
+as a number that provides enough load to the system to observe the effects of that concurrent
 operations from different clients have on each of the protocols without overloading the system such
 that the tail latencies begin to suffer from queueing at various points in our implementations.
 
+%varying from 1 to 1024,
+
 \paragraph{Measurement} Each benchmark experiment runs for 30 seconds, with results from
 the first 7 seconds and last 7 seconds excluded to avoid artifacts from start-up
-and cool-down. The latency for an individual operation is measure as the time between
+and cool-down. The latency for an individual operation is measured as the time between
 when a client invokes the operation and when it receives enough response messages from
 the servers to complete. In all of our CDF graphs, we show the normalized latency
 distribution by taking the minimum of the number of operations completed across
@@ -142,12 +162,7 @@ operations on the latencies of all operation types for \sys{}, Multi-Paxos, and 
 
 \wl{This gives readers the general shape of the benchmarks you'll run, but it doesn't have the details.  The payoff here from these explanation is that you'll run 99:1 and 990:9:1 workloads to test these systems with varying skew!}
 
-\wl{What follows from here is a wall of text that would benefit A LOT from more structure to help readers know where they are and what they should be learning/checking.
-I'd suggest you make different experiments different subsections: Read/Write Workloads, Five Replicas, Read/Write/RMW Workloads.
-Then within each section I'd suggest you start with framing (which you have some of for read/write directly below here), and then structure the rest of those subsections with paragraphs\{Takeaway Goes Here\} for each discussion point. I've put some samples below.
-}
-
-\subsubsection{Read/Write Workloads}
+\subsection{Read/Write Workloads}
 
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
@@ -168,11 +183,9 @@ Then within each section I'd suggest you start with framing (which you have some
     \caption{25\% conflicts.}
     \label{fig:read-write-high-conflict}
   \end{subfigure}
-  \caption{Distribution of read latency for 99\% read/1\% write workload with varying conflict percentages for $N=3$ replicas.}
+  \caption{Read latency distribution for 99\% read/1\% write workload on 3 replicas with varying conflict percentages.}
   \label{fig:read-write}
 \end{figure*}
-
-\wl{There are an awful lot of lines on these graphs.  Can you cut something without losing anything to gain the clarify and simplicity they'd bring.  Perhaps ABD-reg can be cut? (You could still mention that you implemented it in related work and that its performance mirror that of TUPAQ.) Or maybe it's important enough to match that lower bound you want to keep it? Or maybe cut Epaxos (not thrifty) depending on tail at scale results?}
 
 Many workloads are comprised completely of read and write operations because the underlying storage systems
 do not support stronger operations such as read-modify-writes. We first examine how \sys{} and other 
