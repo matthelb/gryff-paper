@@ -80,9 +80,9 @@ of our rmw protocol, which is based on Paxos, ensures this property.
 \subsection{TUPAQ Design Sketch}
 TUPAQ provides regular sequential consistency for read, write, and rmw operations. % on an object.
 Reads complete in one round trip to the nearest majority of servers and track dependencies.
-Writes complete in two round trips to the nearest majroity of servers.
-The first round trip establishes a sufficiently up to date timestamp for the write.
-The second round trip applies the write and any outstanding dependencies.
+Writes complete in two round trips to the nearest majority of servers.
+The first round establishes a timestamp for the write.
+The second round applies the write and any outstanding dependencies.
 
 Read-modify-writes complete in three round trips to the nearest quorum of servers when there is not contention;
 when there is contention they take a potentially unbounded number of round trips.
@@ -209,7 +209,7 @@ Then $s'$ responds to $s$ with a \emph{Promise} message containing the following
   \item $b_{promised}$: the highest ballot number for which $s'$ has promised to not accept proposals with smaller ballots.
   \item A list of proposals that $s'$ has accepted whose associated tags are larger than $s'$'s current tag $\tau_{s'}$ for
     $k$.
-  \item The current value-tag pair $(v_{s'},\tau_{s'})$ associated with $k$ on $s'$.
+  \item The current pair $(v_{s'},\tau_{s'})$ associated with $k$ on $s'$.
 \end{itemize}
 
 When the coordinator receives a \emph{Promise} message, it first checks to see that the responding server promised
@@ -218,7 +218,7 @@ by a different coordinator with a higher ballot and the coordinator must retry t
 with a higher ballot.
 
 Otherwise, the coordinator records the data in the \emph{Promise} message. It merges the proposal list with the set of all
-proposals that it has received in \emph{Promise} messages for the current Prepare phase and it
+proposals it has received in \emph{Promise} messages for the current Prepare phase and 
 records the value-tag pair.
 
 When the coordinator receives a quorum of \emph{Promise} messages with promises to not accept
@@ -241,10 +241,10 @@ with the highest ballot. Otherwise, it forms a new proposal for the rmw operatio
 The new proposal is formed from the current promised ballot $b$, the tag $\tau'$ and the new value $v'=f(v)$ where $v$ is the value corresponding
 to the maximum tag used to generate $\tau'$. The coordinator sends a \emph{Propose} message to all servers containing the
 chosen proposal. If the coordinator is not able to propose its own proposal because a server has already accepted a proposal
-for $\tau'$, it must first propose and commit the existing proposal before restarting the coordination process for its
+for $\tau'$, it must first propose and commit the existing proposal before restarting the process for its
 pending rmw operation.
 
-On receiving a \emph{Propose} message, a server checks that it is allowed accept the proposal by comparing its
+On receiving a \emph{Propose}, a server checks that it can accept the proposal by comparing its
 $b_{promised}$ with $b$. If $b_{promised}$ is equal to $b$, it accepts the proposal for the corresponding tag $\tau'$ by overwriting
 any existing accepted proposal for $\tau'$ with the new proposal. Finally, the server responds with an \emph{Accept}
 message that contains $b_{promised}$.
@@ -256,10 +256,10 @@ the coordinator must retry the Prepare phase with a higher ballot.
 
 \paragraph{Commit}
 To commit a rmw operation, the coordinator sends a \emph{Commit} message to all servers containing
-the new value-tag pair $(v',\tau')$ of the accepted proposal. As with the second round of write operation, servers
+the new value-tag pair $(v',\tau')$ of the accepted proposal. As in the second round of write operations, servers
 apply the value-tag pair upon receiving a \emph{Commit} message and acknowledge receipt of the commit by sending
-a \emph{CommitReply} back to the coordinator. The coordinator must wait for a quorum \emph{CommitReply}
-messages before continuing to ensure that future read and rmw operations will see the result
+\emph{CommitReply} back to the coordinator. The coordinator must wait for a quorum of \emph{CommitReply}s
+before continuing so that future read and rmw operations will see the result
 of the committed proposal on at least one server.
 
 If the coordinator successfully proposed and committed its own rmw operation, it can return the result to
