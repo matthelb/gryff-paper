@@ -50,7 +50,7 @@ systems, further easing the burden on developers.
 
 Strong consistency for geo-replicated storage, however, currently comes with a tradeoff
 between strong guarantees and low latency. It is well known that strong consistency requires
-a minimum amount of communication between storae servers\cite{cap}, and in the wide-area,
+a minimum amount of communication between storage servers\cite{cap}, and in the wide-area,
 this communication incurs a considerable latency cost even during best-case operation.
 The tradeoff is more stark for tail latency, where adverse conditions such as network delays,
 slow or failed servers, and concurrent storage requests further delay responses to clients.
@@ -93,16 +93,16 @@ are read-heavy and heavily skewed toward a popular set of objects~\cite{facebook
 majority of servers, and bounded-latency writes. In order to support applications whose correctness
 or simplicity relies on stronger synchronization primitives, \sys{} also provides rmw operations.
 \wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
-\wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fwer RMWs up here.}
+\wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fewer RMWs up here.}
 
 The key insight in \sys{} is that the timestamping mechanisms of quorum protocols implicitly form an
 operation log that can be leveraged to consistently order rmw operations without
 explicitly maintaining a log. \sys{} ensures that rmw operations are ordered consistently with respect
 to the states on which they execute using a novel timestamping mechanism called \emph{cytokinetic timestamps}.
-Cytokinetic timestamps prevent other updates from occuring between when a rmw operation reads and
+Cytokinetic timestamps prevent other updates from occurring between when a rmw operation reads and
 when it writes, which would violate the atomicity of the operation.
 
-\wl{IamChristopher: I found the key insight a bit confusing to follow at first read and had to read it a couple times to understand what it was saying. I think this is the first time that you mention the timestamping mechanism, so this immediately confused me and I got more confused reading the phrase ``that allow reads and writes to be totally ordered''. I think you can remove that phrase entirely and just leave it ``They key insight is that the timestamping mechanisms of quorum protocol for an operaiton...'' This would be easire to understand at first glance and then you can go in and describe exactly what the timestamping mechanisms are or what they are for if that is necessary.}
+\wl{IamChristopher: I found the key insight a bit confusing to follow at first read and had to read it a couple times to understand what it was saying. I think this is the first time that you mention the timestamping mechanism, so this immediately confused me and I got more confused reading the phrase ``that allow reads and writes to be totally ordered''. I think you can remove that phrase entirely and just leave it ``They key insight is that the timestamping mechanisms of quorum protocol for an operation...'' This would be easier to understand at first glance and then you can go in and describe exactly what the timestamping mechanisms are or what they are for if that is necessary.}
 \wl{IamChristopher: What is a base state?}
 \wl{IamChristopher: Don't introduce new terminology until you are about to explain what it means. The reader gets distracted while reading the in between sentence wondering what cytokinetic timestamps are. Also, maybe explain the naming? I have no idea what cytokinetic means.}
 
