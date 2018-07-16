@@ -1,0 +1,129 @@
+Abstract
+
+High level: Could be made a lot sharper and more direct
+(though I did get the point overall). As it is,
+it's very abstract.
+
+Could you move to something like "Traditional quorum systems/consensus
+algos that  are
+used to enforce strong consistency are susceptible to high tail
+latencies because ... This is because they solve a harder
+problem than is necessary. Our paper seeks to address this by ...."
+
+"cost of stronger operations when necessary" -> are you assuming a system that
+supports both weak and strong consistency?
+
+When you say "Unifies Paxos". Are you talking about combining both models,
+or designing one model that wraps around both?
+
+Semantic difference: isn't Paxos a form of quorum system? After all, it does use quorums :).
+I think I know the distinction you're making, but i'm pretty familiar with the area
+and with the lit. on quorum systems specifically. I don't know that others will necessary
+know the difference.
+
+You talk about Tupaq, but it would be nice if you actually discussed what the main challenge
+was of combining the two. You don't actually say.
+
+Introduction.
+
+High level: I have the same issue as with the abstract. You talk a lot in fairly abstract
+terms (no practical systems, no numbers, etc.) and while I understand the intro and get the rough
+idea, it could be made more punchy.
+
+"Strongly consistent storage systems are built using Paxos"
+    -> devil's advocate: strongly consistent quorums in Cassandra are not Paxos ;-).
+
+I liked your discussion about tail latency. Can you bring it forward and use it to drive the rest of the intro?
+
+
+Paxos and related protocols, etc. -> that paragraph felt very vague to me. Unless you can show that they have
+high tail latency through experiments, i don't think it adds much.
+
+The "fortunately" -> could you bring the fact that there is two types of operations earlier in the intro? Before you
+spend a long time describing Paxos in the abstract? Something like "Tail latency is what matters. Unfortunately,
+existing systems do poorly on that metric because they rely on consensus to implement, etc. In practice, however,
+sotrage systems require rmw, r, w ops only.  These restricted set of operations do not require full blown paxos, but can, instead rely
+most of the time on quorum...
+
+I started wondering about the relationship of your work to quorum leases around about the "We propose" paragraph
+
+Is there a way to specify the "goals" that you want for your system in the introduction, before the "we propose". We want
+to design a system for which reads have bounded latency, writes have at most x latency and are not blocked my rmw ops,
+etc. Or whatever it is that you guarantee or want to achieve. It's not clear now other than "low tail latency"
+
+In the "We propose a new approach" paragraph: simply combining paxos with quorums seems a little bit simple at first
+(and not very novel), is there a way to highlight the challenge and the "coolness" of your result earlier? Or why your
+specific combination hasn't been achieved?
+
+ "The key insight in TUPAC". This is cool. But you're only telling me about this in the second half of the third column.
+ That's a long ways! If you take up my suggestion to clarify the "goals" and bounds on your read/write/rmw operations, 
+ then you could maybe move  this key insight earlier, and discuss how these timestamps allow you to meet your goals.
+
+ The sentence "TUPAQ also provides rmw operations"
+
+ In the paragraph "trade-off between regularality, ..." I got pretty lost. First, there only seems to be one hand ;-).
+ And it's not completely obvious to me that it's a trade-off, as both regularaility and sequential consistency
+ seem to be admitting anomalies.
+
+
+Maybe give precise numbers in the end of the intro when you say that you reduce tail latency?
+
+
+
+Background
+
+
+You hate a lot on poor Paxos, for instance, by not being able to guarantee termination in asynchronous systems, but in
+practice, do Paxos systems have high latency/a long tail? Especially those with a long-lived leader? (you also talk about the duels, where
+each proposer...) but in practice this is unlikely to happen because of long-lived leaders. I ocmpletely buy that this
+could be a problem, but I feel that it might be important to motivate this with an experiment (presumably in the eval you 
+have some datapoints that could back this up?) 
+
+Are you trying to support general primitives or just RMW?
+
+In "quorum protocols are not without their own trade-offs". fast write sentence doesn't parse.
+
+I don't completely buy the argument you make about quorum systems. Yes, theoretically it's true that there's no upper-bound
+in the case of Paxos, but I don't actually know whether waiting to access a straggler node to form a quorum is going to be
+that much worse than having to wait for a read lease to be reacquired, or to go to the leader.
+
+3. Consistency
+
+You don't mention causal consistency, why? It's the definition that people are most likely to know :)?
+
+Sentence "Moreover, that linearizability cannot..." Sentence does not parse.
+
+I'm not completely sure I understand what you mean in the "Clearly ... for strong consistency".
+It sounds like you're sayign that for strong consistency to be adopted, it has to be weak. Can you rephrase?
+
+The distinction between "application correctness" and "few visible anomalies" isn't clear in the text. Can an application
+be correct if it still observes anomalies?
+
+Why do you go to regular registers rather than atomic registers?
+
+TYpo in "regularity, unlike linearizability". You have fasting registers ;-).
+
+A general point: you're submitting this to a systems conference. Yet you've remained extremely
+abstract (no numbers, no systems).  Unless you want to retarget to PODC, DISC, it might be worth
+trying to make the whole approach slightly more concrete (for ex, using Cassandra or MongoDB as examples),
+adding experimental results in the initial sections. 
+
+The discussion about regularity and sequential consistency is also pretty lengthy and again abstract.
+
+I liked what you describe about linearizability, and the reason for why you need multiple round trips for reads
+in linearlizability being the rr inversion anomaly. Could you use this as your motivating example, and derive
+the guarantee that you want from this? If you say, linearizabilyt in general doesn't provide fast reads, fast writes, etc.
+The reason for it is this: X. It turns out that a slight weakening is sufficient to sidestep that impossibility result.
+In practice, that weakening does not matter because ...
+
+Starting from regularity and sequential consistency seems somewhat arbitrary to me. Why is that strong enough? Why is that
+not too strong. You do this a little bit, but I would prefer for you to start explaining why linearizabily does not meet
+your performance goals, and why it is that you think you can weaken it.
+
+I don't necessarily think that introducing the notion of regularity + sequential consistency is going to bring you a lot 
+of points in SOSP/OSDI. Paxos registers aren't a popular topic ;-). However, if you propose a weakening of linearizability
+and then explicitly say why that weakening makes sense from a "logical" and performance-wise, you'l lhave gotten people's interest.
+THen you can formalise that guarantee as a combination of reg + seq cons.
+
+
+
