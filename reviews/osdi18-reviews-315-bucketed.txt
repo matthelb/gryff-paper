@@ -33,6 +33,8 @@ would be useful to give concrete examples of how real applications benefit from
 linearizability, and what kinds of applications are not likely to mind the types of visible
 anomalies allowed by regular sequential consistency."
 
+Matt: Generally agree with each of these comments.
+
 
 === Proof of Correctness ====
 A: "The paper should have a proof, or at least a sketch of a proof that appears in
@@ -54,6 +56,8 @@ B: "presents a new protocol without a proof or analysis of liveness properties."
 
 B: "There is no proof of the resulting protocol. It'd be nice to have a proof
 sketch or some linked tech report with a full proof."
+
+Matt: Generally agree with each of these comments.
 
 
 === Weak/Strong Consistency Discrepancy ===
@@ -82,6 +86,16 @@ haven't made the case that these other consistency models are weaker than
 yours, so you should refer to them as "alternative weak consistency
 models", not "weaker consistency models"."
 
+Matt: It looks like using the illy defined term "strong consistency" may have confused Reviewer A.
+This was also a nit that Chris pointed out when he did a pass before the deadline. I do not agree
+with the reviewer that it would be appropriate to categorize regular sequential consistency as
+"weak consistency", as other papers and surveys in the literature often use "strong consistency"
+to refer to either (a) subsets of sequential consistency or (b) some vague definition including
+phrases like "total order" and "no anomalies". Either way, regular sequential fits under these
+previously used definitions, so it's not exactly like we're breaking new ground with this categorization.
+
+I do think it could be useful in describing the benefits of our consistency model to give examples of
+orderings that could be observed in causal consistency that are ruled out by our stronger model.
 
 === Clearer Presentation ===
 A: "The paper's presentation could be improved in many ways, most notably the use of
@@ -181,6 +195,7 @@ your description."
 C: "In Section 4.2 you say 'Because write operations do not modify the rmw count..':
 I am confused. Figure 3 gave me the impression that write operations reset the rmw count."
 
+Matt: Generally agree that the description should be cleaner and clearer.
 
 === Atomic Registers vs Consensus ===
 B: "The paper makes the point that atomic registers are weaker than consensus;
@@ -219,6 +234,15 @@ it would have been much harder to integrate quorums with, say, EPaxos. Be that a
 such a design would be a) a much broader conceptual advancement over the state of the art,
 and b) outperforming current protocols in most, if not all, workloads."
 
+Matt: I'm not sure I follow the suggestion that atomic registers are useless in practical settings.
+Atomic registers are sufficient for any pure put/get workload. Between the papers analyzing memached/other
+key-value store workloads and YCSB, it's apparent that many real-life workloads are comprised
+entirely of reads and writes.
+
+The comments about Multi-Paxos and EPaxos lead me to think that we didn't explain deficiencies
+of these protocols in geo-replicated settings well enough. Either that, or the reviewers implicitly
+believe that our argument that these deficiencies exist and are not solved (e.g. with read leases)
+is weak.
 
 === Transactions ===
 A: "Your protocol could also be substantially improved by supporting multi-object
@@ -247,6 +271,10 @@ that can atomically access multiple keys. As previous systems have shown (e.g. C
 multi-key operations can be non-trivial, in terms of both design and performance overhead.
 I suggest you consider augmenting your system with such cross-key operations, to increase
 its generality and appeal."
+
+Matt: This was the most surprising feedback from the reviews for me. As we've discussed,
+adding transactions on top of a new protocol for reading, writing, and read-modify-writing
+seems like way too much technical content for a single conference paper.
 
 
 === Evaluate Weaknesses ===
