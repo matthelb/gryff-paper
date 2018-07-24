@@ -1,0 +1,401 @@
+=== Justification for Regular Sequential ===
+A: "The paper needs more justification for the
+claim that regular sequential consistency is a useful consistency model."
+
+A: "Another major element missing is a justification for why the particular
+consistency model you chose is a usable one and is superior to others.  You
+point out various benefits of your model, but you never really convince me
+that it's better... Perhaps you could provide an experimental demonstration
+that it does."
+
+B: "the usability of the new consistency guarantee for applications is not explored."
+
+B: "the anomaly exposed by the new consistency condition (specifically, reads can
+regress back in time across clients) does not seem minor. For example, when an
+application server fails over to another one, the application could see older data
+and perhaps not see the data it just wrote (albeit from another server). With linearizability
+you can ignore such problems. With causal consistency, you could possibly bubble up timestamps
+to end-clients so that they carry their causal dependencies even if they switch application
+servers; perhaps a similar trick would work here?"
+
+B: "I think what would have convinced me of the value of this new consistency guarantee
+is some evidence (qualitative would be fine) that real applications can live with it; and
+in addition, that these applications either cannot live with still weaker guarantees, or
+that your protocol makes this guarantee as cheap as weaker ones."
+
+C: "It is not very clear what kinds of application would not mind dealing with the
+visible anomalies allowed by regular sequential consistency."
+
+C: "The paper includes a discussion about the executions allowed and disallowed by regular
+sequential consistency. And yet, I can’t still put my finger on what exactly it is I would
+be giving up by embracing this level of consistency instead of linearizability. Perhaps it
+would be useful to give concrete examples of how real applications benefit from
+linearizability, and what kinds of applications are not likely to mind the types of visible
+anomalies allowed by regular sequential consistency."
+
+
+=== Proof of Correctness ====
+A: "The paper should have a proof, or at least a sketch of a proof that appears in
+an associated tech report, showing that the protocol achieves regular
+sequential consistency, and showing that it's live under appropriate synchrony
+conditions."
+
+A: "The main limitation of your paper is that it lacks any demonstration of its
+correctness.  Distributed protocols are notoriously tricky to get right, so
+you need to present a formal argument that it achieves regular sequential
+consistency.  You also need to present such an argument that it's live under
+appropriate conditions, like a synchronous network with a quorum of replicas
+live.  The current version of the paper lacks any proof, let alone a proof
+sketch or even an informal argument.  You likely don't have room in 12 pages
+to present a full proof, so what I recommend you do is put the full proof in a
+technical report and give a sketch in the paper."
+
+B: "presents a new protocol without a proof or analysis of liveness properties."
+
+B: "There is no proof of the resulting protocol. It'd be nice to have a proof
+sketch or some linked tech report with a full proof."
+
+
+=== Weak/Strong Consistency Discrepancy ===
+A: "Since the consistency model is a weak consistency model
+(notwithstanding the authors calling it strong), it should be compared with
+other weak consistency models."
+
+A: "...but you never really convince me that it's better
+than other weak consistency models like causal consistency.
+You call your consistency model "strong" and causal consistency "weak", but
+it's not clear to me that causal consistency produces any more "visible
+anomalies" than regular sequential consistency."
+
+A: "Second, you need to compare your system against recent
+state-of-the-art high-performance geo-distributed systems with weak
+consistency models, like Eiger and OCCULT."
+
+A: "Page 4 (Regular Sequential Consistency): Regarding "These read-read
+inversions would not occur in admissible executions of linearizable storage
+systems.", you may also want to note that they also won't happen in
+casually consistent schemes."
+
+A: "Page 12 (Related Work): Regarding "Other georeplicated storage systems
+eschew strong consistency in favor of weaker consistency models", you
+haven't made the case that these other consistency models are weaker than
+yours, so you should refer to them as "alternative weak consistency
+models", not "weaker consistency models"."
+
+
+=== Clearer Presentation ===
+A: "The paper's presentation could be improved in many ways, most notably the use of
+pseudocode to clarify the protocol description."
+
+A: "And, even once your protocol is perfectly clearly described in text, it will
+still be helpful for you to also present it in psuedocode figures."
+
+A: "Parts of your protocol depend on the client sending its 'entire dependency
+list'. You should say what you do to prevent this dependency list from
+growing enormous and thereby destroying performance."
+
+A: "Page 3 (Background): Regarding "periodic log compaction also affects tail
+latency at scale", you should mention (and know) that there are ways around
+this.  There's no requirement for log compaction to take place on the
+critical path."
+
+A: "Page 5 (Regular Sequential Consistency): Regarding "Fundamentally, this
+behavior is not as counterintuitive as other types of inversions.", the
+subsequent discussion needs to be more convincing of this."
+
+A: "Page 6 (Ordering Read-Modify-Writes with Cytokinetic Timestamps): Regarding
+"falls between a rmw and the update on which it executes", define clearly
+what you mean for an rmw to execute "on" an update.  Or use different
+terminlogy that conveys what you mean better."
+
+A: "Page 6 (From Regular to Regular Sequential): Regarding "Figure 3:", it
+seems likely there's a way to draw this that conveys better what's going on
+here."
+
+A: "Page 6 (TUPAQ Design Sketch): Regarding "the modification of being on path
+for the rmw.", explain what you mean for a modification to be "on path for"
+an rmw."
+
+A: "Page 6 (TUPAQ Design): Regarding "and a tag τs denoting the most recent
+value for a given key of which server s is aware.", this phrase is also
+hard to parse.  I think the main reason for this lack of clarity is that
+the tag doesn't "denote" a value, but rather denotes a version of the
+object."
+
+A: "Page 6 (TUPAQ Design): Regarding "mapping from keys to value tag pairs.", I
+don't understand why a value has to be part of the tag. It seems like the
+dependency list should just be a mapping from keys to tags."
+
+A: "Page 7 (Read Protocol): Regarding "then the client increments the count of
+servers", I think you mean "adds the server to the set of servers".
+Maintaining just a counter seems fraught, since it might get incremented
+twice for the same server.  This can happen due to duplicate messages or
+due to repeated requests for the same key.  Also, incidentally, you should
+say that the counter gets initialized to 1, i.e., that the set gets
+initialized to {s} where s is the server that sent the message."
+
+A: "Page 7 (Read-Modify-Write Protocol): Regarding "generating a unique ballot
+number", clarify what you mean by unique.  I think you may mean that it
+contains s's identity in it, so it is globally unique."
+
+A: "Page 8 (Read-Modify-Write Protocol): Regarding "Otherwise, it forms a new
+proposal for the rmw operation that it is coordinating.", it's vital that
+the ballot number is globally unique (e.g., coordinator-specific), or
+you'll violate a Paxos invariant that there are no two proposals for the
+same ballot number.  Hopefully this is what you meant earlier by "unique
+ballot number"."
+
+A: "Page 8 (Read-Modify-Write Protocol): Regarding "it applies the dependency
+list as in the second round of write operations", I think there may be a
+typo here, since if you really mean this then I'm not sure why you didn't
+just say the (more brief) "it overwrites the dependency list with the
+received one"."
+
+A: "Page 8 (Read-Modify-Write Protocol): Regarding "a server checks that it can
+accept the proposal by comparing its bpromised with b", it seems like it
+should also check for intervening writes. And perhaps it should also check
+for other proposals with even later timestamps."
+
+A: "Page 10 (Benchmarks): Regarding "Figure 5:", explain what you mean by
+"EPaxos-thrifty", a term that's referenced in figures but not in the text."
+
+A: "Page 12 (Tail at Scale): Regarding "Tail at Scale", the title of this
+subsection is misleading, suggesting you're talking about high-quantile
+latency rather than median latency for geographically far-away locations.
+I suggest something more descriptive like "Distant Clients"."
+
+B: "The paper then adds a read-modify-write primitive (addressing the weakness of
+atomic registers). The resulting protocol looks like a bit like Paxos (some of
+this description is muddy; I wasn't aware that Paxos had a commit phase,
+values get committed when the system reaches an univalent state)."
+
+B: "A compact, clear description of ABD geared towards someone implementing the
+protocol would be very valuable, before you start making modifications to it to
+support fast reads."
+
+C: "The protocol description gets a bit dense at times. I have a high-level understanding of
+how it works, but I can’t fully vouch for its correctness. One thing that might help here is
+having a visual representation of the protocol that the reader can see while going through
+your description."
+
+C: "In Section 4.2 you say 'Because write operations do not modify the rmw count..':
+I am confused. Figure 3 gave me the impression that write operations reset the rmw count."
+
+
+=== Atomic Registers vs Consensus ===
+B: "The paper makes the point that atomic registers are weaker than consensus;
+and that if you simply want linearizable puts/gets, you can use an atomic register
+protocol like ABD that is guaranteed to terminate. This is a nice observation, very
+cleanly described in the paper, and refreshing to see in the middle of all the Paxos variants
+these days, but it's not a new observation."
+
+B: "In addition, atomic registers are somewhat useless (as Herlihy points out in the
+cited hierarchy paper, and as most system builders realize when they try to do
+anything over a key value store without conditional puts)."
+
+B: "What do we get by embracing this new consistency condition? The argument is
+that Paxos often has long tail latencies due to the well-known liveness problem
+in consensus. Is this really true in practice? Most MultiPaxos variants have a
+sticky leader; the only time we'd observe a delay is during periods of uncertainty
+over who the leader is."
+
+B: "If I understand the protocol, it should have the same liveness characteristics as
+Paxos (i.e., none). This isn't explicitly stated in the paper. In addition, what happens
+to the liveness of standard writes; can they block due to promises given
+out by the rmw protocol?"
+
+B: "The terminology in the title and introduction is vague at best and misleading at
+worst. There is no official definition of a quorum protocol, beyond a protocol that uses
+the mechanism of a quorum in some manner. In that sense, Paxos itself is a quorum
+protocol. In the introduction, what you meant to say is that atomic registers (in contrast
+to consensus) can be implemented in bounded execution time (you define quorum protocols
+in section 2, but it just seems unnecessarily muddying terminology). Similarly, in the
+title, Paxos doesn't need to be unified with quorum protocols; it *is* a quorum protocol." 
+
+C: "One of the basic design decisions of TUPAQ is to combine quorum protocols with
+Paxos. I find this a little strange to begin with, as Paxos is not the protocol that is
+best suited for geo-replication. Of course, this may have been motivated by the fact that
+it would have been much harder to integrate quorums with, say, EPaxos. Be that as it may,
+such a design would be a) a much broader conceptual advancement over the state of the art,
+and b) outperforming current protocols in most, if not all, workloads."
+
+
+=== Transactions ===
+A: "Your protocol could also be substantially improved by supporting multi-object
+operations.  Multi-Paxos, naturally, supports these while maintaining strong
+consistency.  OCCULT (NSDI 2017) also supports them while maintaining a weak
+consistency model comparable to yours.  It's not clear whether TUPAQ could be
+extended to allow these important types of operation, so if you could figure
+out how TUPAQ would become much more useful."
+
+A: "Page 6 (From Regular to Regular Sequential): Regarding "rmw operation,",
+you should clarify early on that an rmw operation still only involves one
+object, i.e., that the read object must also be the written object."
+
+A: "Page 7 (Read-Modify-Write Protocol): Regarding "the key k corresponding to
+the object to be modified", this is when I finally realized that you were
+completely closing the door on multi-object operations.  You should admit
+this limitation much earlier (or, better yet, find a way to have
+multi-object operations)."
+
+C: "TUPAQ seems to provide a key-value store interface, with no support for
+multi-key operations"
+
+C: "The current form of TUPAQ provides a key-value store interface. This can be useful for
+a number of real applications, but it is not quite as powerful as a generic state machine
+that can atomically access multiple keys. As previous systems have shown (e.g. COPS), adding
+multi-key operations can be non-trivial, in terms of both design and performance overhead.
+I suggest you consider augmenting your system with such cross-key operations, to increase
+its generality and appeal."
+
+
+=== Evaluate Weaknesses ===
+A: "First, you need to demonstrate how your system fares under less-read-heavy workloads.
+I understand that you're only targeting read-heavy workloads, but it's still
+important to demonstrate the boundaries of this limitations of your system
+experimentally."
+
+C: "TUPAQ gets low read latency but increases latency for writes. Its benefits are
+mostly prominent when the workload is very read-heavy (e.g. 99/1) and also has a high
+conflict rate (10% or more)."
+
+C: "The evaluation needs more work. Currently you use a 99/* microbenchmark workload to
+evaluate TUPAQ. Is there a reason you couldn’t use a more established benchmark like YCSB?
+You should also evaluate the performance with other read percentages (e.g. 95% and 90%).
+Even if you don’t think that these are representative of the workloads you are targeting, it
+would be useful to see how quickly TUPAQ’s performance degrades as the read percentage
+decreases."
+
+
+=== Tail Latency Importance ===
+C: "In your introduction you make an argument that webpage requests are typically split
+into hundreds or thousands of sub-requests. Since all these sub-requests must complete
+in order for the original webpage request to complete, the tail latency of the storage
+system affects the median user-perceived latency. I am not convinced this is true. Previous
+work has argued that the user-perceived load time for webpages is actually quite lower than
+the onLoad event. In other words, users typically perceive the page as having loaded way
+before every single object on the page has loaded. For reference, see the user study in the
+paper “Improving User Perceived Page Load Time Using Gaze” in NSDI ’17."
+
+
+
+=== Nits ===
+A: "Third, you should run workloads for a lot longer than 30 seconds, or
+provide justification for why such short workloads are representative of real workloads."
+
+A: "The paper has a lot of grammar issues, and so could benefit from an editing
+pass.  The grammar issues are particularly problematic in sections where
+you're describing your protocol, because they interfere with your ability to
+precisely convey what your protocol is."
+
+A: "You might want to provide an explanation for using the word "cytokinetic",
+since I don't understand why it's a good description of your timestamps.  Or,
+better yet, you could come up with a better name for your timestamps, one that
+aids understanding by providing an intuition for how they work."
+
+A: "Every time you use footnotes in the paper, the footnote contents are relevant
+material that should be inline in the text instead.  Footnotes constitute a
+distraction from the natural flow of reading, so I suggest just eschewing them
+altogether.  In my opinion, footnotes are an abrogation of one of the key
+responsibilities of an author:  to choose a good order for the material to be
+presented and read in."
+
+A: "Page 1 (Introduction): Regarding "academia [22, 33, 34, 44]", light
+green citations are hard to read."
+
+A: "Page 3 (Background): Regarding "Background tasks such as this have proven
+to adversely impact tail latency in large scale systems", I find it strange
+to call an execution thread a "background task"."
+
+A: "Page 3 (Background): Regarding "Furthermore, fast write operations that
+terminate in a single round when multiple clients are allowed to write values
+[19].", this sentence has no main verb."
+
+A: "Page 5 (TUPAQ Overview): Regarding "Previous approaches to combining rmw
+operations with quorum based read and write operations", give some examples
+(or at least citations) of what previous approaches you mean."
+
+B: "In section 4: "Previous approaches…" Citation?"
+
+A: "Page 7 (TUPAQ Design): Regarding footnote 2, it's particularly important to
+avoid footnotes that appear immediately after mathematical terms, since
+there they look like exponents."
+
+A: "Page 7 (Write Protocol): Regarding "If τ > τs, then", you don't give an
+"otherwise" clause here; to make clear that's intentional, you should say,
+"otherwise do nothing"."
+
+A: "Page 7 (Read-Modify-Write Protocol): Regarding "a modification function f
+(v)", I suggest using $f(\cdot)$ instead of $f(v)$."
+
+A: "Page 8 (Read-Modify-Write Protocol): Regarding "τ' = (ts,id,rmwc') with the
+same logical timestamp ts and client id id, but with rmwc' = rmwc + 1", you
+can make this briefer by not bothering to introduce the new term rmwc'."
+
+A: "Page 9 (Evaluation): Regarding "than all other protocols", you should tone
+down this overstatement, since you haven't compared to all other protocols,
+but rather just a few other protocols."
+
+A: "Page 12 (Read/Write/RMW): Regarding "On the other hand, Multi-Paxos and
+EPaxos dominate TUPAQ for write and rmw performance and thus are better
+suited for update-heavy workloads.", a better way to show this is to have
+the x-axis be workload write percentage."
+
+A:
+ * Page 3 (Consistency): "Namely, if an operation a completes before and
+   operation b is" -> And should be an
+
+ * Page 3 (Consistency): "is needed that still provide" -> Provides
+
+ * Page 3 (Consistency): "achieve different subsets" -> The sentence seems to
+   have gotten cut off before its end.
+
+ * Page 4 (Regularity): "can always allow reads to fast." -> fast reads
+
+ * Page 5 (From Regular to Regular Sequential): "that follow initial read" ->
+   the initial read
+
+ * Page 6 (Ordering Read-Modify-Writes with Cytokinetic Timestamps): "on which
+   the execute" -> they
+
+ * Page 6 (TUPAQ Design Sketch): "before the timestamps is determined." -> are
+
+ * Page 6 (TUPAQ Design): "each server maintain" -> maintains
+
+ * Page 7 (Write Protocol): "the client clear its" -> clears
+
+ * Page 8 (Read-Modify-Write Protocol): "accepted by a majority of server" ->
+   servers
+
+ * Page 9 (Experimental Setup): "five replica experiments" -> five-replica
+
+ * Page 9 (Experimental Setup): "subsequent operations. For all" -> For each
+
+ * Page 9 (Baselines and Implementation): "with a localize set" -> localized
+
+ * Page 9 (Benchmarks): "typical of large scale web application are" ->
+   applications
+
+ * Page 10 (Read/Write Workloads): "Multi-paxos" -> Multi-Paxos
+
+ * Page 11 (Five Replica Read/Write Workloads): "it's 99th percentile latency"
+   -> its
+
+ * Page 11 (Read/Write/RMW): "may overwhelming perform" -> overwhelmingly
+
+ * Page 11 (Read/Write/RMW): "TUPAQ always complete" -> completes
+
+ * Page 11 (Read/Write Workloads): "latency committed" -> omitted
+
+ * Page 12 (Related Work): "some systems provide hybrid consistency models,
+   such as Pileus [49], Gemini [33], and ICG [23] allow some operations" ->
+   one too many verb phrases
+
+ * Page 12 (Related Work): "DynaS-tore [2]" -> wrongly hyphenated
+
+ * Page 13 (References): Be careful to correctly capitalize words and acronyms
+   in bibliography entries like "Paxos". To do this, make sure to put braces
+   around any words that BibTeX shouldn't de-capitalize.
+
+B: "'because its' → 'because of its'"
+
