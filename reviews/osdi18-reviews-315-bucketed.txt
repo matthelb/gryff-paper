@@ -1,3 +1,32 @@
+=== Compliments :) ===
+A: "The consistency model, regular sequential consistency, appears to be a novel
+combination of existing consistency models that improves on both of them.  The
+protocol achieving this consistency is also novel. The authors have
+implemented it sufficiently to compare to a variety of alternative protocols."
+
+A: "The idea of a regular sequential as a new consistency model is intriguing.  It
+offers a useful advantage, which you point out, of offering low read latency,
+which is particularly important for read-heavy workloads."
+
+A: "Page 9 (Baselines and Implementation): Regarding "We also implemented ABD and
+ABD-Reg in the same framework.", nice."
+
+B: "very well written; has a lot of didactic value in explaining the differences between
+consensus and atomic registers to a systems audience."
+
+B: "The paper then argues for a new consistency guarantee called "sequential regular
+consistency" that marries sequential consistency and regular registers. Once again,
+the exposition is beautiful."
+
+B: "The paper does a very good job of citing related work."
+
+C: "TUPAQ introduces a new level of consistency which may offer a useful tradeoff
+between high-performance and strong consistency guarantees"
+
+C: "I think the paper has a contribution to make, but currently that contribution
+is rather narrow."
+
+
 === Justification for Regular Sequential ===
 A: "The paper needs more justification for the
 claim that regular sequential consistency is a useful consistency model."
@@ -282,6 +311,9 @@ A: "First, you need to demonstrate how your system fares under less-read-heavy w
 I understand that you're only targeting read-heavy workloads, but it's still
 important to demonstrate the boundaries of this limitations of your system
 experimentally."
+
+C: "Some of the factors that make it narrow seem to be an integral part of the design
+(e.g. giving up good performance for writes)"
 
 C: "TUPAQ gets low read latency but increases latency for writes. Its benefits are
 mostly prominent when the workload is very read-heavy (e.g. 99/1) and also has a high
