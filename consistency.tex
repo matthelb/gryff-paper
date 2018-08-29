@@ -9,7 +9,70 @@
 6) Overall this section is solid!  It's in good enough shape, that I won't plan on making a pass over it before the deadline :)
 }
 
+Strong consistency simplifies the development of multi-process and distributed applications by
+constraining the behavior of the applications to the behavior allowed by a sequential system.
+Programmers can more naturally reason about sequential systems, so complex logic can be implemented
+without reasoning about the exponentially many interleavings of concurrent operations. This intuition
+is the basis of Lamport's proposal of \emph{sequential consistency} as a correctness condition for concurrent
+programs~\cite{lamportseq}.
+\begin{definition}[Sequential Consistency]
+The result of any execution is the same as if the operations of all the processors were executed in
+some sequential order, and the operations of each individual processor appear in this sequence in
+the order specified by its program.
+\end{definition}
+\noindent
+We say that a consistency model is a \emph{strong consistency model} if it is as least as strong
+as sequential consistency because programmability is often stated~\cite{spanner,tapir} as the main
+benefit of strong consistency. We are not the first to define strong consistency as such~\cite{vukolicviottisurvey}.
+\mb{For the NSDI audience, do I need to define the strength of a consistency model (relative to another model)?}
 
+Sequential consistency, however, is not sufficiently strong for applications that require
+timeliness guarantees in order to be perceived as correct by the application users. We consider,
+as an example of this insufficiency, a user account system for an online shopping service, \emph{Shopazon}.
+Shopazon allows users to store their credit card information with the service in order to lower the
+barrier for making new purchases, but requires users to enter their password every time they checkout.
+As part of its regular password protection procedures, Shopazon discovers a database of plain-text
+passwords on the Internet that were dumped from a hacking of an unrelated company. Shopazon users are
+notified of this publicly available database and are advised to change their passwords immediately.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\columnwidth]{figs/password-sc-crop.pdf}
+  \caption{Alice (A) writes a hash of her new password to the user account storage system. One
+  week later, Bob (B) reads the value of Alice's password in the storage system in order to
+  compare it to the hash of the plaintext submitted by Bob at the client.}
+  \label{fig:password-sc}
+\end{figure}
+
+Alice, a loyal Shopazon customer, receives one of these advisory emails and changes her password.
+The Shopazon user account system receives her password change request, writes the new password to the
+user acccount storage system, and sends back a notification to Alice that her password change request
+successfully completed.
+
+One week later, Bob, an online thief, discovers the password database that contains Alice's old
+password and attempts to use it to make a large Shopazon purchase. The user account system sends
+a read request for Alice's account password to the user account storage system. A timeline of
+all of these events is depicted in Figure~\ref{fig:password-sc}. If the user account storage
+system only provides sequential consistency, then it is possible for Bob's read request for the
+password of Alice's account to return the old password, despite the system notifying Alice a
+week earlier that her new password was successfully written.
+
+In this example, the user account system is correct in the sense that every execution is
+equivalent to an execution that could have happened in a completely sequential system (Bob's
+read ordered before Alice's write). However, the lack of any real-time guarantees in sequential
+consistency allow counterintuitive behavior from the users' perspective.
+
+\emph{Linearizability}
+is a strong consistency model, strictly stronger than sequential consistency, that imposes
+additional constraints on the allowable ordering of operations in order to ensure that the effects
+of operations are observed in a timely manner by all clients.
+\begin{definition}[Linearizability]
+The result of any execution is the same as a sequentially consistent execution and if an operation $op_1$
+completes before an operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in
+the same order.
+\end{definition}
+
+\subsection{Old}
 Strong consistency models guarantee that all operations in an execution are executed with respect
 to some total ordering of the operations. Linearizability~\cite{linearizability} is one of the
 strongest of these models in that it restricts the total ordering of operations to be consistent
