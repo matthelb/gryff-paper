@@ -16,9 +16,9 @@ without reasoning about the exponentially many interleavings of concurrent opera
 is the basis of Lamport's proposal of \emph{sequential consistency} as a correctness condition for concurrent
 programs~\cite{lamportseq}.
 \begin{definition}[Sequential Consistency]
-The result of any execution is the same as if the operations of all the processors were executed in
-some sequential order, and the operations of each individual processor appear in this sequence in
-the order specified by its program.
+  The result of any execution is the same as if the operations of all the processors were executed in
+  some sequential order, and the operations of each individual processor appear in this sequence in
+  the order specified by its program.
 \end{definition}
 \noindent
 We say that a consistency model is a \emph{strong consistency model} if it is as least as strong
@@ -62,254 +62,113 @@ equivalent to an execution that could have happened in a completely sequential s
 read ordered before Alice's write). However, the lack of any real-time guarantees in sequential
 consistency allow counterintuitive behavior from the users' perspective.
 
-\emph{Linearizability}
-is a strong consistency model, strictly stronger than sequential consistency, that imposes
+\emph{Linearizability} is a strong consistency model, strictly stronger than sequential consistency, that imposes
 additional constraints on the allowable ordering of operations in order to ensure that the effects
 of operations are observed in a timely manner by all clients.
 \begin{definition}[Linearizability]
-The result of any execution is the same as a sequentially consistent execution and if an operation $op_1$
-completes before an operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in
-the same order.
+  The result of any execution is the same as if the operations of all the processors were executed in
+  some sequential order, and if an operation $op_1$ completes before an operation $op_2$ is invoked,
+  then $op_1$ and $op_2$ appear in this sequence in the same order.
 \end{definition}
 
-\subsection{Old}
-Strong consistency models guarantee that all operations in an execution are executed with respect
-to some total ordering of the operations. Linearizability~\cite{linearizability} is one of the
-strongest of these models in that it restricts the total ordering of operations to be consistent
-with the real-time partial ordering of these operations. Namely, if an operation $a$ completes before
-and operation $b$ is invoked in real time, then $b$ is guaranteed to operate on a state of the system
-that \emph{reflects the execution of $a$}. \mb{this emphasized text will be very important for explaining
-why regular sequential consistency is sufficient for read/write/rmw storage}
+If the user account storage system provides linearizability, then Bob's read of the password for Alice's
+account in Figure~\ref{fig:password-sc} would not return the old password as shown, but instead return
+the new value written by Alice's preceding write.
 
-A consequence of this restriction is that a linearizable execution is equivalent to some legal
-sequential execution, which allows application programmers to more easily reason about the
-correctness of their distributed programs. Another consequence is that application users cannot
-observe anomalous states of the system that contradict the natural intuition that $a$ happening
-before $b$ in real-time means that $b$ should see the effects of $a$.
+While linearizability better aligns with users' perceived notion of correctness, as discussed in
+Section~\ref{sec:background}, even the weakest of linearizable objects (shared registers) require
+multiple round trips of communication between processes in the system. This extra latency, even
+in the worst case, is an expensive tradeoff in latency-sensitive applications, such as online
+shopping services~\cite{amazonlatencymoney}.
 
-While these guarantees are desirable for large scale web applications, linearizability cannot meet
-the low tail latency demanded by these applications. As discussed in section~\ref{sec:background}, linearizability via
-state machine replication incurs overheads that adversely affect tail latency at scale. Moreover,
-that linearizability cannot even be provided with low latency for simple read-write registers~\cite{fastreads}. \mb{should I expand on impossibility results for fast reads, semi-fast reads,
-etc.?}
+\mb{I'm struggling to explain why we should focus on regularity. The reason is that it provides
+most of the benefits of linearizability without requiring multiple round trips for reads.}
 
-Clearly, for strong consistency to be adopted by large scale web applications, a model weaker than linearizability
-is needed that still provide the strong guarantees of \emph{application correctness} and \emph{few visible
-anomalies} without incurring \emph{higher latency costs}. To this end, we will briefly introduce two models
-from the literature that individually achieve different subsets
-% of these three properties.
+\emph{Regularity} is a weakening of linearizability that circumvents the expensive tradeoff that
+linearizability imposes by only requiring operations that update state (e.g. write operations)
+to be ordered in their real-time order~\cite{lamportreg}.
+\begin{definition}[Regularity]
+  The result of any execution is the same as if the operations of all the processors were executed in
+  some sequential order, and if an operation $op_1$ that updates state completes before an
+  operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.
+\end{definition}
+As does linearizability, a user account storage system that provides regularity would prevent the
+anomalous behavior depicted in Figure~\ref{fig:password-sc}. Further, though regularity allows
+some executions that linearizability does not, it is not clear that these executions conflict
+with users' intuitive notion of correctness.
 
-\begin{figure*}[t]
+\begin{figure}
   \centering
-  \begin{subfigure}[b]{0.31\linewidth}
-    \centering
-    \includegraphics[width=1.6in]{figs/regular-crop.pdf}
-    \caption{Regular but not sequential.}
-    \label{subfig:regular}
-    %\caption{An execution that is regular, but not sequentially consistent.}
-  \end{subfigure}
-  ~
-  \begin{subfigure}[b]{0.31\linewidth}
-    \centering
-    \includegraphics[width=1.6in]{figs/sequential-crop.pdf}
-    \caption{Sequential but not regular.}
-    \label{subfig:sequential}
-    %\caption{An execution that is sequentially consistent, but not regular.}
-  \end{subfigure}
-  ~
-  \begin{subfigure}[b]{0.35\linewidth}
-    \centering
-     \includegraphics[width=1.6in]{figs/regular-sequential-crop.pdf}
-    \caption{Regular sequential but not linearizable.}
-   \label{subfig:regular-sequential}
-  \end{subfigure}
-\caption{Executions that demonstrate the differences between consistency models.}
-\label{fig:xyz}
-\end{figure*}
+  \includegraphics[width=\columnwidth]{figs/password-reg-crop.pdf}
+  \caption{Alice (A) writes a hash of her new password to the user account storage system. Bob
+  (B) reads the value of Alice's password concurrently with Alice's write and the read returns
+  the new value written by Alice. Carol (C) also reads the value of Alice's password concurrently
+  with Alice's write, though after Bob's read finishes, and the read returns the old value.}
+  \label{fig:password-reg}
+\end{figure}
 
-\subsection{Regularity}
-Lamport initially proposed regularity as a correctness condition for shared registers~\cite{lamportreg}.
-\begin{definition}[Regularity]
-A read not concurrent with any write obtains the most recently written value
-and a read  that overlaps a write obtains %either
-the old or new value.
-\end{definition}
-\noindent
-Intuitively, a regular register can return either its old value or its new value when its value is in
-the process of changing, but when its value is stable, it must return its latest written value. This definition
-was originally proposed for a model where only a single writer could be writing values to the register.
-Later works~\cite{shaoreg,vukolicreg} have generalized this notion to multiple writer models that are
-more representative of todays replicated storage.
-% environments.
+Consider the example in Figure~\ref{fig:password-reg}: Alice changes her password while Bob and Carol
+concurrently attempt to use her old password to make purchases. Because read operations do not update
+state, regularity allows Carol's read to be ordered before Bob's read, even though the reads are in
+the opposite order in real-time. On the other hand, because Bob's read returns the new value of Alice's
+password and is ordered before Carol's read in real-time, linearizability would require that Carol's
+read also return the new value of Alice's password.
 
-Regularity, unlike linearizability, can always allow reads to fast. A simple quorum-based protocol, that
-has been identified as a variant of the ABD protocol for linearizable registers~\cite{vukolicquorums},
-demonstrates this. Regularity also prevents some forms of user visible anomalies, such as the reordering
-of writes from their real-time order.
+This behavior allowed by regularity is not as counterintuitive as the behavior depicted in
+Figure~\ref{fig:password-sc}. Unlike operations that update state, the state of the system
+after applying Bob's read followed by Carol's read is the same as the state of the system
+after applying Carol's read followed by Bob's read: the ordering of the reads does not effect
+the resulting state by definition. Since Alice's write has not yet completed by the time
+either read is invoked, Alice has no expectation that her write be observed by the thieves.
+And indeed, even with a linearizable storage system, in absence of the read from Bob, Carol's
+read would be allowed to return the old value of Alice's password.
 
-Unfortunately, regularity admits executions that could not have resulted from a sequential execution, which
-means that programming correct applications using regular storage can be difficult. Consider the execution
-in figure~\ref{subfig:regular}. Client $c_2$ first reads the new value of $x$ that is concurrently being
-written by $c_1$. Subsequently, client $c_2$ reads the old value of $x$ because the write for the new
-value is still ongoing. The total order induced by this execution, while regular, could not result from
-a sequential execution because the second read from client $c_2$ appears before the write from $c_1$ in the
-total order, despite coming after the first read from $c_2$ which appears after the write in the total order.
+\begin{figure}
+  \centering
+  \includegraphics[width=\columnwidth]{figs/consistency-crop.pdf}
+  \caption{The relationship between linearizability, sequential consistency,
+  regularity, and regular sequential consistency. In the graph, $A \rightarrow B$
+  denotes that consistency model $A$ is weaker than consistency model $B$.}
+  \label{fig:consistency}
+\end{figure}
 
-\subsection{Sequential Consistency}
-Lamport also initially proposed sequential consistency %as a correctness condition
-for the execution
-of multiprocess programs~\cite{lamportseq}
-\begin{definition}[Sequential Consistency]
-The result of any execution is the same as if the operations of all the processors were executed in
-some sequential order, and the operations of each individual processor appear in this sequence in
-the order specified by its program.
-\end{definition}
-\noindent
-By definition, sequential consistency only admits executions that are correct in that they could have
-resulted from a sequential execution. In fact, in terms of application correctness, sequential consistency
-is indistinguishable from linearizability~\cite{neiger}.
-
-Sequential consistency, however, fails to prevent user visible anomalies. In a sequentially consistent system,
-a write that completed hours, days, or even years before a subsequent read from a client different from the writer
-can fail to be observed. Consider the execution in figure~\ref{subfig:sequential}. Client $c_2$ invokes a read
-operation after the write operation to $x$ from client $c_1$ has completed in real-time. Yet, the read by $c_2$
-returns the old value of $x$. This particular class of anomalies, amongst others, would not occur in admissible
-executions of a regular storage system.
-
-\subsection{Regular Sequential Consistency}
-Individually, neither regularity nor sequential consistency achieve \emph{application correctness} and
-\emph{few visible anomalies}, though both allow for read operations to always be fast. Their intersection, however,
-into a consistency model that we call \emph{regular sequential consistency} ensures the applications using regular
-sequential storage will be correct and prevents important anomalies. % from being visible.
+Thus, we propose a new consistency model, \emph{regular sequential consistency}, that
+combines the programmability of sequential consistency with the real-time constraints of
+regularity to provide a strong consistency model that matches users' intuitive notion of
+correctness with realizable low-latency reads.
 \begin{definition}[Regular Sequential Consistency]
-An execution is \emph{regular sequentially consistent} if and only if the execution is regular and sequentially
-consistent.
+  The result of any execution is the same as if the operations of all the processors were executed in
+  some sequential order, the operations of each individual processor appear in this sequence in
+  the order specified by its program, and if an operation $op_1$ that updates state completes before an
+  operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.
 \end{definition}
-\noindent
-The execution in figure~\ref{subfig:regular} that demonstrated an important shortcoming of regularity, namely
-the admission of incorrect executions, is not regular sequentially consistent because it is not sequentially
-consistent. Regular sequential consistency only admits correct executions, which eases the burden of implementing
-correct applications on top of a regular sequential storage.
-
-The execution in figure~\ref{subfig:sequential} is also not regular sequentially consistent because the read from client
-$c_2$ is invoked after the write from client $c_1$ completes in real-time, but returns a value older than the
-latest written value. As does regularity, regular sequential consistency only admits executions that respect the
-real time constraint between operations when at least one operation updates the state of an object.
-
-In fact, regular sequential consistency is nearly as strong as linearizability in that there is only a single
-class of anomalies that regular sequential consistency admits that linearizability does not. Consider the
-execution in figure~\ref{subfig:regular-sequential}. Client $c_3$ invokes a read operation after the read operation
-from client $c_2$ has completed in real-time. Even though the read from client $c_2$ returned the new value for $x$
-written by client $c_1$, the read from client $c_3$ is allowed to return the old value of $x$. This is because,
-the reads for client $c_2$ and $c_3$ are not related by the process-order relation. These read-read inversions
-would not occur in admissible executions of linearizable storage systems.
-
-Moreover, these read-read inversions that linearizability is required to prevent are exactly the reason that
-linearizability cannot always allow reads to be fast~\cite{fastreads}. \mb{again, I'd like to expand on this
-slightly...}
-
-Fundamentally, this behavior is not as counterintuitive as other types of inversions. For a pair of writes $w_1$
-and $w_2$ that are ordered in real-time such that $w_1$ happens before $w_2$, the state of the system after
-applying $w_1$ followed by $w_2$ differs from the state after applying $w_2$ followed by $w_1$, and so the real-time
-ordering constraint tangibly enforces that the state of the system remains consistent with the intuitive notion of
-real-time ordering.
-
-For a write $w$ and a read $r$ ordered in real-time such that $w$ happens before $r$, the value returned by
-the read after applying $w$ followed by $r$ differs from the value returned after applying $r$ followed by $w$.
-In this case, the real-time ordering constraint enforces that the result of the execution (encapsulated by the
-values read during the execution) remains consistent with real-time.
-
-Yet, for a pair of reads $r_1$ and $r_2$ that are ordered in real-time such that $r_1$ happens before $r_2$, the
-state of the system after applying $r_1$ followed by $r_2$ is equivalent to the state after applying $r_2$ followed
-by $r_1$. Similarly, the values returned by the respective reads are not dependent on their order with respect to
-each other because semantically, reads do not modify the state of the system.
-
-In the following section, we will describe how regular sequential consistency can be enforced for read, write, and
-read-modify-write operations in TUPAQ such that read operations are \emph{latency optimal}, thus achieving the
-three desired properties of correctness, few visible anomalies, and low tail latency.
-
-\wl{I think it's good to discuss a concrete scenario that makes it easy for readers to intuitively
-understand why regular sequential is sufficient.}
-
-\mb{
-\subsection{Preliminaries}
-The system consists of a set $S$ of server processes numbered $s_0$ to $s_n$
-and a set of client processes $C$ numbered $c_0$ to $c_m$.
-
-If $\sigma$ is a sequence of invocation and response events, $\sigma|c_i$ is
-the subsequence of $\sigma$ containing only the invocation and response events
-for client $c_i$.  A sequence $\sigma$ of invocation and response events is a
-\textit{schedule} if, for each $i$ such that $0 \leq i < n$, the following
-hold:
-\begin{itemize}
-\item{$\sigma|c_i$ consists of alternating invocations and matching responses,
-beginning with an invocation}
-\item{if the number of steps taken by $c_i$ is finite, then the last step by
-$c_i$ is a response, i.e. every invocation has a matching response.}
-\end{itemize}
-
-Given a schedule $\sigma$, $ops(\sigma)$ is defined as the set of all
-operations whose invocation and responses appear in $\sigma$.  Further,
-$writes(\sigma) \subseteq ops(\sigma)$ denotes the set of all write operations,
-$reads(\sigma) \subseteq ops(\sigma)$ denotes the set of all read operations,
-and $rmws(\sigma) \subseteq ops(\sigma)$ denotes the set of all read-modify-write
-operations. Further, $updates(\sigma) = writes(\sigma) \cup rmws(\sigma)$ denotes
-the set of all operations that potentially modify the state of the system
-and $observers(\sigma) = reads(\sigma) \cup rmws(\sigma)$
-denotes the set of all operations that observe the state of the
-system.
-
-The partial order $<_\sigma$ of operations in $ops(\sigma)$ is defined as $op_1
-<_\sigma op_2 \iff $ the response of $op_1$ appears before the invocation of
-$op_2$ in $\sigma$. If neither $op_1 <_\sigma op_2$ nor $op_2 <_\sigma op_1$ then
-we say that $op_1$ and $op_2$ are \textit{concurrent} ($op_1 ||_\sigma op_2$).
-
-A \textit{linearization} $L$ of a subset of $ops(\sigma)$ is a strict total order
-$<_L$ on the subset.
-
-A linearization $L$ is \textit{legal} if each observation
-returns the value of the preceding update, or the initial
-value if there is no such preceding update. Formally, $L$
-is legal $\iff\forall u \in updates(\sigma)\forall o \in
-observers(\sigma)$ such that $o$ observes the value updated
-by $u$, $\nexists u'\in updates(\sigma): u <_L u' <_L r$.
-
-\subsection{Consistency}
-
-The following definition is given by Lamport for a system model in which
-there is only a single process writing values to the shared register.
-\begin{definition}[Regularity]
-A read not concurrent with any write obtains the most recently written value
-and a read  that overlaps a write obtains either the old or new value.
-\end{definition}
-
-\begin{definition}[Sequential Consistency]
-A schedule $\sigma$ satisfies \emph{Sequential Consistency} if there exists a
-legal linearization $L$ of $ops(\sigma)$ such that $\forall op_1,op_2\in
-ops(\sigma|c_i)\ldotp op_1 <_\sigma op_2 \implies op_1 <_L op_2$ for
-$0\leq i\leq m$.
-\end{definition}
-
-\begin{definition}[V-Regularity]
-A schedule $\sigma$ satisfies \emph{V-Regularity} if there exists a legal
-linearization $L$ of $ops(\sigma)$ such that:
-\begin{itemize}
-\item{$\forall u_1,u_2 \in updates(\sigma)\ldotp u_1 <_\sigma u_2 \implies
-u_1 <_L u_2$.}
-\item{$\forall u \in updates(\sigma)\forall o \in observers(\sigma)\ldotp u <_\sigma
-o \implies u <_L o$.}
-\end{itemize}
-\end{definition}
-We will consider V-Regularity to be the preferred definition of Regularity in
-the multi-writer model.
-
-\subsection{Quorum Systems}
-We assume a set of sets of server processes $\mathbb{Q}$ with the following
-properties:
-\begin{itemize}
-\item{$\forall Q \in \mathbb{Q}\ldotp Q \subseteq S$}
-\item{$\forall Q_1, Q_2 \in \mathbb{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
-\end{itemize}
-For the rest of this document, will consider $\mathbb{Q}$ to be the set of all
-majority sets of $S$.
-}
+Figure~\ref{fig:consistency} depicts the relationship between the consistency models discussed in this
+section. Regular sequential consistency is a strengthening of both regularity and sequential consistency,
+which are incomparable. Linearizability is then a strengthening of regular sequential consistency.
+%\begin{figure*}[t]
+%  \centering
+%  \begin{subfigure}[b]{0.31\linewidth}
+%    \centering
+%    \includegraphics[width=1.6in]{figs/regular-crop.pdf}
+%    \caption{Regular but not sequential.}
+%    \label{subfig:regular}
+%    %\caption{An execution that is regular, but not sequentially consistent.}
+%  \end{subfigure}
+%  ~
+%  \begin{subfigure}[b]{0.31\linewidth}
+%    \centering
+%    \includegraphics[width=1.6in]{figs/sequential-crop.pdf}
+%    \caption{Sequential but not regular.}
+%    \label{subfig:sequential}
+%    %\caption{An execution that is sequentially consistent, but not regular.}
+%  \end{subfigure}
+%  ~
+%  \begin{subfigure}[b]{0.35\linewidth}
+%    \centering
+%     \includegraphics[width=1.6in]{figs/regular-sequential-crop.pdf}
+%    \caption{Regular sequential but not linearizable.}
+%   \label{subfig:regular-sequential}
+%  \end{subfigure}
+%\caption{Executions that demonstrate the differences between consistency models.}
+%\label{fig:xyz}
+%\end{figure*}
