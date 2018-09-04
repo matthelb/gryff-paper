@@ -1,4 +1,130 @@
 \section{\sys{} Overview}
+New Outline:
+\begin{itemize}
+  \item{ABD Primer: explains most of the read and write protocols plus teaches the audience about a seminal protocol for
+    atomic registers}
+  \item{Model and Interface: how does communication work? how many failures/what kind of failures are tolerated? what properties
+    does the system have (safety and liveness)? how do clients use the system?}
+  \item{Modifications to ABD for read/write protocol plus read-modify-write protocol (and read-modify-write pseudocode)}
+\end{itemize}
+\subsection{ABD Primer}
+\sys{}'s read and write protocols build upon the seminal ABD protocol~\cite{abd} for emulating shared atomic registers
+via message passing. 
+\subsubsection{Write Protocol}
+The write protocol in ABD has two phases: a timestamp selection phase and a value propagation phase.
+A client begins a write by sending timestamp selection messages to each server. A server $s$ responds to
+a timestamp selection message with its current timestamp $ts_s$. When the client receives responses from
+a quorum $Q$ of servers, it determines the maximum timestamp $ts_{max} = \max_{s \in Q} ts_s$ contained in
+these responses and selects the timestamp $t$ of the value $v$ to be written as $t = t_{max} + 1$. The client
+then begins the second phase by sending value propagation messages containing the value-timestamp pair
+$(v,t)$ to each server. When a server receives a value propagation message containing $(v,t)$, it overwrites its
+current value $v_s$ with $v$ if the timestamp of the new value $t$ is larger than the current timestamp $t_s$
+and sends an acknowledgement to the client. When the client receives responses from a quorum $Q'$ of servers,
+it completes the operation.
+\subsubsection{Read Protocol}
+The read protocol in ABD is quite similar to the write protocol as it has two phases: a read phase
+and a value propagation phase. A client begins a read by sending read messages to each server. A server $s$
+responds to a read message with its current value $v_s$ and its current timestamp $ts_s$. When the client
+receives responses from a quorum $Q$ of servers, it determines the maximum timestamp $ts_{max} = \max_{s \in Q}
+ts_s$ contained in these responses and selects the value $v$ corresponding to the maximum timestamp as
+the value to be read. The client then begins the second phase by sending value propagation messages containing
+the value-timestamp pair $(v,t_{max})$. The rest of the protocol is identical to the second phase of the
+write protocol.
+\subsubsection{Discussion}
+ABD relies on the quorum intersection property to ensure linearizability. When two operations $op_1$ and
+$op_2$ are ordered in real time such that the response of $op_1$ comes before the invocation of $op_2$,
+the quorum intersection property implies that at least one server $s$ that received a message during the
+value propagation phase of $op_1$ subsequently received a message during the first phase of $op_2$.
+Thus, the timestamp returned from $s$ to the client during the first phase of $op_2$ will always reflect
+the timestamp propagated by $op_1$ (or some larger timestamp). Consequently, a total order that respects
+that constraints of linearizability can be constructed based on the timestamps associated with each
+operation.
+
+Observe that the second phase during the read protocol can be omitted if all of the timestamps in
+the quorum of responses to the read messages are the same. In this case, the value that the client
+chooses to read already exists at quorum of servers, so propgating the value in a second phase
+would be redundant. Furthermore, the second phase is only necessary to ensure linearizability.
+A variant of ABD that ensures regularity can always omit the second phase of the read protocol
+because regularity does not require read operations to be ordered relative to each other
+in their real time order.
+
+\subsection{\sys{} Protocol}
+\sys{} uses the ABD read and write protocols as its base to implement the shared object interface.
+The two technical challenges are in incorporating a read-modify-write protocol and ensuring not
+only that the system as a whole provides regularity, but that it provides regular sequential consistency.
+
+\emph{by here we assume we have introduced the general mechanisms of \sys{} and specifically, what
+a tag is}
+
+\begin{figure}
+  \fbox{\parbox{\columnwidth}{
+    Client:
+    \begin{itemize}[noitemsep,nolistsep]
+      \item{$id$ - a unique natural number identifying the client.}
+      \item{$dep$ - a tuple $(k, v, \tau)$ of the key $k$, value $v$,
+        and tag $\tau$ of the update returned by the most recent
+        operation on this client if the most recent operation is a read,
+        otherwise $\bot$.}
+    \end{itemize}
+    Server:
+    \begin{itemize}[noitemsep,nolistsep]
+      \item{$v$ - a map from keys to values where
+        initially every key is mapped to $\bot$.}
+      \item{$\tau$ - a map from keys to tags where
+        initially every key is mapped to $(0, 0, 0)$.}
+      \item{$b_{promised}$ - a map from keys to natural numbers where
+        initially every key is mapped to $0$.}
+      \item{$prop_{accepted}$ a map from keys $\times$ tags to proposals,
+        initially empty.}
+    \end{itemize}
+  }}
+  \caption{A summary of the state maintained at clients and servers in \sys{}.}
+  \label{fig:state}
+\end{figure}
+
+Figure~\ref{fig:state} shows the state maintained by clients and servers. Clients
+maintain a $dep$ tuple denoting an update that the client has observed, but cannot
+confirm exists on a quorum of servers. For each object, a server maintains a
+value and a tag, representing the current value for the object and the tag
+associated with the update that wrote the value. In addition, for each object a server
+maintains a ballot $b_{promised}$ and a proposal map $prop_{accepted}$ that are
+used in the read-modify-write protocol to ensure that each rmw is assigned a unique
+tag.
+
+\subsubsection{Read \& Write Protocols}
+The read and write protocols are the same as the regular variant of ABD with the following
+modifications.
+\begin{itemize}
+  \item{In the first phase of both read and write operations, $dep = (k,v,\tau)$ is attached
+    to the messages sent to all servers and reset to $\bot$.}
+  \item{When a server $s$ receives a message from the first phase of a read or write operation,
+    before following the previously described protocol, it \emph{applies} $dep$ by overwriting the
+    current value $v[k]$ with $v$ if $\tau$ is larger than $\tau[k]$.}
+  \item{Before a client returns a value $v$ with tag $\tau$ in a read operation for object $k$, it
+    sets $dep$ to $(k,v,\tau)$ if the quorum of responses to the read did not all contain $(v,\tau)$.}
+\end{itemize}
+
+\subsubsection{Read-Modify-Write Protocol}
+A client invokes an rmw operation by sending an \textit{RMW} message to a server containing the
+targeted object $k$, the modifying function $f(\cdot)$, and $dep$. When a server $s$ receives
+an \textit{RMW} message, it begins a three-phase coordination process to apply the rmw operation
+to the state of the system. Pseduocode for the coordinator is shown in Algorithm~\ref{alg:rmw-coordinate}.
+
+\paragraph{Prepare} In the first phase, the coordinator sends \textit{Prepare} messages to every
+server containing $k$, $dep$, and a unique ballot number $b$ that is larger than any ballot number
+the coordinator has observed. As shown in Algorithm~\ref{alg:rmw-prepare}, when a server $s'$ receives
+a \textit{Prepare} message, it applies $dep$ and promises to not accept any proposals with ballot
+smaller than $b$, unless it has already promised to do so with a higher ballot $b_{promised}[k]$. It
+then responds with $b_{promised}[k]i > b$ and its current value $v[k]$ and tag $\tau[k]$ for $k$. When the
+coordinator receives promises from a quorum $Q$ of servers, it continues to the second phase.
+
+\paragraph{Propose} The coordinator first determines the maximum tag $\tau_{max} =
+(ts_{max},id_{max}.rmwc_{max}) = \max_{s \in Q} \tau_s$ contained in the responses from the first phase.
+Then, it generates a cytokinetic timestamp $\tau' = (ts_{max},id_{max},rmwc_{max}+1)$ for the rmw
+
+\paragraph{Commit}
+
+\subsection{Old}
 \sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
 without sacrificing the benefits of strong consistency and strong synchronization primitives. In order
 to do so, \sys{} builds on low cost quorum protocols to provide read and write operations, which comprise
