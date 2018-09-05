@@ -1,20 +1,725 @@
-\section{Full Structured Proof}
+\newcommand{\Var}[1]{\mathrm{#1}}
+\newcommand{\inv}[1]{\mathit{inv}(#1)}
+\newcommand{\resp}[1]{\mathit{resp}(#1)}
+\newcommand{\ops}[1]{\mathit{ops}(#1)}
+\newcommand{\reads}[1]{\mathit{reads}(#1)}
+\newcommand{\writes}[1]{\mathit{writes}(#1)}
+\newcommand{\rmws}[1]{\mathit{rmws}(#1)}
+\newcommand{\updates}[1]{\mathit{updates}(#1)}
+\newcommand{\observes}[1]{\mathit{observes}(#1)}
 
-Something
+\section{Proof of Correctness}
+\subsection{Preliminaries}
+\subsubsection{Specification}
+The system implements a collection $O$ of shared objects that support the following
+operations:
+\begin{itemize}
+\item{$\mathit{read}(o)$: returns the value of the object $o$}
+\item{$\mathit{write}(o,v)$: updates the value of the object $o$ to $v$}
+\item{$\operatorname{\mathit{read-modify-write}}(o,f(\cdot))$: atomically reads the value $v$ of the
+  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
+\end{itemize}
+Each operation has an \emph{invocation} and \emph{response}. An operation is \emph{incomplete}
+with respect to some instant in time if its response is after the instant or if its response
+never occurs. A read or read-modify-write operation has a value associated
+with its response event that represents the returned value of the shared object.
 
-\section{Additional Details Cut for Space}
+Shared objects can be accessed by a set $P$ of processes $\{p_1, ..., p_n\}$ simultaneously,
+allowing operations to overlap with each other. We, however, assume that each process
+has at most one operation pending at a time. This ``well-formedness'' constraint
+is captured by our definition of a \emph{schedule}. If $\sigma$ is a sequence of
+invocations and responses, we denote by $\sigma|i$ the subsequence of $\sigma$
+containing all the invocations and responses performed by $p_i$ and we denote by
+$\sigma/o$ the subsequence of $\sigma$ containing all the invocations and responses
+of operations to an object $o\in O$.
+\begin{definition}[Schedule]
+  A sequence $\sigma$ of invocations and responses is a \emph{schedule} if for each
+  $i$, $1 \leq i \leq n$, the following hold:
+  \begin{itemize}
+    \item{$\sigma|i$ consists of alternating invocations and matching responses,
+      beginning with an invocation}
+    \item{if the number of steps taken by $p_i$ is finite, then the last step by
+      $p_i$ is a response (i.e. every invocation has a matching response)}
+  \end{itemize}
+\end{definition}
 
-\section{Full Experimental Details}
+By the definition of a schedule, each invocation has a matching response, namely
+the response on the same process that follows it most closely; an invocation and
+its matching response form an operation. For an operation $op$,
+the invocation is denoted $\mathit{inv}(op)$ and the response is denoted
+$\mathit{resp}(op)$.
 
-\section{Full Related Work Discussion}
+Given a schedule $\sigma$, we denote by $\ops{\sigma}$ the set of all operations whose
+invocations and responses appear in $\sigma$. We use $\reads{\sigma}$, $\writes{\sigma}$,
+and $\rmws{\sigma}$ to denote the set of all reads, writes, and read-modify-writes
+in $\ops{\sigma}$ respectively. We use $\updates{\sigma} = \writes{\sigma}
+\cup \rmws{\sigma}$ to denote the set of operations which update the state of a shared
+object in $\ops{\sigma}$. We use $\observes{\sigma} = \reads{\sigma} \cup
+\rmws{\sigma}$ to denote the set of operations which observe the state of a shared
+object in $\ops{\sigma}$.
 
-An ideal, full related work discussion has a dedicated paragraph per
-related paper.  It might have more than one paragraph for the most
-closely related work.  A great way to organize your thoughts on
-related work (or at least the competing work subset of related work)
-is with a comparison table, e.g.,
-Table~\ref{tbl:rcc_related}.\footnote{\url{http://www.tablesgenerator.com/latex\_tables}
-  takes a gdoc or excel spreadsheet and makes it a latex table.}
+The correct behavior for a shared object supporting read, write, and read-modify-write
+operations is similar to that of a shared register. Operations that observe the
+state of the object should observe the most recently updated state. More formally:
 
-\input{tbl_rcc_related.tex}
+\begin{definition}[Legality]
+\label{legality}
+  A total order $\tau$ of operations $\ops{\sigma}$ on a collection of
+  shared objects $O$ is \emph{legal} if, for each object $o \in O$,
+  each operation $op_{obs} \in \observes{\sigma/o}$ returns the
+  value of the latest preceding operation $op_{upd} \in \updates{\sigma/o}$ in $\tau$;
+  if there is no preceding $op_{upd}$ then $op_{obs}$ returns the initial value of $o$.
+\end{definition}
+
+We define a partial order on $\ops{\sigma}$, denoted $<_\sigma$, as $op_1 <_\sigma op_2$
+if and only if the response of $op_1$ occurs before the invocation of $op_2$
+($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
+\subsubsection{Model}
+The system consists of a set $S$ of \emph{server processes} $\{s_1, ..., s_n\}$
+and a set $C$ of \emph{client processes} $\{c_1, ..., c_m\}$. Processes communicate
+using point-to-point message passing.
+
+Each process is modeled as a (possibly infinite) state machine with an initial state
+and a transition function. A \emph{configuration} of the system is a vector of local
+states, one per process. An \emph{initial configuration} contains an initial state
+for each process.
+
+There are two kinds of \emph{events} that can occur in the system, input and output
+events. Each event occurs at a single process. The input events are the receipt of a
+messages and the invocation of an operation. Each input event triggers its
+corresponding process to take a step: the transition function is applied to the
+current state of the process and the particular event, and produces a new state of the
+process and a set of output events. The output events consist of a set of messages sent
+by the process and at most one operation response to occur at the process.
+
+An \emph{event list} is a sequence of events on the same process that begins with
+an input, is followed by zero or more message sends, and ends with at most one
+operation response.
+
+Our definition of an \emph{execution} captures the fact that the origin and timing of
+a sequence of operation invocations and the protocol run by the server and client processes
+determines the timing and return values of the responses to each operation.
+
+\begin{definition}[Execution]
+An \emph{execution} is a sequence $d_0 \ell_1 d_1 \ell_2 d_2 ...$ of alternating
+configurations $d_k$ and event lists $\ell_k$ starting with an initial configuration
+$d_0$ that satisfies the following conditions:
+\begin{itemize}
+  \item{Consider any $d_{k-1}\ell_k d_k$ in the sequence, where $\ell_k$ takes places at
+    process $p_i$. Then applying $p_i$'s transition function to $p_i$'s state in $d_{k-1}$
+    and the first event in $\ell_k$ produces the remaining events in $\ell_k$ and $p_i$'s
+    state in $d_k$. All other components of $d_k$ are the same as in $d_{k-1}$.
+    %Less formally, the process states and events occuring in the sequence are consistent with
+    %the processes' transition functions.
+    }
+  \item{Every message sent is received exactly once and subsequent to its send; only
+    messages sent are received.
+    %Less formally, the communication is \emph{reliable}.
+    }
+  \item{If event list $\ell_k$ occurring at process $p_i$ begins with an operation
+    invocation, then the most recent preceding invocation or response at $p_i$ (if any)
+    is a response.
+    %Less formally, each process has at most one outstanding operation at a time.
+    }
+\end{itemize}
+\end{definition}
+
+Our system model captures the assumption that processes and communication are
+\emph{asynchronous} and that processes can fail by \emph{crashing}.
+
+\subsubsection{Quorum System}
+We assume a set of sets of server processes $\mathbb{Q}$ with the following
+properties:
+\begin{itemize}
+\item{$\forall Q \in \mathbb{Q}\ldotp Q \subseteq S$}
+\item{$\forall Q_1, Q_2 \in \mathbb{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
+\end{itemize}
+For the rest of this document, we consider $\mathbb{Q}$ to be the set of all
+majority sets of $S$.
+
+\subsection{Consistency}
+A \emph{consistency condition} is specified by a particular set of schedules.
+We next formalize existing consistency conditions before formally defining
+our new consistency condition.
+
+\begin{definition}[Sequential Consistency]
+  A schedule $\sigma$ satisfies \emph{Sequential Consistency} if there exists a
+  legal total order $\tau$ of $\ops{\sigma}$ such that $\forall op_1,op_2\in
+  \ops{\sigma|i}\ldotp op_1 <_\sigma op_2 \implies op_1 <_\tau op_2$ for
+  $1\leq i\leq n$.
+\end{definition}
+
+\begin{definition}[Regularity]
+  A schedule $\sigma$ satisfies \emph{Regularity} if there exists a legal
+  total order $\tau$ of $\ops{\sigma}$ such that:
+  \begin{itemize}
+    \item{$\forall u_1,u_2 \in \updates{\sigma}\ldotp u_1 <_\sigma u_2 \implies
+      u_1 <_\tau u_2$.}
+    \item{$\forall u \in \updates{\sigma}\forall o \in \observes{\sigma}\ldotp u <_\sigma
+      o \implies u <_\tau o$.}
+  \end{itemize}
+\end{definition}
+
+Our new condition combines the process ordering of Sequential Consistency
+with the real-time ordering of update-update pairs and update-observe pairs of
+Regularity.
+\begin{definition}[Regular Sequential Consistency]
+  A schedule $\sigma$ satisfies \emph{Regular Sequential Consistency} if there
+  exists a legal total order $\tau$ of $\ops{\sigma}$ such that:
+  \begin{itemize}
+    \item{$\forall u_1,u_2 \in \updates{\sigma}\ldotp u_1 <_\sigma u_2 \implies
+      u_1 <_\tau u_2$.}
+    \item{$\forall u \in \updates{\sigma}\forall o \in \observes{\sigma}\ldotp u <_\sigma
+      o \implies u <_\tau o$.}
+    \item{$\forall op_1,op_2\in \ops{\sigma|i}\ldotp op_1 <_\sigma op_2 \implies op_1
+      <_\tau op_2$ for $1\leq i\leq n$.}
+  \end{itemize}
+\end{definition}
+
+Given a particular consistency condition, we can now state our main correctness condition
+for the system:
+\begin{definition}
+  The system \emph{implements a collection of shared objects with consistency condition $C$} if,
+  for every execution of the system, the projection onto the set of invocations and responses for
+  the collection of shared objects is a schedule that is in (i.e., satisfies) $C$.
+\end{definition}
+
+\subsection{Correctness}
+We begin with some definitions that are useful for analyzing the system.
+
+\begin{definition}
+  In a schedule $\sigma$ an operation $o \in \observes{\sigma}$ \emph{observes an update $u \in
+  \updates{\sigma}$} if the value returned in the response of $o$ was written by $u$.
+\end{definition}
+
+Consider any execution of the system; let $\sigma$ be its schedule. For each object $o\in O$
+we construct a partial order $<_o$ on $\ops{\sigma/o}$ as follows:
+\begin{itemize}
+\item{$\forall u_1,u_2\in\updates{\sigma/o}\ldotp\tau_{u_1}<\tau_{u_2}\implies u_1<_o u_2$}
+\item{$\forall r\in \reads{\sigma/o}$ such that $r$ observes an update $u \in \updates{\sigma/o}$,
+  $u<_o r$. If there exists an update $u'\in\updates{\sigma/o}$ such that $u<_o u'$ and
+  $\nexists u''\in\updates{\sigma/o}:u<_o u''<_o u'$, then $r<_o u'$.}
+\end{itemize}
+
+Less formally, $<_o$ orders updates to $o$ by their tags and inserts reads to $o$ inbetween the updates that
+the reads observe and subsequent updates. We first prove important facts about the $<_o$ partial order.
+
+\noindent Let the \textit{first round of communication} for an operation $op \in \ops{\sigma}$ be:
+\begin{itemize}
+\item{The $\text{READ}$ round if $op$ is a read.}
+\item{The $\text{WRITE-1}$ round if $op$ is a write.}
+\item{The $\text{PREPARE}$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
+\end{itemize}
+Let the \textit{last round of communication} for an update $u \in \updates{\sigma}$
+be:
+\begin{itemize}
+\item{The $\text{WRITE-2}$ round if $u$ is a write.}%slow write.}
+\item{The $\text{COMMIT}$ round if $u$ is an rmw.}
+\end{itemize}
+
+\begin{definition}
+  \label{definition:tag}
+  Consider a schedule $\sigma$. For an update $u\in \updates{\sigma}$,
+  $\tau_u = (ts_u,id_u,rmwc_u)$ is the \emph{tag} assigned to $u$:
+  \begin{itemize}
+    \item{If $u\in \writes{\sigma}$, $\tau_u$ is the tag determined on
+      line~\ref{lst:line:write-slow-tag-2} of algorithm~\ref{alg:write-client}.}
+    \item{If $u\in \rmws{\sigma}$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
+      of algorithm~\ref{alg:rmw-recv} for the proposal that is accepted and committed.}
+  \end{itemize}
+\end{definition}
+
+\mb{we might need to prove/show that each completed update is assigned exactly one tag}
+
+\begin{lemma}
+  \label{lemma:update-quorum}
+  Consider a schedule $\sigma$ and an object $o \in O$ identified by key $k$. Let $\tau_u$
+  be the tag assigned to an update $u \in \updates{\sigma/o}$. Then at any time after $u$
+  completes, there exists a $Q \in \mathbb{Q}$ such that $\forall s \in Q \ldotp \tau_s[k]
+  \geq \tau_u$.
+  \begin{proof}
+    Lines~\ref{lst:line:tag-monotonic-increase-check} and~\ref{lst:line:tag-monotonic-increase-update}
+    of algorithm~\ref{alg:apply} imply if a server $s \in S$ applies a $(k,v,\tau)$ tuple, then at any
+    time after the application completes, $\tau_s[k] \geq \tau$.
+    \paragraph{Case 1:} ($u \in \writes{\sigma}$)
+    Since $u$ has completed, line~\ref{lst:line:write-client-2-wait} of algorithm~\ref{alg:write-client}
+    implies that the client performing $u$ has received a quorum $Q \in \mathbb{Q}$ of
+    \text{WRITE-2-RESP} messages. Line~\ref{lst:line:write-server-2-apply} of algorithm~\ref{alg:write-server-2}
+    implies that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
+    \paragraph{Case 2:} ($u \in \rmws{\sigma}$)
+    Similarly, since $u$ has completed, line~\ref{lst:line:rmw-coordinator-commit-wait} of
+    algorithm~\ref{alg:rmw-coordinator} implies that the first server that sends the result of $u$ to
+    the client that invoked $u$ has received a quorum $Q \in \mathbb{Q}$ of $\text{COMMIT-RESP}$
+    messages. Line~\ref{lst:line:rmw-server-commit-apply} of algorithm~\ref{alg:rmw-server-commit}
+    implies  that each $s \ in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
+    \end{proof}
+\end{lemma}
+
+\begin{lemma}
+\label{lemma:unique-tags}
+  Consider a schedule $\sigma$ and an object $o \in O$ identified by key $k$. For all updates $u_1,u_2
+  \in \updates{\sigma/o}$ such that $u_1 \neq u_2$, $\tau_{u_1} \neq \tau_{u_2}$.
+  \begin{proof}
+    Consider two write operations $w_1,w_2 \in \writes{\sigma/o}$. Let $c_1$ and $c_2$ be the clients
+    that invoke $w_1$ and $w_2$ respectively. If $c_1 \neq c_2$ then the assumption that each client
+    has a unique id implies that $id_{w_1} \neq id_{w_2}$. Definition~\ref{definition:tag} then
+    implies that $\tau_{w_1} \neq \tau_{w_2}$. Otherwise, $c_1 = c_2$ and the assumption that
+    $\sigma$ is a schedule implies that either $w_1 <_\sigma w_2$ or $w_2 <_\sigma w_1$.
+    Without loss of generality, assume that $w_1 <_\sigma w_2$.
+    Lemma~\ref{lemma:update-quorum} implies that there is a quorum $Q_1 \in \mathbb{Q}$ such that
+    $\forall s \in Q_1 \ldotp \tau_s[k] \geq \tau_{w_1}$ when $w_1$ completes.
+    Let $Q_2 \in \mathbb{Q}$ be the quorum of servers from which $c_2$ waits for responses on
+    line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}.
+    Consider a server $s \in Q_1 \cap Q_2$: $s$ responds to the $\text{WRITE-1}$ message for $w_2$
+    with $\tau_s[k]$ and definition~\ref{definition:tag} implies that $\tau_{w_2} > \tau_s[k]$.
+    Because $w_1$ completes before $s$ receives the $\text{WRITE-1}$ message for $w_2$,
+    $\tau_s[k] \geq \tau_{w_1}$. Thus, $\tau_{w_2} > \tau_{w_1}$, which implies that
+    $\tau_{w_1} \neq \tau_{w_2}$.
+
+    Consider a write operation $w \in \writes{\sigma/o}$ and a read-modify-write operation
+    $rmw \in \rmws{\sigma/o}$. By definition~\ref{definition:tag}, $rmwc_w = 0$ and $rmwc_{rmw} > 0$.
+    This implies that $\tau_w \neq \tau_{rmw}$.
+
+    Consider two read-modify-write operations $rmw_1,rmw_2 \in \rmws{\sigma/o}$ whose coordinators
+    are $s_1$ and $s_2$ respectively. Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
+    Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
+    $b_2$ for $rmw_2$. Line~\ref{} of algorithm~\ref{} implies that $s_2$ received $\text{PROMISE}$ messages
+    for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of servers. Line~\ref{} of algorithm~\ref{} implies that $s_1$
+    received $\text{ACCEPT}$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of servers. For an $s \in Q_1 \cap Q_2$
+    there are two cases:
+    \begin{itemize}
+      \item{$s$ received a $\text{PREPARE}$ message for $b_2$ after receiving an $\text{ACCEPT}$ message for $b_1$:
+        there are two subcases. If $s$ received the $\text{PREPARE}$ message after it received a $\text{COMMIT}$ message
+        for $b_1$, then $s$ returns a tag $\tau \geq \tau_{u_1}$ to $s_2$ and $s_2$ chooses a tag for $u_2$ larger than
+        $\tau$. This implies that $\tau_{u_2} > \tau_{u_1}$, which is a contradiction. Otherwise, if $s$ received the
+        $\text{PREPARE}$ message before it receives a $\text{COMMIT}$ message for $b_1$, then $s$ returns $u_1$ as
+        an accepted proposal and $s_2$ must propose $u_1$ for $b_2$. This implies that $u_1 = u_2$, which is a
+        contradiction.}
+      \item{$s$ received a $\text{PREPARE}$ message for $b_2$ before receiving an $\text{ACCEPT}$ message for $b_1$:
+        $s$ promises to not accept any proposals with ballot smaller than $b_2$. However, $s$ later accepts a
+        proposal with ballot $b_1 < b_2$, which is a contradiction.}
+    \end{itemize}
+  \end{proof}
+\end{lemma}
+
+\begin{lemma}
+\label{lemma:rt-ww-constraint}
+  Consider a schedule $\sigma$ and an object $o \in O$. For all $u_1,u_2 \in \updates{\sigma/o}$,
+  $u_1 <_\sigma u_2 \implies u_1 <_o u_2$.
+  \begin{proof}
+    By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_{u_1}\in\mathbb{Q}$
+    such that when $u_1$ completes, $\tau_s\geq\tau_{u_1}$ for every $s\in Q_{u_1}$.
+    Let $Q_{u_2}\in\mathbb{Q}$ be the first quorum of responses for the \emph{first
+    round of communication} of $u_2$. Consider an $s\in Q_{u_1}\cap Q_{u_2}$.
+    Because $u_1$ completes before $u_2$ is invoked, $\tau_s\geq\tau_{u_1}$ when
+    the message from the \emph{first round of communication} for $u_2$ arrives at
+    $s$.
+    \paragraph{Case 1:} ($u_2\in \writes{\sigma}$) By line~\ref{lst:line:write-slow-tag-2}
+    of algorithm~\ref{alg:write-client}, $ts_{u_2} = ts_{max} + 1 > ts_{max} \geq ts_s
+    \geq ts_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$, and by the construction
+    of $<_o$, $u_1 <_o u_2$.
+    \paragraph{Case 2:} ($u_2\in \rmws{\sigma}$) By line~\ref{lst:line:rmw-tag} of
+    algorithm~\ref{alg:rmw-recv}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
+    > \tau_{max} \geq \tau_s \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$,
+    and by the construction of $<_o$, $u_1 <_o u_2$.
+  \end{proof}
+\end{lemma}
+
+\begin{lemma}
+\label{lemma:rt-wr-constraint}
+  Consider a schedule $\sigma$ and an object $o \in O$. For all $u \in \updates{\sigma/o}$
+  and all $op_{obs} \in \observes{\sigma/o}$, $u <_\sigma op_{obs} \implies u <_o op_{obs}$.
+  \begin{proof}
+    By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_u \in \mathbb{Q}$
+    such that when $u$ completes, $\tau_s \geq \tau_u$ for every $s \in Q_u$.
+    Let $Q_{op_{obs}} \in \mathbb{Q}$ be the first quorum of responses for the \emph{first
+    round of communication} of $op_{obs}$. Consider an $s \in Q_u \cap Q_{op_{obs}}$.
+    Because $u$ completes before $op_{obs}$ is invoked, $\tau_s \geq \tau_u$ when
+    the message from the \emph{first round of communication} for $op_{obs}$ arrives at
+    $s$. There are two cases:
+    \paragraph{Case 1:} ($op_{obs} \in \reads{\sigma/o}$) Let $u'$ be the update that
+    $op_{obs}$ observes. If $u' = u$ then by the construction of $<_o$, $u <_o op_{obs}$. Otherwise,
+    by line~\ref{lst:line:read-max-ts} of algorithm~\ref{alg:read-client}, $\tau_{u'} =
+    \tau_{max} \geq \tau_s \geq \tau_u$. In conjunction with lemma~\ref{lemma:unique-tags},
+    $\tau_{u'} > \tau_u$. By the construction of $<_o$, $u <_o u' <_o op_{obs}$,
+    so $u <_o op_{obs}$.
+    \paragraph{Case 2:} ($o\in rmws(\sigma)$) This case is identical to Case 2 of lemma~\ref{lemma:rt-ww-constraint}.
+  \end{proof}
+\end{lemma}
+The preceding lemmas show that a total order that respects the partial order of $<_o$
+satisfies the constraints of definition~\ref{def:regularity}.
+
+The system uses properties of quorum systems and dependency propagation to ensure consistency.
+In any system where operations are required to communicate with a quorum of a quorum system
+of servers, the fact that any two quorums will intersect in at least one server ensures that
+once an operation completes, subsequent operations will necessarily communicate with at least
+one server that has seen the effect of a previously completed operation.
+
+However, we can be more precise with detailed knowledge of our system. Updates have
+a \emph{propagation point}, designating the first point in real time at which an
+update has been propagated to a quorum of servers. Generally the propagation point
+for writes and read-modify-writes  will be the point at which a quorum of servers have
+received messages from the second round and commit round, respectively. The dependency
+propagation mechanism can also affect the propagation point of an update when a
+process $p_i$ reads an update that has not yet been propagated to a quorum of servers; the
+subsequent operation on $p_i$ will propagate the update to a quorum of servers in its first
+round. More formally:
+\begin{definition}{(Propagation Point)}
+  The \emph{propagation point} of an operation $op$ is:
+  \begin{itemize}
+    \item{the point in real time at which the second round of messages first reaches a quorum
+      of servers or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of servers, whichever is first,
+      if $op\in\writes{\sigma}$}
+    \item{the point in real time at which the commit round of messages first reaches a quorum
+      of servers or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of servers, whichever is first,
+      , if $op\in\rmws{\sigma}$}
+    \item{the propagation point of the update $u$ that $op$ observes, if $op\in\reads{\sigma}$}
+  \end{itemize}
+\end{definition}
+We denote the propagation point of an operation $op$ as $pp(op)$.
+
+In addition, operations have a \emph{decision point}, designating the earliest point at which an
+update to $o$ could decide its tag (and thus its place in the $<_o$ partial order) or a read
+could decide the update that it returns.
+\begin{definition}{(Decision Point)}
+  The \emph{decision point} of an operation $op$ is the point in real time at which the first
+  round of messages reaches a quorum of servers.
+\end{definition}
+We denote the decision point of an operation $op$ as $dp(op)$. The decision point of an
+operation to $o$ is always between its invocation and response, such that $inv(op) <
+dp(op) < resp(op)$. The system and the definition of $<_o$ ensure that, given two
+operations $op, op'\in\ops{\sigma/o}$ such that $op<_o op'$, $dp(op) < pp(op')$.
+
+\begin{lemma}{(Zig-Zag Lemma)}
+  \label{lemma:zig-zag}
+  Consider a sequence of $m\geq2$ operations $op_1,...,op_m$ such that successive pairs alternate between
+  belonging to $<_{\sigma|i}$ for some $i$ and $<_o$ for some $o\in O$ and that the last pair $(op_{m-1},op_m)$
+  belongs to $<_{\sigma|i}$ for some $i$. Then $dp(op_1) < dp(op_m)$.
+  \begin{proof}
+    There are two cases by the definition of the sequence. We first prove the case that $op_1 <_{o_1} op_2$
+    and then use the result to prove the second case.
+    \paragraph{Case 1} ($op_1 <_{o_1} op_2$)
+    By definition of the sequence, $m$ must be odd and $op_{2k-1} <_{o_k} op_{2k} <_{\sigma|i_k} op_{2k+1}$
+    for all $1\leq k\leq (m-1)/2$.
+    
+    We prove the thesis by induction. Consider as a
+    base case $op_1 <_{o_1} op_2 <_{\sigma|j_1} op_3$. The relation $op_1 <_{o_1} op_2$ implies
+    that $dp(op_1) < pp(op_2)$ and the relation $op_2 <_{\sigma|i_1} op_3$ implies that
+    $pp(op_2) \leq dp(op_3)$. Therefore, $dp(op_1) < dp(op_3)$.
+
+    Now let $j=(m-1)/2$ and assume that $dp(op_1) < dp(op_{2(j-1)+1})$.
+    See that $op_{2(j-1)+1} = op_{2j-1}$ and $op_{2j+1} = op_m$. Then by the definition of the sequence,
+    $op_{2j-1} <_{o_{j-1}} op_{2j} <_{\sigma|i_j} op_{2j+1}$. The structure follows
+    that of the base case: $op_{2j-1} <_{o_{j-1}} op_{2j} \implies dp(op_{2j-1})
+    < pp(op_{2j})$ and $op_{2j} <_{\sigma|i_j} op_{2j+1} \implies pp(op_{2j})
+    \leq dp(op_{2j+1})$. Therefore $dp(op_1) < dp(op_{2(j-1)+1}) = dp(op_{2j-1})
+    < dp(op_{2j+1}) = dp(op_m)$.
+
+    \paragraph{Case 2} ($op_1 <_{\sigma|i_1} op_2$)
+    By the definition of decision point and $<_{\sigma|i_1}$, $dp(op_1) < dp(op_2)$. If $m=2$, then
+    the thesis is proven. Otherwise, consider the sequence of operations $op_2,...,op_m$. Case 1
+    proves that $dp(op_2) < dp(op_m)$. This implies that $dp(op_1) < dp(op_2) < dp(op_m)$.
+  \end{proof}
+\end{lemma}
+
+We also define a partial order $<_{\sigma_{REG}}$ that is a subset of the partial order $<_\sigma$.
+\begin{itemize}
+  \item{$\forall u_1,u_2\in\updates{\sigma}\ldotp u_1<_\sigma u_2\implies u_1<_{\sigma_{REG}}u_2$}
+  \item{$\forall u\in\updates{\sigma}\forall o\in\observes{\sigma}\ldotp u<_\sigma o\implies
+    u<_{\sigma_{REG}}o$}
+\end{itemize}
+
+Next we define a partial order $<_{RSC}$ using previously defined partial orders.
+Namely, $<_{RSC}$ is the transitive closure of the union of:
+\begin{itemize}
+  \item{$\forall o\in O\ldotp<_o$ -- the per-object ordering of operations by tag}
+  \item{$<_{\sigma_{REG}}$ -- the real-time ordering of update-update and update-observe operation
+    pairs}
+  \item{$\forall i, 1\leq i\leq n\ldotp<_{\sigma|i}$ -- the process ordering of operations for each
+    process}
+\end{itemize}
+
+We can now state an important lemma that will allow us to prove the system correct.
+\begin{lemma}
+  The partial order $<_{RSC}$ is acyclic.
+  \begin{proof}
+    Assume for a contradiction that there exists a cycle. Consider a shortest such cycle $c$
+    of $m$ operations $op_1,op_2,...,op_m$. First, we prove some useful properties of the
+    cycle.
+    \begin{enumerate}
+      \item{\emph{there cannot be two consecutive $<_{\sigma|i}$ edges in the cycle}: assume
+        there are two consecutive $<_{\sigma|i}$ edges $op_j <_{\sigma|i} op_{j+1} <_{\sigma|i} op_{j+2}$.
+        By the definition of $<_{\sigma|i}$, there must exist an edge $op_j <_{\sigma|i} op_{j+2}$
+        which forms a shorter cycle $op_j,op_{j+2},...,op_j$. This contradicts our choice of $c$ as
+        a shortest cycle.}
+      \item{\emph{there cannot be two consecutive $<_o$ edges in the cycle}: assume
+        there are two consecutive $<_o$ edges $op_j <_o op_{j+1} <_o op_{j+2}$. By
+        the definition of $<_o$, there must exist an edge $op_j <_o op_{j+2}$ which
+        forms a shorter cycle $op_j,op_{j+2},...,op_j$. This contradicts our choice of $c$ as a
+        shortest cycle.}
+      \item{\emph{there is at most one $<_{\sigma_{REG}}$ edge in the cycle}: assume
+        there are at least two $<_{\sigma_{REG}}$ edges in the cycle. Let them be
+        $op_i <_{\sigma_{REG}} op_j$ and $op_k <_{\sigma_{REG}} op_\ell$. Without loss
+        of generality, let $i<j\leq k<\ell$ (modulo $m$). By the definition of
+        $<_{\sigma_{REG}}$, $\resp{op_i} < \inv{op_j}$ and $\resp{op_k} < \inv{op_\ell}$.
+        It must be the case that $\inv{op_\ell} < \resp{op_i}$, otherwise the edge
+        $op_i <_{\sigma_{REG}} op_\ell$ would exist and a shorter cycle $op_i, op_\ell, ..., op_i$
+        would exist, contradicting our choice of $c$ as a shortest cycle. Similarly, it must
+        be the case that $\inv{op_j} < \resp{op_k}$, since the contrary would imply the existence
+        of a shorter cycle. However, these inequalities imply that $\resp{op_i} < \inv{op_j}
+        < \resp{op_k} < \inv{op_\ell} < \resp{op_i}$, which is a contradiction.}
+    \end{enumerate}
+    
+    By property (3) there are two cases:
+    \paragraph{Case 1} (there are 0 $<_{\sigma_{REG}}$ edges in the cycle) Without loss
+    of generality, re-index the cycle $op_1,op_2,...,op_m,op_1$ such that $op_1 <_{o_1} op_2$.
+    By properties (1) and (2), see that the sequence $op_1,...,op_m,op_1$ must alternate between
+    $<_o$ and $<_{\sigma|i}$ relations. Further, it must be the case that $op_m <_{\sigma|i} op_1$
+    for some process $p_i$. By the definition of decision point and $<_{\sigma|i}$, this implies that
+    $dp(op_m) < dp(op_1)$. However, by lemma~\ref{lemma:zig-zag}, $dp(op_1) < dp(op_m)$, which is a contradiction.
+    \paragraph{Case 2} (there is 1 $<_{\sigma_{REG}}$ edge in the cycle) Without loss of
+    generality, re-index the cycle $op_1,op_2,...,op_m,op_1$ such that $op_1 <_{\sigma_{REG}} op_2$.
+    By the definition of $<_{\sigma_{REG}}$, $op_1\in\updates{\sigma}$.
+    \paragraph{Case 2a} ($op_m <_{\sigma|i} op_1$) From the re-indexing of the cycle and by the assumption
+    of this case, the sequence of operations from $op_2,...,op_m,op_1$ alternates between $<_{\sigma|i}$ and $<_o$ relations,
+    starting with either $op_2 <_{\sigma|i} op_3$ or $op_2 <_o op_3$ and ending with $op_m <_{\sigma|i} op_1$.
+    By lemma~\ref{lemma:zig-zag}, $dp(op_2) < dp(op_1)$. However, by definition of $<_{\sigma_{REG}}$ and decision point,
+    $dp(op_1) < dp(op_2)$, which is a contradiction.
+    \paragraph{Case 2b} ($op_m <_o op_1$) From the re-indexing of the cycle and by the assumption of this case,
+    the sequence of operations from $op_2,...,op_m$ alternates between $<_{\sigma|i}$ and $<_o$, starting with either
+    $op_2 <_{\sigma|i} op_3$ or $op_2 <_o op_3$ and ending with $op_{m-1} <_{\sigma|i} op_m$. By lemma~\ref{lemma:zig-zag},
+    $dp(op_2) < dp(op_m)$. Because $op_1 \in \updates{\sigma}$, $pp(op_1) < dp(op_2)$. By definition of $<_o$,
+    $dp(op_m) < pp(op_1)$. This implies that $pp(op_1) < dp(op_2) < dp(op_m) < pp(op_1)$, which is a contradiction.
+  \end{proof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:legal}
+  Consider a total order $\tau$ constructed from a topological sort of $<_{RSC}$; $\tau$
+  is a legal total order of $\ops{\sigma}$.
+
+  \begin{proof}
+    Consider an object $o \in O$. Let $op_{obs} \in \observes{\sigma/o}$ be an operation that
+    observes an update $u \in \updates{\sigma/o}$. There are two cases:
+
+    \paragraph{Case 1:} ($op_{obs} \in \reads{\sigma/o}$) Because $op_{obs}$ is
+    inserted immediately after $u$ in $<_o$, there is no $u'$ such that
+    $u<_o u'<_o op_{obs}$. Since $<_{RSC}$ is a superset of $<_o$ and
+    $\tau$ is a topological sort of $<_{RSC}$, there is no $u'$ such that
+    $u<_\tau u' <_\tau op_{obs}$.
+    \paragraph{Case 2:} ($op_{obs} \in \rmws{\sigma/o}$) By
+    line~\ref{lst:line:rmw-tag} of algorithm~\ref{alg:rmw-recv},
+    $\tau_{op_{obs}} = (ts_u,id_u,rmwc_u+1)$. Suppose for a contradiction
+    that $\exists u'$ with tag such that $u <_o u'<_o op_{obs}$.
+    By the construction of $<_o$, this implies that $\tau_u <
+    \tau_{u'} < \tau_{op_{obs}}$. If $ts_u < ts_{u'}$, this is a contradiction
+    because $ts_{op_{obs}} = ts_u < ts_{u'}$, but $\tau_{u'} < \tau_{op_{obs}}$. If
+    $ts_u = ts_{u'}$ and $id_u < id_{u'}$, this is a contradiction because $ts_{op_{obs}}
+    = ts_u = ts_{u'}$ and $id_{op_{obs}} = id_u < id_{u'}$, but $\tau_{u'} < \tau_{op_{obs}}$.
+    Otherwise, $ts_u = ts_{u'}$, $id_u = id_{u'}$, and $rmwc_u < rmwc_{u'} \implies
+    rmwc_u + 1 \leq rmwc_{u'}$. This implies that $ts_{op_{obs}} = ts_u = ts_{u'}$, $id_{op_{obs}} =
+    id_u = id_{u'}$, and $rmwc_{op_{obs}} = rmwc_u+1 \leq rmwc_{u'}$. Since $u'\neq op_{obs}$, lemma~\ref{lemma:unique-tags}
+    implies that $rmwc_{op_{obs}} < rmwc_{u'}$, but this is a contradiction because $\tau_{u'} < \tau_{op_{obs}}$.
+  \end{proof}
+\end{lemma}
+
+\begin{theorem}
+  The system implements a collection of shared objects with regular sequential consistency.
+  \begin{proof}
+    Consider a schedule $\sigma$ produced by an execution of the system. Let $\tau$ be
+    a topological sort of $<_{RSC}$. By lemma~\ref{lemma:legal}, $\tau$ is a legal
+    total order.
+    \begin{itemize}
+      \item{Consider two updates $u_1,u_2 \in \updates{\sigma}$. By definition of $<_{RSC}$
+        and the construction of $\tau$ as a toplogical sort, $u_1 <_\sigma u_2 \implies u_1 <_\tau u_2$}
+      \item{Consider an update $u \in \updates{\sigma}$ and an operation $o \in \observes{\sigma}$. By
+        definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $u <_\sigma o
+        \implies u <_\tau o$.}
+      \item{Consider a process $p_i$ and two operations $op_1,op_2 \in \ops{\sigma|i}$. By
+        definition of $<_{RSC}$ and the construction of $\tau$ as a toplogical sort, $op_1 <_\sigma op_2
+        \implies op_1 <_\tau op_2$.}
+    \end{itemize}
+  \end{proof}
+\end{theorem}
+
+\subsection{Protocol}
+\begin{algorithm}
+\caption{Client read procedure.}
+\label{alg:read-client}
+\begin{algorithmic}[1]
+\Function{Read}{$k$}
+  \State \textbf{send} $(\text{READ},k,dep)$ to all $s \in S$
+  \State \textbf{wait} until receive $(\text{READ-RESP},v_s, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
+	\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
+  \State $v \gets v_s: \tau_s = \tau_{max}$ \label{lst:line:read-max-ts}
+  \State $dep \gets (k, v, \tau_{max})$
+  \State \Return $v$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+%\wl{This algorithm does not include RMW promotion yet.}
+
+\begin{algorithm}
+\caption{Client write procedure.}
+\label{alg:write-client}
+\begin{algorithmic}[1]
+\Function{Write}{$k,v$}
+  \State \textbf{send} $(\text{WRITE-1},k,v,dep)$ to all $s \in S$
+  \State $dep \gets \bot$
+  \State \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$ \label{lst:line:write-client-1-wait}
+  \State $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$ \label{lst:line:write-max-ts}
+  \State $\tau \gets (ts_{max}+1,id,0)$ \label{lst:line:write-slow-tag-2}
+  \State \textbf{send} $(\text{WRITE-2},k,v,\tau)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
+ 	\State \textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ \label{lst:line:write-client-2-wait}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Client rmw procedure.}
+\label{alg:rmw-client}
+\begin{algorithmic}[1]
+\Function{RMW}{$k,f$}
+	\State \textbf{send} $(\text{RMW},k,f,dep)$ to local $s \in S$
+  \State $dep \gets \bot$
+  \State \textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
+	\State \Return $v$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Server Protocol}
+\begin{algorithm}
+\caption{Server procedure for receiving a READ from client $c_{id}$.}
+\label{alg:read-recv}
+\begin{algorithmic}[1]
+\Function{ReadRecv}{$k,dep$}
+  \If{$dep \neq \bot$}
+    \State $\Call{Apply}{dep}$
+  \EndIf
+  \State \textbf{send} $(\text{READ-RESP}, v[k], \tau[k])$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a WRITE-1 from client $c_{id}$.}
+\label{alg:write-1-recv}
+\begin{algorithmic}[1]
+\Function{Write1Recv}{$k,v,dep$}
+  \If{$dep \neq \bot$}
+    \State $\Call{Apply}{dep}$
+  \EndIf
+  \State \textbf{send} $(\text{WRITE-1-RESP}, \tau[k])$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a WRITE-2 from client $c_{id}$.}
+\label{alg:write-server-2}
+\begin{algorithmic}[1]
+\Function{Write2Recv}{$k,v,\tau$}
+  \State $\Call{Apply}{(k,v,\tau)}$ \label{lst:line:write-server-2-apply}
+  \State \textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a RMW from client $c_{id}$.}
+\label{alg:rmw-coordinator}
+\begin{algorithmic}[1]
+\small
+\Function{RMWRecv}{$k,f,dep$}
+	\State $committed \gets \mathbf{false}$
+	\While{$\lnot committed$}
+		\State $b \gets \Call{ChooseNextBallot}{\null}$
+	  \State \textbf{send} $(\text{PREPARE},b,dep)$ to all $s \in S$
+    \State $dep \gets \bot$
+		\State \textbf{wait} until receive $(\text{PROMISE},
+			b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
+			for some $Q \in \mathbb{Q}$
+		\State $b_{max} \gets \max_{s\in Q} b_s$
+		\If{$b \geq b_{max}$}
+			\State $prop \gets accepted_s: accepted_s \neq \bot
+				\land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$
+			\State $ownProp \gets \mathbf{false}$
+			\If{$prop = \bot$}	
+				\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
+				\State $v \gets v_s: \tau_s = \tau_{max}$
+				\State $v' \gets f(v)$
+        \State $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}
+				\State $ownProp \gets \mathbf{true}$
+			\EndIf
+		  \State \textbf{send} $(\text{PROPOSE},b,prop)$ to all $s \in S$
+			\State \textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
+				$s \in Q'$ for some $Q' \in \mathbb{Q}$
+			\If{$\forall s\in Q'\ldotp~b=b_s$}
+				\State \textbf{send} $(\text{COMMIT},prop)$ to all $s \in S$
+				\State \textbf{wait} until receive $(\text{COMMIT-RESP})$ from all $s \in Q''$ for
+          some $Q'' \in \mathbb{Q}$ \label{lst:line:rmw-coordinator-commit-wait}
+				\State $committed \gets ownProp$
+			\EndIf
+		\EndIf
+	\EndWhile
+	\State \textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a PREPARE from server $s_{id}$.}
+\label{alg:prep-recv}
+\begin{algorithmic}[1]
+\Function{PrepareRecv}{$k,b,dep$}
+  \If{$dep \neq \bot$}
+    \State $\Call{Apply}{dep}$
+  \EndIf
+  \If{$b > b_{promised}[k]$}
+    \State $b_{promised}[k] \gets b$
+	\EndIf
+  \State \textbf{send} $(\text{PROMISE},b_{promised}[k],accepted[k],v[k],\tau[k])$ to $s_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a PROPOSE from server $s_{id}$.}
+\label{alg:prop-recv}
+\begin{algorithmic}[1]
+\Function{ProposeRecv}{$k,b,prop$}
+  \If{$b \geq b_{promised}[k]$}
+    \State $accepted[k] \gets prop$
+	\EndIf
+  \State \textbf{send} $(\text{ACCEPT},b_{promised}[k])$ to $s_{id}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Server procedure for receiving a COMMIT from server $s_{id}$.}
+\label{alg:rmw-server-commit}
+\begin{algorithmic}[1]
+\Function{CommitRecv}{$k,v,\tau$}
+  \State $\Call{Apply}{(k,v,\tau)}$ \label{lst:line:rmw-server-commit-apply}
+  \State $accepted[k] \gets \bot$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+  \caption{Server procedure for applying a (key, value, tag) tuple.}
+  \label{alg:apply}
+  \begin{algorithmic}[1]
+    \Function{Apply}{$k,v,\tau$}
+      \If{$\tau > \tau[k]$} \label{lst:line:tag-monotonic-increase-check} 
+        \State $\tau[k] \gets \tau$ \label{lst:line:tag-monotonic-increase-update}
+        \State $v[k] \gets v$		
+      \EndIf
+    \EndFunction
+  \end{algorithmic}
+\end{algorithm}
 
