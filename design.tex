@@ -1,54 +1,80 @@
-\section{\sys{} Overview}
-New Outline:
+\section{\sys{} Design}
+
+\subsection{Preliminaries}
+We consider a set of processors $P$ that communicate with each other over \emph{reliable}
+message-passing channels such that every message sent is received exactly once. Both
+communication and local processing is \emph{asynchronous}: messages may be delivered after
+an arbitrarily long delay and processors may be delayed arbitrarily long between computational
+steps. Processors may fail by \emph{crashing} such that they no longer respond to messages
+from other processors and stop performing local computations.
+
+The processors cooperate to implement a collection of shared objects $O$ where each object
+$o \in O$ exposes the following interface to applications:
 \begin{itemize}
-  \item{ABD Primer: explains most of the read and write protocols plus teaches the audience about a seminal protocol for
-    atomic registers}
-  \item{Model and Interface: how does communication work? how many failures/what kind of failures are tolerated? what properties
-    does the system have (safety and liveness)? how do clients use the system?}
-  \item{Modifications to ABD for read/write protocol plus read-modify-write protocol (and read-modify-write pseudocode)}
+\item{$\mathit{read}(o)$: returns the value of the object $o$}
+\item{$\mathit{write}(o,v)$: updates the value of the object $o$ to $v$}
+\item{$\operatorname{\mathit{read-modify-write}}(o,f(\cdot))$: atomically reads the value $v$ of the
+  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
+
+A subset of processors $S \subseteq P$ are servers that store the values of the collection of 
+shared objects. A \emph{quorum system} $\mathbb{Q} \subseteq \mathcal{P}(S)$ over $S$ is a
+set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
+$Q_1 \cap Q_2 \neq \emptyset$.
+
 \subsection{ABD Primer}
 \sys{}'s read and write protocols build upon the seminal ABD protocol~\cite{abd} for emulating shared atomic registers
-via message passing. 
+via message passing. We briefly review ABD and discuss the intuition behind its correctness.
+
 \subsubsection{Write Protocol}
-The write protocol in ABD has two phases: a timestamp selection phase and a value propagation phase.
+The write protocol has two phases: a timestamp selection phase and a value propagation phase.
 A client begins a write by sending timestamp selection messages to each server. A server $s$ responds to
 a timestamp selection message with its current timestamp $ts_s$. When the client receives responses from
-a quorum $Q$ of servers, it determines the maximum timestamp $ts_{max} = \max_{s \in Q} ts_s$ contained in
-these responses and selects the timestamp $t$ of the value $v$ to be written as $t = t_{max} + 1$. The client
-then begins the second phase by sending value propagation messages containing the value-timestamp pair
+a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum timestamp $ts_{max} = \max_{s \in Q} ts_s$
+contained in these responses and selects the timestamp $t$ of the value $v$ to be written as $t = t_{max} + 1$.
+The client then begins the second phase by sending value propagation messages containing the value-timestamp pair
 $(v,t)$ to each server. When a server receives a value propagation message containing $(v,t)$, it overwrites its
 current value $v_s$ with $v$ if the timestamp of the new value $t$ is larger than the current timestamp $t_s$
-and sends an acknowledgement to the client. When the client receives responses from a quorum $Q'$ of servers,
-it completes the operation.
+and sends an acknowledgement to the client. When the client receives responses from a quorum $Q' \in \mathbb{Q}$
+of servers, it completes the operation.
+
 \subsubsection{Read Protocol}
-The read protocol in ABD is quite similar to the write protocol as it has two phases: a read phase
+The read protocol resembles the write protocol, as it has two phases: a read phase
 and a value propagation phase. A client begins a read by sending read messages to each server. A server $s$
 responds to a read message with its current value $v_s$ and its current timestamp $ts_s$. When the client
-receives responses from a quorum $Q$ of servers, it determines the maximum timestamp $ts_{max} = \max_{s \in Q}
-ts_s$ contained in these responses and selects the value $v$ corresponding to the maximum timestamp as
-the value to be read. The client then begins the second phase by sending value propagation messages containing
-the value-timestamp pair $(v,t_{max})$. The rest of the protocol is identical to the second phase of the
-write protocol.
+receives responses from a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum timestamp
+$ts_{max} = \max_{s \in Q} ts_s$ contained in these responses and selects the value $v$ corresponding to
+the maximum timestamp as the value to be read. The client then begins the second phase by sending value
+propagation messages containing the value-timestamp pair $(v,t_{max})$. The rest of the protocol is
+identical to the second phase of the write protocol.
+
 \subsubsection{Discussion}
 ABD relies on the quorum intersection property to ensure linearizability. When two operations $op_1$ and
 $op_2$ are ordered in real time such that the response of $op_1$ comes before the invocation of $op_2$,
 the quorum intersection property implies that at least one server $s$ that received a message during the
 value propagation phase of $op_1$ subsequently received a message during the first phase of $op_2$.
-Thus, the timestamp returned from $s$ to the client during the first phase of $op_2$ will always reflect
-the timestamp propagated by $op_1$ (or some larger timestamp). Consequently, a total order that respects
-that constraints of linearizability can be constructed based on the timestamps associated with each
-operation.
+Thus, the timestamp returned from $s$ to the client during the first phase of $op_2$ will necessarily reflect
+the timestamp propagated by $op_1$ (or some larger timestamp). Consequently, a total order constructed from
+the lexicographic order of the tags associated with each operation respects the constraints of linearizability.
 
 Observe that the second phase during the read protocol can be omitted if all of the timestamps in
 the quorum of responses to the read messages are the same. In this case, the value that the client
-chooses to read already exists at quorum of servers, so propgating the value in a second phase
+chooses to read already exists at quorum of servers, so propagating the value in a second phase
 would be redundant. Furthermore, the second phase is only necessary to ensure linearizability.
 A variant of ABD that ensures regularity can always omit the second phase of the read protocol
 because regularity does not require read operations to be ordered relative to each other
 in their real time order.
 
-\subsection{\sys{} Protocol}
+\subsection{Overview}
+\sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
+without sacrificing the benefits of strong consistency and strong synchronization primitives. To do so,
+\sys{} uses a lightweight shared register protocol based on the regular variant of ABD for read and write
+operations and uses a Paxos-like protocol for read-modify-write operations.
+
+\paragraph{From Regular to Regular Sequential}
+\paragraph{Read-Modify-Writes without the Log}
+
+\subsection{Protocols}
 \sys{} uses the ABD read and write protocols as its base to implement the shared object interface.
 The two technical challenges are in incorporating a read-modify-write protocol and ensuring not
 only that the system as a whole provides regularity, but that it provides regular sequential consistency.
@@ -119,13 +145,21 @@ then responds with $b_{promised}$, its current value $v[o]$ and tag $\tau[o]$ fo
 has accepted for $o$. When the coordinator receives promises from a quorum of servers, it continues
 to the second phase.
 
-\paragraph{Propose} The coordinator determines the maximum tag $\tau_{max} =
-(ts_{max},id_{max}.rmwc_{max}) = \max_{s \in Q} \tau_s$ contained in the responses from the first phase.
-The update $u_{base}$ corresponding to $\tau_{max}$ is the update on which $rmw$ will operate. To ensure that $rmw$
-is ordered immediately after $u_{base}$ in a total order of all operations, the coordinator generates a
-\timestamp~$\tau' = (ts_{max},id_{max},rmwc_{max}+1)$. Next, the coordinator determines the new value $v' = f(v)$ for $o$
-by applying the modifying function $f$ to the value $v$ written by $u_{base}$. The promised ballot $b$, $\tau'$, and
-$v'$ comprise the \emph{proposal} that the coordinator then sends in a \textit{Propose} message to every server.
+\paragraph{Propose} The coordinator determines if it can propose its own rmw operation or if it must
+finish an outstanding operation by examining the set of accepted proposals returned in responses during
+the prepare phase. If any server that responded already has an accepted proposal for $o$, the coordinator
+must propose the accepted proposal corresponding to the highest ballot number. Otherwise, it is free to
+propose its own read-modify-write operation.
+
+To construct its own proposal, the coordinator first determines
+the maximum tag $\tau_{max} = (ts_{max},id_{max}.rmwc_{max}) = \max_{s \in Q} \tau_s$ contained in the
+responses from the first phase. The update $u_{base}$ corresponding to $\tau_{max}$ is the update on
+which $rmw$ will operate. To ensure that $rmw$ is ordered immediately after $u_{base}$ in a total order
+of all operations, the coordinator generates a \timestamp~$\tau' = (ts_{max},id_{max},rmwc_{max}+1)$.
+Next, the coordinator determines the new value $v' = f(v)$ for $o$ by applying the modifying function
+$f$ to the value $v$ written by $u_{base}$. The promised ballot $b$, $\tau'$, and $v'$ comprise the
+\emph{proposal} that the coordinator then sends in a \textit{Propose} message to every server.
+
 Upon receiving a \textit{Propose} message (Algorithm~\ref{alg:rmw-server-propose}), a server accepts the proposal
 by setting $accepted[o]$ to $(b,v',\tau')$ only if $b$ is at least as large as any promises the serve has previously
 made. If the coordinator receives \textit{Accept} messages from a quorum of servers that have accepted the proposal,
@@ -179,7 +213,7 @@ rmw operation once it receives a quorum of acknowledgements for its committed pr
     \If{$b > b_{promised}[o]$} {
       $b_{promised}[o] \gets b$
     }
-    \textbf{send} $(\text{PROMISE},b_{promised}[o],accepted[o],v[o],\tau[o])$ to $s_{id}$
+    \textbf{reply} $(\text{PROMISE},b_{promised}[o],accepted[o],v[o],\tau[o])$
 \end{algorithm}
 \begin{algorithm}
   \DontPrintSemicolon
@@ -188,7 +222,7 @@ rmw operation once it receives a quorum of acknowledgements for its committed pr
     \If{$b \geq b_{promised}[o]$}{
       $accepted[o] \gets prop$
     }
-    \textbf{send} $(\text{ACCEPT},b_{promised}[o])$ to $s_{i}$
+    \textbf{reply} $(\text{ACCEPT},b_{promised}[o])$
 \end{algorithm}
 \begin{algorithm}
   \DontPrintSemicolon
@@ -198,8 +232,17 @@ rmw operation once it receives a quorum of acknowledgements for its committed pr
     \If{$\tau > accepted[o].\tau$}{
       $accepted[o] \gets \bot$
     }
-    \textbf{send} $(\text{ACK})$ to $s_{id}$
+    \textbf{reply} $(\text{ACK})$
 \end{algorithm}
+
+The coordinator may not be able to commit the read-modify-write operation in the first
+iteration of the three-phase protocol. For example, during the prepare phase, the coordinator
+may be unable to extract promises from a quorum of servers for its chosen ballot $b$ because another
+coordinator already extracted a quorum of promises with a higher ballot $b' > b$; or during the propose
+phase, the coordinator's may not be allowed to propose its own read-modify-write operation because
+a server that responded in the first phase already accepted a proposal. In general, the coordinator
+must restart the coordination process when it fails to commit its own operation (taking care to propose
+and commit any outstanding proposals before restarting).
 
 \subsection{Old}
 \sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
@@ -303,550 +346,8 @@ The total order of operations in the system is defined by their cytokinetic time
 
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 
-\section{\sys{} Design}
-
-%\subsection{Preliminaries}
-There are two roles in \sys{}: clients and servers. Clients are assumed to have unique ids, denoted $id_c$ for client $c$.
-We use $n$ to denote the number of servers, but there is no limit to the number of clients.
-Each object in the system is associated with a key $k$. For each key, each server maintain a value $v_s$ and a
-tag $\tau_s$ denoting the most recent value for a given key of which server $s$ is aware. A tag $\tau=(ts,id,rmwc)$ is a tuple
-containing three elements: a logical timestamp $ts$, a client id $id$, and a rmw count $rmwc$. Tags
-can be compared lexicographically, first by logical timestamp, then by client id, and then by rmw count.
-Namely, given two tags $\tau_1=(ts_1,id_1,rmwc_1)$ and $\tau_2=(ts_2,id_2,rmwc_2)$, $\tau_1 < \tau_2$ if and only if
-$ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$ or $ts_1 = ts_2$ and $id_1 = id_2$ and $rmwc_1 < rmwc_2$.
-Clients maintain a \emph{dependency list} which is a mapping from keys to value-tag pairs. Clients coordinate read
-and write operations; servers coordinate rmw operations and return the result to clients. A \emph{quorum}
-is a set of servers of size $\lceil\frac{n+1}{2}\rceil$\footnote{We will also use ``quorum'' to refer to the size of
-this set of servers.}.
-
-\subsection{Read Protocol}
-The \sys{} read protocol is based on a common variant of the ABD read protocol that provides regularity instead
-of linearizability~\cite{vukolicquorums}. A client $c$ begins a read operation for a key $k$ by sending a \emph{Read}
-message for $k$ to all servers. Upon receiving a \emph{Read}, a server $s$ looks up its current value-tag mapping
-$(v_s, \tau_s)$ for $k$ and responds with a \emph{ReadReply} message with $(v_s,\tau_s)$ to the client.
-
-When the client receives a \emph{ReadReply} message from a server $s$ with a value-tag pair $(v_s,\tau_s)$, it updates its
-dependency list with the pair for $k$. If the client does not have a previous entry for $k$ in its dependency list,
-it simply inserts an entry for $k$ with values $(v_s,\tau_s)$. If a previous entry $(v',\tau')$ exists for $k$ and
-$\tau' < \tau_s$ and the read operation has not yet completed, then the client overwrites the entry with the new pair.
-Otherwise, if $\tau'\leq\tau_s$, then the client increments the count of servers whose tag for $k$ is at least as large
-as $\tau'$. If this count is at least a quorum, then the client can remove this entry for $k$ from
-its dependency list because it knows that the value it has observed for $k$, or some later value with a larger tag, has
-been propagated to a quorum to servers. Thus, all future operations that observe the value of $k$ are guaranteed to at least
-observe this value. Note that this last step can be done even after the original read operation completes if read responses
-from far-away replicas arrive later.
-
-After receiving responses from a quorum of servers, the client determines the value
-to return for the read operation by determining the largest tag $\tau_s$ in the quorum of \emph{ReadReply} messages.
-If $\tau_s$ is larger than the tag for the entry in the client's dependency list corresponding to $k$, then the 
-value corresponding to $\tau_s$ is returned. Otherwise, the value from the entry in the dependency list is returned.
-This prevents a client from reading a stale value for a key $k$ that it previously read.
-%By waiting for a response from a majority of servers, the client is guaranteed to
-%receive a response from at least one server that received a completed update (write or rmw) operation
-%for all update operations completed before the read operation is invoked.
-
-\subsection{Write Protocol}
-\sys{}'s write protocol is also based on the ABD: its first round of communication gathers tags from a quorum of
-servers and its second round propagates the new value to a (possibly different) quorum of servers with a new tag
-based on the responses from the first round.
-
-A client $c$ begins a write operation for a key $k$ by removing from its dependency list the current entry for $k$,
-if such an entry exists. It proceeds by sending a \emph{GatherTag} message for $k$ to all servers. When a server $s$ receives
-a \emph{GatherTag} message, similar to the read protocol, it looks up its current value-tag mapping $(v_s,\tau_s)$ for $k$
-and responds with a \emph{GatherTagReply} message containing $\tau_s$.
-
-Upon receiving a quorum of \emph{GatherTagReply} messages, the client generates a new tag $\tau$ by 
-choosing the largest $\tau_s = (ts_s, id_s, rmwc_s)$ in the quorum of responses,
-setting the logical timestamp of $\tau$ to $ts_s + 1$, setting the client id of $\tau$ to $id_c$, and setting the
-rmw count of $\tau$ to $0$. Note that because the logical timestamp is the highest order field in
-a tag, this $\tau$ will always be larger than the largest tag in the quorum of responses.
-
-The client then propagates the new value $v$ for $k$ with $\tau$ by sending a \emph{Write} for $k$ containing $(v, \tau)$
-to all servers. Along with the new value, the client also attaches its entire dependency list
-to the message. \mb{Chris is surprised that we need to attach the entire the dependency list, or perhaps concerned
-at the performance penalty for doing so} When a server $s$ receives a \emph{Write} message, it applies the new value-tag pair for $k$
-along with each of the value-tag pairs in the dependency list using an \emph{overwrite} procedure.
-
-The overwrite procedure takes as parameters as key $k$, a value $v$, and a tag $\tau$. The server first looks up its
-current value-tag mapping $(v_s, \tau_s)$ for $k$ and compares $\tau$ with $\tau_s$. If $\tau > \tau_s$, then the
-server overwrites its value $v_s$ and tag $\tau_s$ for $k$ with $v$ and $\tau$.
-
-After applying the new value-tag pair for $k$ and all of the value-tag pairs in the dependency list, the server
-acknowledges that it received the write by responding with an empty \emph{WriteReply} message. The client waits
-to receive a quorum of \emph{WriteReply} messages before completing the write. On completion,
-the client clear its entire dependency list because it knows that all of its dependencies were propagated to
-a majority quorum of servers.
-
-\subsection{Read-Modify-Write Protocol}
-The read-modify-write protocol in \sys{} is driven by a server. It resembles the single-decree Paxos~\cite{paxos}
-in that a server who wishes to propose a rmw operation must first acquire promises for a unique ballot
-number larger than all previously used ballot numbers with a Prepare phase.
-The proposer then uses this ballot number to propose a rmw operation for a particular tag in a Propose phase.
-Servers can accept rmw operations at the granularity of tags, so they maintain a mapping from tags to
-accepted proposals instead of a single accepted proposal as in single-decree Paxos.
-
-A rmw operation begins with a client sending a \emph{RMW} message to a server
-containing the key $k$ corresponding to the object to be modified,
-a modification function $f(v)$ that takes as argument the current value of object $k$ and returns a
-(possibly) new value, and the client's entire dependency list. Because rmws update state,
-a clients' dependency list must be propagated to a quorum of servers before the rmw completes.
-
-A server $s$, upon receiving an \emph{RMW} message, begins coordinating the execution of the rmw
-if it is not already coordinating one\footnote{In the case that $s$ is already
-coordinating a rmw, the newly received \emph{RMW} message is placed in a queue at $s$ to
-be coordinated later\mb{or we can \emph{attempt} to batch all queued RMWs during the Accept phase}.}
-by generating a unique ballot number $b$ higher than all ballot numbers of which $s$ is aware.
-
-\mb{Maybe renaming the phases to be more semantically relevant would help with understandability?}
-\paragraph{Prepare}
-The coordinator server $s$ sends a \emph{Prepare} message for $k$
-containing $b$ to all servers along with the dependency list. When a server $s'$ receives a \emph{Prepare} message,
-it applies the dependency list as in the second round of write operations before it compares $b$
-with the highest ballot $b_{promised}$ for $k$ for which $s'$ has promised to not accept proposals with
-smaller ballots. This ensures that any client which observes the effect of the rmw will also necessarily
-observe its dependencies. If $b > b_{promised}$, then $s'$ promises to not accept proposals with ballots less
-than $b$ by setting $b_{promised}$ to $b$.
-
-Then $s'$ responds to $s$ with a \emph{Promise} message containing the following pieces of data:
-\begin{itemize}[leftmargin=*]
-  \item $b_{promised}$: the highest ballot number for which $s'$ has promised to not accept proposals with smaller ballots.
-  \item A list of proposals that $s'$ has accepted whose associated tags are larger than $s'$'s current tag $\tau_{s'}$ for
-    $k$.
-  \item The current pair $(v_{s'},\tau_{s'})$ associated with $k$ on $s'$.
-\end{itemize}
-
-When the coordinator receives a \emph{Promise} message, it first checks to see that the responding server promised
-to not accept proposals with ballots smaller than $b$. If this is not the case, the coordinator has been preempted
-by a different coordinator with a higher ballot and the coordinator must retry the Prepare phase
-with a higher ballot.
-
-Otherwise, the coordinator records the data in the \emph{Promise} message. It merges the proposal list with the set of all
-proposals it has received in \emph{Promise} messages for the current Prepare phase and 
-records the value-tag pair.
-
-When the coordinator receives a quorum of \emph{Promise} messages with promises to not accept
-proposals with ballots smaller than $b$ and it has not yet been preempted by a higher ballot, it proceeds to
-the Propose phase.
-
-\mb{Can I omit the key $k$ at some point when explaining these protocols?}
-\paragraph{Propose}
-At the beginning of the Propose phase, the coordinator generates a cytokinetic timestamp based on the maximum
-tag received from \emph{Promise} messages in the preceding promise phase. Namely, if the maximum tag is
-$\tau=(ts,id,rmwc)$ then the coordinator generates a new tag $\tau'=(ts,id,rmwc')$ with the same logical timestamp $ts$
-and client id $id$, but with $rmwc'=rmwc+1$. The cytokinetic timestamp ensures that, if this is the final timestamp for
-the rmw operation, no other update can be inserted between the rmw operation
-and its base update.
-
-The coordinator then uses $\tau'$ to determine which proposal it must propose by checking the set of all proposals it has
-received in the Prepare phase for proposals whose associated tag matches $\tau'$ - there are possibly multiple if different
-servers have accepted different proposals for the same tag. If at least one such proposal exists, it chooses the proposal
-with the highest ballot. Otherwise, it forms a new proposal for the rmw operation that it is coordinating.
-The new proposal is formed from the current promised ballot $b$, the tag $\tau'$ and the new value $v'=f(v)$ where $v$ is the value corresponding
-to the maximum tag used to generate $\tau'$. The coordinator sends a \emph{Propose} message to all servers containing the
-chosen proposal. If the coordinator is not able to propose its own proposal because a server has already accepted a proposal
-for $\tau'$, it must first propose and commit the existing proposal before restarting the process for its
-pending rmw operation.
-
-On receiving a \emph{Propose}, a server checks that it can accept the proposal by comparing its
-$b_{promised}$ with $b$. If $b_{promised}$ is equal to $b$, it accepts the proposal for the corresponding tag $\tau'$ by overwriting
-any existing accepted proposal for $\tau'$ with the new proposal. Finally, the server responds with an \emph{Accept}
-message that contains $b_{promised}$.
-
-If the coordinator receives a quorum of \emph{Accept} messages with promised ballots that match $b$,
-it knows that its proposal has been accepted by a majority of server for the proposal tag and thus, no other
-proposal can ever be accepted for the same tag. In this case, it can safely proceed to the Commit phase. Otherwise,
-the coordinator must retry the Prepare phase with a higher ballot.
-
-\paragraph{Commit}
-To commit a rmw operation, the coordinator sends a \emph{Commit} message to all servers containing
-the new value-tag pair $(v',\tau')$ of the accepted proposal. As in the second round of write operations, servers
-apply the value-tag pair upon receiving a \emph{Commit} message and acknowledge receipt of the commit by sending
-\emph{CommitReply} back to the coordinator. The coordinator must wait for a quorum of \emph{CommitReply}s
-before continuing so that future read and rmw operations will see the result
-of the committed proposal on at least one server.
-
-If the coordinator successfully proposed and committed its own rmw operation, it can return the result to
-the requesting client with a \emph{RMWReply} message that contains the previous value of the object $k$. Otherwise,
-it must restart the coordination procedure with the Prepare phase for the pending rmw operation.
-
 \wl{There is a lot here to flesh out and explain!  I recommend you start with motivation, use an example or two to keep things easy to understand, highlight your key insights, and use diagrams to explain things so they are easy to understand.}
 
-%\subsection{Protocol}
-%\subsubsection{Client Protocol}
-%
-%\begin{algorithm}
-%\caption{Client read procedure.}
-%\label{alg:read-client}
-%\begin{algorithmic}[1]
-%\Function{Read}{\null}
-%  \State \textbf{send} $(\text{READ})$ to all $s \in S$
-%  \State \textbf{wait} until receive $(\text{READ-RESP},
-%		v_s, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
-%	\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
-%  \State $v \gets v_s: \tau_s = \tau_{max}$ \label{lst:line:read-max-ts}
-%  \State \Return $v$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%\wl{This algorithm does not include RMW promotion yet.}
-%
-%\begin{algorithm}
-%\caption{Client write procedure.}
-%\label{alg:write-client}
-%\begin{algorithmic}[1]
-%\Function{Write}{$v$}
-%  \State $wc \gets wc + 1$
-%  \State \textbf{send} $(\text{WRITE-1},v,id,wc)$ to all $s \in S$
-%  \State \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
-%  \State $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$ \label{lst:line:write-max-ts}
-%	\If{$\exists s\in Q: resp_s=\text{RED}$}
-%		%\If{$\exists s\in Q: resp_s=\text{GREEN}\land \tau_s = \tau_{max}$}
-%    %  \State $\tau \gets (ts_{max},id_{max},rmwc_{max})$ \label{lst:line:write-slow-tag-1}
-%		%\Else
-%      \State $\tau \gets (ts_{max}+1,id,0)$ \label{lst:line:write-slow-tag-2}
-%		%\EndIf
-%  	\State \textbf{send} $(\text{WRITE-2},v,\tau,id,wc)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
-%  	\State \textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ \label{lst:line:wait-write-2-resp}
-%	\EndIf
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\begin{algorithm}
-%\caption{Client rmw procedure.}
-%\label{alg:rmw-client}
-%\begin{algorithmic}[1]
-%\Function{RMW}{f}
-%  \State $wc \gets wc + 1$
-%	\State \textbf{send} $(\text{RMW},id,wc,f)$ to local $s \in S$
-%	\State \textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
-%	\State \Return $v$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\wl{It might be clearer to keep the code for clients all together with global variables defined at the top. Same for servers. (With RMW still separated out.)}
-%
-%\subsubsection{Server Protocol}
-%
-%\begin{algorithm}
-%\caption{Server procedure for receiving a READ from client $c_{id}$.}
-%\label{alg:read-recv}
-%\begin{algorithmic}[1]
-%\Function{ReadRecv}{\null}
-%  \State \textbf{send} $(\text{READ-RESP}, currv, (currts, currid, currrmwc))$ to $c_{id}$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\begin{algorithm}
-%\caption{Server procedure for receiving a WRITE-1 from client $c_{id}$.}
-%\label{alg:write-1-recv}
-%\begin{algorithmic}[1]
-%\Function{Write1Recv}{$v,id,wc$}
-%	\State $resp \gets color$
-%	\If{$color = \text{GREEN}$}
-%		\State $(currts, currid, currrmws) \gets (currts+1, id, 0)$
-%		\State $currv \gets v$
-%		\State $color \gets \text{RED}$
-%	\EndIf
-%  \State \textbf{send} $(\text{WRITE-1-RESP}, (currts, currid, currrmwc), resp)$ to $c_{id}$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\begin{algorithm}
-%\caption{Server procedure for receiving a WRITE-2 from client $c_{id}$.}
-%\label{alg:write-2-recv}
-%\begin{algorithmic}[1]
-%\Function{Write2Recv}{$v, \tau$}
-%  \If{$\tau > (currts, currid, currrmwc)$} \label{lst:line:write-2-overwrite-tag}
-%    \State $(currts, currid, currrmwc) \gets \tau$ \label{lst:line:write-green-set-tag}
-%    \State $currv \gets v$
-%    \State $color \gets \text{RED}$
-%  \EndIf
-%  \State \textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\begin{algorithm}
-%\caption{Server procedure for receiving a RMW from client $c_{id}$.}
-%\label{alg:rmw-recv}
-%\begin{algorithmic}[1]
-%\small
-%\Function{RMWRecv}{$f,id,wc$}
-%	\State $committed \gets \mathbf{false}$
-%	\While{$\lnot committed$}
-%		\State $b \gets \Call{ChooseNextBallot}{\null}$
-%		\State \textbf{send} $(\text{PREPARE},b)$ to all $s \in S$
-%		\State \textbf{wait} until receive $(\text{PROMISE},
-%			b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
-%			for some $Q \in \mathbb{Q}$
-%		\State $b_{max} \gets \max_{s\in Q} b_s$
-%		\If{$b \geq b_{max}$}
-%			\State $prop \gets accepted_s: accepted_s \neq \bot
-%				\land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$
-%			\State $ownProp \gets \mathbf{false}$
-%			\If{$prop = \bot$}	
-%				\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
-%				\State $v \gets v_s: \tau_s = \tau_{max}$
-%				\State $v' \gets f(v)$
-%        \State $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}
-%				\State $ownProp \gets \mathbf{true}$
-%			\EndIf
-%			\State \textbf{send} $(\text{PROPOSE},b,prop)$ to all $s \in S$
-%			\State \textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
-%				$s \in Q'$ for some $Q' \in \mathbb{Q}$
-%			\If{$\forall s\in Q'\ldotp~b=b_s$}
-%				\If{received $(\text{PROMISE},...)$ from all $s \in S$}
-%					\State $newcolor \gets GREEN$
-%				\Else
-%					\State $newcolor \gets RED$
-%				\EndIf
-%				\State \textbf{send} $(\text{COMMIT},prop,newcolor)$ to all $s \in S$
-%				\State \textbf{wait} until receive $(\text{COMMIT-RESP})$ from all $s \in Q''$ for
-%					some $Q'' \in \mathbb{Q}$
-%				\State $committed \gets ownProp$
-%			\EndIf
-%		\EndIf
-%	\EndWhile
-%	\State \textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\begin{algorithm}
-%\caption{Server procedure for receiving a PREPARE from server $s_{id}$.}
-%\label{alg:prep-recv}
-%\begin{algorithmic}[1]
-%\Function{PrepareRecv}{$b$}
-%	\If{$b > currb$}
-%		\State $currb \gets b$
-%	\EndIf
-%	\State $color \gets \text{RED}$
-%	\State \textbf{send} $(\text{PROMISE},currb,accepted,currv,$
-%		$(currts,currid,currrmwc))$ to $s_{id}$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\begin{algorithm}
-%\caption{Server procedure for receiving a PROPOSE from server $s_{id}$.}
-%\label{alg:prop-recv}
-%\begin{algorithmic}[1]
-%\Function{ProposeRecv}{$b,prop$}
-%	\If{$b \geq currb$}
-%		\State $accepted \gets prop$
-%	\EndIf
-%	\State \textbf{send} $(\text{ACCEPT},currb)$ to $s_{id}$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\begin{algorithm}
-%\caption{Server procedure for receiving a COMMIT from server $s_{id}$.}
-%\label{alg:commit-recv}
-%\begin{algorithmic}[1]
-%\Function{CommitRecv}{$v,\tau,newcolor$}
-%	\If{$\tau > (currts,currid,currrmwc)$} \label{lst:line:commit-overwrite-tag}
-%		\State $(currts,currid,currrmwc) \gets \tau$
-%		\State $currv \gets v$		
-%		\State $color \gets newcolor$
-%	\EndIf
-%	\State $currb \gets \bot$
-%	\State $accepted \gets \bot$
-%\EndFunction
-%\end{algorithmic}
-%\end{algorithm}
-%
-%\wl{Have *any* commit reset the current ballot seems sketchy to me.  Are you sure this is okay? (I was expecting it to only do that if curr\_rmwc matched or something like that.)}
-%
-%\subsection{Correctness}
-%
-%\begin{definition}
-%In a schedule $\sigma$ produced by TUPAQ, for an update
-%$u\in updates(\sigma)$, $\tau_u = (ts_u,id_u,rmwc_u)$ is the
-%\emph{tag} assigned to $u$:
-%\begin{itemize}
-%\item{If $u\in writes(\sigma)$ and $u$ completes after
-%$\text{WRITE-1}$, $\tau_u$ is maximum tag determined on
-%line~\ref{lst:line:write-max-ts} of
-%algorithm~\ref{alg:write-client}.}
-%\item{If $u\in writes(\sigma)$ and $u$ \emph{does not} complete
-%after $\text{WRITE-1}$, $\tau_u$ is the tag determined on
-%line~\ref{lst:line:write-slow-tag-2} of
-%algorithm~\ref{alg:write-client}.}
-%\item{If $u\in rmws(\sigma)$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
-%of algorithm~\ref{alg:rmw-recv} for the proposal that is accepted and committed.}
-%\end{itemize}
-%\end{definition}
-%
-%\begin{lemma}
-%\label{lemma:unique-tags}
-%For all updates $u_1,u_2\in updates(\sigma)$, $\tau_{u_1} \neq
-%\tau_{u_2}$.
-%\end{lemma}
-%
-%\begin{definition}
-%\label{def:lin}
-%For a schedule $\sigma$ produced by TUPAQ, $L_T(\sigma)$ is a partial order
-%$<_{L_T(\sigma)}$ constructed as follows:
-%\begin{itemize}
-%\item{$\forall u_1,u_2\in updates(\sigma)\ldotp\tau_{u_1}<\tau_{u_2}\implies u_1<_{L_T(\sigma)}u_2$}
-%\item{$\forall r\in reads(\sigma)$ such that $r$ observes a value written by an update $u$, $r$ is
-%inserted immediately after $u$ in $L_T(\sigma)$. If multiple reads $r_1,r_2,...,r_n$ observe the same
-%update, the reads are arbitarily ordered, first by the $id$s of the clients who performed the reads,
-%and then by the process order for reads performed by the same client.}
-%\end{itemize}
-%\end{definition}
-%
-%\begin{lemma}
-%\label{lemma:total-order}
-%The partial order $L_T(\sigma)$ is a linearization of $ops(\sigma)$.
-%\begin{proof}
-%Lemma~\ref{lemma:unique-tags} implies that $\forall u_1,u_2\in updates(\sigma)$, either
-%$\tau_{u_1} < \tau_{u_2}$ or $\tau_{u_2} < \tau_{u_1}$. This implies that $\forall u_1,u_2\in updates(\sigma)$,
-%either $u_1 <_{L_T(\sigma)} u_2$ or $u_2 <_{L_T(\sigma)} u_1$.
-%
-%For a read $r\in reads(\sigma)$, let $u_r$ be the update that
-%$r$ observes.
-%
-%Then $\forall r_1,r_2\in reads(\sigma)$, the previous argument implies
-%that either $u_{r_1} = u_{r_2}$, $u_{r_1} <_{L_T(\sigma)} u_{r_2}$, or
-%$u_{r_2} <_{L_T(\sigma)} u_{r_1}$. If $u_{r_1}=u_{r_2}$, then by the
-%construction of $L_T(\sigma)$, either $r_1 <_{L_T(\sigma)} r_2$ or
-%$r_2 <_{L_T(\sigma)} r_1$. Otherwise, without loss of generality, suppose
-%$u_{r_1} <_{L_T(\sigma)} u_{r_2}$. The construction of $L_T(\sigma)$
-%implies that $u_{r_1} <_{L_T(\sigma)} r_1 <_{L_T(\sigma)} u_{r_2}
-%<_{L_T(\sigma)} r_2$, and therefore, $r_1 <_{L_T(\sigma)} r_2$.
-%
-%Similarly, $\forall u\in updates(\sigma),r\in reads(\sigma)$, either
-%$u=u_r$, $u<_{L_T(\sigma)}u_r$, or $u_r<_{L_T(\sigma)}u$. If $u=u_r$,
-%then by the construction of $L_T(\sigma)$, $u <_{L_T(\sigma)} r$.
-%If $u<_{L_T(\sigma)}u_r$, then the construction of $L_T(\sigma)$ implies
-%that $u<_{L_T(\sigma)}u_r<_{L_T(\sigma)}r$, and therefore, $u<_{L_T(\sigma)}r$.
-%Otherwise, $u_r<_{L_T(\sigma)}u$, the construction of $L_T(\sigma)$ implies
-%that $u_r<_{L_T(\sigma)}r<_{L_T(\sigma)}u$, and therefore, $r<_{L_T(\sigma)}u$.
-%\end{proof}
-%\end{lemma}
-%
-%\begin{lemma}
-%\label{lemma:legal}
-%The partial order $L_T(\sigma)$ is a \emph{legal} linearization
-%of $ops(\sigma)$.
-%\begin{proof}
-%Lemma~\ref{lemma:total-order} implies that $L_T(\sigma)$ is a linearization
-%of $ops(\sigma)$.
-%
-%Consider an observer $o$ that observes an update $u$.
-%\paragraph{Case 1:} ($o \in reads(\sigma)$) Because $o$ is inserted immediately
-%aftre $u$, there is no $u'$ such that $u<_{L_T(\sigma)}u'<_{L_T(\sigma)}o$.
-%\paragraph{Case 2:} ($o \in rmws(\sigma)$) By line~\ref{lst:line:rmw-tag} of
-%algorithm~\ref{alg:rmw-recv}, $\tau_o = (ts_u,id_u,rmwc_u+1)$.
-%Suppose for a contradiction that $\exists u'$ with tag such that
-%$u<_{L_T(\sigma)}u'<_{L_T(\sigma)}o$. By the construction of $L_T(\sigma)$,
-%this implies that $\tau_u < \tau_{u'} < \tau_{o}$. If $ts_u < ts_{u'}$,
-%this is a contradiction because $ts_o = ts_u < ts_{u'}$, but
-%$\tau_{u'} < \tau_o$. If $ts_u = ts_{u'}$ and $id_u < id_{u'}$,
-%this is a contradiction because $ts_o = ts_u = ts_{u'}$
-%and $id_o = id_u < id_{u'}$, but $\tau_{u'} < \tau_o$. Otherwise,
-%$ts_u = ts_{u'}$, $id_u = id_{u'}$, and
-%$rmwc_u < rmwc_{u'} \implies rmwc_u + 1 \leq rmwc_{u'}$.
-%This implies that $ts_o = ts_u = ts_{u'}$,
-%$id_o = id_u = id_{u'}$, and $rmwc_o = rmwc_u+1 \leq rmwc_{u'}$.
-%Since $L_T(\sigma)$ is a total order, $rmwc_o \neq rmwc_{u'}$, but this
-%is a contradiction because $\tau_{u'} < \tau_o$.\\
-%\end{proof}
-%\end{lemma}
-%\noindent Let the \textit{first round of communication} for an operation $op$ be:
-%\begin{itemize}
-%\item{THe $\text{READ}$ round if $op$ is a read.}
-%\item{The $\text{WRITE-1}$ round if $op$ is a write.}
-%\item{The $\text{PREPARE}$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
-%\end{itemize}
-%Let the \textit{last round of communication} for an update $u$
-%be:
-%\begin{itemize}
-%%\item{The $\text{WRITE-1}$ round if $u$ is a fast write.}
-%\item{The $\text{WRITE-2}$ round if $u$ is a write.}%slow write.}
-%\item{The $\text{COMMIT}$ round if $u$ is an rmw.}
-%\end{itemize}
-%
-%\begin{lemma}
-%\label{lemma:update-quorum}
-%Let $\tau_s = (currts_s,currid_s,currrmwc_s)$ denote the tag of a
-%server $s\in S$ when an update $u\in updates(\sigma)$ completes.
-%Then there exists a $Q\in\mathbb{Q}$ such that $\forall s\in Q\ldotp \tau_s
-%\geq \tau_u$.
-%\begin{proof}
-%Line~\ref{lst:line:write-2-overwrite-tag} of algorithm~\ref{alg:write-2-recv} and
-%line~\ref{lst:line:commit-overwrite-tag} of algorithm~\ref{alg:commit-recv} imply that
-%for all $s\in S$, $\tau_s$ monotonically increases over the course of an execution.
-%%\paragraph{Case 1:} ($u\in writes(\sigma)$ and completes after $\text{WRITE-1}$)
-%%TODO
-%\paragraph{Case 1:} ($u\in writes(\sigma)$)
-%The update $u$ propagates its tag $\tau_u$ to some quorum $Q\in\mathbb{Q}$ of
-%servers via $\text{WRITE-2}$ messages before it completes. Therefore,
-%$\forall s\in Q\ldotp \tau_s\geq\tau_u$.
-%\paragraph{Case 2:} ($u\in rmws(\sigma)$)
-%Similarly, the update $u$ propagates its tag $\tau_u$ to some quorum $Q\in\mathbb{Q}$
-%of servers via $\text{COMMIT}$ messages before it completes. Therefore,
-%$\forall s\in Q\ldotp \tau_s\geq\tau_u$.
-%\end{proof}
-%\end{lemma}
-%
-%\begin{lemma}
-%\label{lemma:rt-ww-constraint}
-%For a schedule $\sigma$ produced by TUPAQ, $\forall u_1,u_2\in
-%updates(\sigma) \ldotp u_1<_\sigma u_2\implies u_1<_{L_T(\sigma)}u_2$.
-%\begin{proof}
-%By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_{u_1}\in\mathbb{Q}$
-%such that when $u_1$ completes, $\tau_s\geq\tau_{u_1}$ for every $s\in Q_{u_1}$.
-%Let $Q_{u_2}\in\mathbb{Q}$ be the first quorum of responses for the \emph{first
-%round of communication} of $u_2$. Consider an $s\in Q_{u_1}\cap Q_{u_2}$.
-%Because $u_1$ completes before $u_2$ is invoked, $\tau_s\geq\tau_{u_1}$ when
-%the message from the \emph{first round of communication} for $u_2$ arrives at
-%$s$.
-%\paragraph{Case 1:} ($u_2\in writes(\sigma)$) By line~\ref{lst:line:write-slow-tag-2}
-%of algorithm~\ref{alg:write-client}, $ts_{u_2} = ts_{max} + 1 > ts_{max} \geq ts_s
-%\geq ts_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$, and by the construction
-%of $L_T(\sigma)$, $u_1 <_{L_T(\sigma)}u_2$.
-%\paragraph{Case 2:} ($u_2\in rmws(\sigma)$) By line~\ref{lst:line:rmw-tag} of
-%algorithm~\ref{alg:rmw-recv}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
-%> \tau_{max} \geq \tau_s \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$,
-%and by the construction of $L_T(\sigma)$, $u_1 <_{L_T(\sigma)}u_2$.
-%\end{proof}
-%\end{lemma}
-%
-%\begin{lemma}
-%\label{lemma:rt-wr-constraint}
-%For a schedule $\sigma$ produced by TUPAQ, $\forall u\in updates(\sigma)
-%\forall o\in observers(\sigma)\ldotp u<_\sigma o\implies u<_{L_T(\sigma)}o$.
-%\begin{proof}
-%By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_u\in\mathbb{Q}$
-%such that when $u$ completes, $\tau_s\geq\tau_u$ for every $s\in Q_u$.
-%Let $Q_o\in\mathbb{Q}$ be the first quorum of responses for the \emph{first
-%round of communication} of $o$. Consider an $s\in Q_u\cap Q_o$.
-%Because $u$ completes before $o$ is invoked, $\tau_s\geq\tau_u$ when
-%the message from the \emph{first round of communication} for $o$ arrives at
-%$s$. There are two cases:
-%\paragraph{Case 1:} ($o\in reads(\sigma)$) Let $u'$ be the update that $o$ observes.
-%If $u'=u$ then by the construction of
-%$L_T(\sigma)$, $u<_{L_T(\sigma)}o$. Otherwise, by line~\ref{lst:line:read-max-ts} of
-%algorithm~\ref{alg:read-client}, $\tau_{u'}=\tau_{max}\geq\tau_s\geq\tau_u$. In
-%conjunction with lemma~\ref{lemma:unique-tags}, $\tau_{u'} > \tau_u$. By the
-%construction of $L_T(\sigma)$, $u<_{L_T(\sigma)}u'<_{L_T(\sigma)}o$, so $u<_{L_T(\sigma)}o$.
-%\paragraph{Case 2:} ($o\in rmws(\sigma)$) This case is identical to Case 2 of lemma~\ref{lemma:rt-ww-constraint}.
-%\end{proof}
-%\end{lemma}
-%
-%
-%\begin{theorem}
-%Every schedule $\sigma$ produced by TUPAQ satisfies \emph{V-Regularity}.
-%\begin{proof}
-%By lemma~\ref{lemma:legal}, let $L_T(\sigma)$ be a legal linearization of
-%$ops(\sigma)$. Lemmas~\ref{lemma:rt-ww-constraint} and~\ref{lemma:rt-wr-constraint}
-%imply the thesis.
-%\end{proof}
-%\end{theorem}
+\wl{It might be clearer to keep the code for clients all together with global variables defined at the top. Same for servers. (With RMW still separated out.)}
+
+\wl{Have *any* commit reset the current ballot seems sketchy to me.  Are you sure this is okay? (I was expecting it to only do that if curr\_rmwc matched or something like that.)}
