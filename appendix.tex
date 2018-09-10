@@ -217,6 +217,20 @@ be:
 \item{The $\text{COMMIT}$ round if $u$ is an rmw.}
 \end{itemize}
 
+For a read-modify-write operation $rmw \in \rmws{\sigma}$, the \emph{coordinator}
+is the server $c \in S$ from which the client that invoked $rmw$ first receives a response containing
+the result of $rmw$. Note that the server $s \in S$ to which the client sent the initial $rmw$ is
+typically the coordinator, but may not be so for a variety of reasons. These reasons include, but are not
+limited to: (i) $s$ succeeded in getting $rmw$ accepted at a majority of servers, but was delayed in sending
+commit messages (in this case, another server coordinating a different request $rmw'$ may be required to
+propose, commit, and respond to $rmw$ before continuing the coordination for $rmw'$; (ii) $s$ failed after
+getting $rmw$ accepted in the previous case; (iii) $s$ failed before proposing $rmw$, so the client retried
+the request at a different server.
+
+The \emph{ballot} for a read-modify-write operationg $rmw \in \rmws{\sigma}$ is the unique ballot number used
+by the coordinator of $rmw$ in the round that it successfully proposes $rmw$ to a majority of servers (which
+must occur before the coordinator commits $rmw$ and responds to the client that invoked $rmw$).
+
 \begin{definition}
   \label{definition:tag}
   Consider a schedule $\sigma$. For an update $u\in \updates{\sigma}$,
@@ -251,7 +265,7 @@ be:
     algorithm~\ref{alg:rmw-coordinator} implies that the first server that sends the result of $u$ to
     the client that invoked $u$ has received a quorum $Q \in \mathbb{Q}$ of $\text{COMMIT-RESP}$
     messages. Line~\ref{lst:line:rmw-server-commit-apply} of algorithm~\ref{alg:rmw-server-commit}
-    implies  that each $s \ in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
+    implies  that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
     \end{proof}
 \end{lemma}
 
@@ -545,181 +559,152 @@ We can now state an important lemma that will allow us to prove the system corre
 \end{theorem}
 
 \subsection{Protocol}
+
 \begin{algorithm}
-\caption{Client read procedure.}
-\label{alg:read-client}
-\begin{algorithmic}[1]
-\Function{Read}{$k$}
-  \State \textbf{send} $(\text{READ},k,dep)$ to all $s \in S$
-  \State \textbf{wait} until receive $(\text{READ-RESP},v_s, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
-	\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
-  \State $v \gets v_s: \tau_s = \tau_{max}$ \label{lst:line:read-max-ts}
-  \State $dep \gets (k, v, \tau_{max})$
-  \State \Return $v$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Client $C::\textsc{Read}(o)$}
+  \label{alg:read-client}
+  \textbf{send} $(\text{READ},k,dep)$ to all $s \in S$\;
+  \textbf{wait} until receive $(\text{READ-RESP},v_s, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
+	$\tau_{max} \gets \max_{s\in Q} \tau_s$\;
+  $v \gets v_s: \tau_s = \tau_{max}$\; \label{lst:line:read-max-ts}
+  $dep \gets (k, v, \tau_{max})$\;
+  \Return $v$
 \end{algorithm}
 %\wl{This algorithm does not include RMW promotion yet.}
 
 \begin{algorithm}
-\caption{Client write procedure.}
-\label{alg:write-client}
-\begin{algorithmic}[1]
-\Function{Write}{$k,v$}
-  \State \textbf{send} $(\text{WRITE-1},k,v,dep)$ to all $s \in S$
-  \State $dep \gets \bot$
-  \State \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$ \label{lst:line:write-client-1-wait}
-  \State $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$ \label{lst:line:write-max-ts}
-  \State $\tau \gets (ts_{max}+1,id,0)$ \label{lst:line:write-slow-tag-2}
-  \State \textbf{send} $(\text{WRITE-2},k,v,\tau)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
- 	\State \textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ \label{lst:line:write-client-2-wait}
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Client $C::\textsc{Write}(o,v)$}
+  \label{alg:write-client}
+  \textbf{send} $(\text{WRITE-1},k,v,dep)$ to all $s \in S$\;
+  $dep \gets \bot$
+  \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$ \label{lst:line:write-client-1-wait}
+  $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$ \label{lst:line:write-max-ts}
+  $\tau \gets (ts_{max}+1,id,0)$ \label{lst:line:write-slow-tag-2}
+  \textbf{send} $(\text{WRITE-2},k,v,\tau)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
+ 	\textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ \label{lst:line:write-client-2-wait}
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Client rmw procedure.}
-\label{alg:rmw-client}
-\begin{algorithmic}[1]
-\Function{RMW}{$k,f$}
-	\State \textbf{send} $(\text{RMW},k,f,dep)$ to local $s \in S$
-  \State $dep \gets \bot$
-  \State \textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
-	\State \Return $v$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Client $C::\textsc{RMW}(o,f)$}
+  \label{alg:rmw-client}
+	\textbf{send} $(\text{RMW},k,f,dep)$ to local $s \in S$
+  $dep \gets \bot$
+  \textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
+	\Return $v$
 \end{algorithm}
 
 \subsubsection{Server Protocol}
 \begin{algorithm}
-\caption{Server procedure for receiving a READ from client $c_{id}$.}
-\label{alg:read-recv}
-\begin{algorithmic}[1]
-\Function{ReadRecv}{$k,dep$}
-  \If{$dep \neq \bot$}
-    \State $\Call{Apply}{dep}$
-  \EndIf
-  \State \textbf{send} $(\text{READ-RESP}, v[k], \tau[k])$ to $c_{id}$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Server $S::\textsc{ReadRecv}(o,dep)$}
+  \label{alg:read-recv}
+  \If{$dep \neq \bot$}{
+    $\textsc{Apply}{dep}$
+  }
+  \textbf{send} $(\text{READ-RESP}, v[k], \tau[k])$ to $c_{id}$
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Server procedure for receiving a WRITE-1 from client $c_{id}$.}
-\label{alg:write-1-recv}
-\begin{algorithmic}[1]
-\Function{Write1Recv}{$k,v,dep$}
-  \If{$dep \neq \bot$}
-    \State $\Call{Apply}{dep}$
-  \EndIf
-  \State \textbf{send} $(\text{WRITE-1-RESP}, \tau[k])$ to $c_{id}$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Server $S::\textsc{Write1Recv}(o,dep)$}
+  \label{alg:write-1-recv}
+  \If{$dep \neq \bot$}{
+    $\textsc{Apply}{dep}$
+  }
+  \textbf{send} $(\text{WRITE-1-RESP}, \tau[k])$ to $c_{id}$
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Server procedure for receiving a WRITE-2 from client $c_{id}$.}
-\label{alg:write-server-2}
-\begin{algorithmic}[1]
-\Function{Write2Recv}{$k,v,\tau$}
-  \State $\Call{Apply}{(k,v,\tau)}$ \label{lst:line:write-server-2-apply}
-  \State \textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Server $S::\textsc{Write2Recv}(o,v,\tau)$}
+  \label{alg:write-server-2}
+  $\textsc{Apply}{(o,v,\tau)}$\; \label{lst:line:write-server-2-apply}
+  \textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$\;
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Server procedure for receiving a RMW from client $c_{id}$.}
-\label{alg:rmw-coordinator}
-\begin{algorithmic}[1]
-\small
-\Function{RMWRecv}{$k,f,dep$}
-	\State $committed \gets \mathbf{false}$
-	\While{$\lnot committed$}
-		\State $b \gets \Call{ChooseNextBallot}{\null}$
-	  \State \textbf{send} $(\text{PREPARE},b,dep)$ to all $s \in S$
-    \State $dep \gets \bot$
-		\State \textbf{wait} until receive $(\text{PROMISE},
+  \DontPrintSemicolon
+  \caption{$Coordinator::\textsc{DoRMW}(o,f,dep)$}
+  %\label{alg:rmw-coordinator}
+  \small
+	$committed \gets \mathbf{false}$\;
+  \While{$\lnot committed$}{
+		$b \gets \textsc{ChooseNextBallot}{\null}$
+	  \textbf{send} $(\text{PREPARE},b,dep)$ to all $s \in S$
+    $dep \gets \bot$
+		\textbf{wait} until receive $(\text{PROMISE},
 			b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
-			for some $Q \in \mathbb{Q}$
-		\State $b_{max} \gets \max_{s\in Q} b_s$
-		\If{$b \geq b_{max}$}
-			\State $prop \gets accepted_s: accepted_s \neq \bot
-				\land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$
-			\State $ownProp \gets \mathbf{false}$
-			\If{$prop = \bot$}	
-				\State $\tau_{max} \gets \max_{s\in Q} \tau_s$
-				\State $v \gets v_s: \tau_s = \tau_{max}$
-				\State $v' \gets f(v)$
-        \State $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}
-				\State $ownProp \gets \mathbf{true}$
-			\EndIf
-		  \State \textbf{send} $(\text{PROPOSE},b,prop)$ to all $s \in S$
-			\State \textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
-				$s \in Q'$ for some $Q' \in \mathbb{Q}$
-			\If{$\forall s\in Q'\ldotp~b=b_s$}
-				\State \textbf{send} $(\text{COMMIT},prop)$ to all $s \in S$
-				\State \textbf{wait} until receive $(\text{COMMIT-RESP})$ from all $s \in Q''$ for
+			for some $Q \in \mathbb{Q}$\;
+		$b_{max} \gets \max_{s\in Q} b_s$\;
+    \If{$b \geq b_{max}$}{
+			$prop \gets accepted_s: accepted_s \neq \bot
+				\land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$\;
+			$ownProp \gets \mathbf{false}$\;
+      \If{$prop = \bot$}{	
+				$\tau_{max} \gets \max_{s\in Q} \tau_s$\;
+				$v \gets v_s: \tau_s = \tau_{max}$\;
+				$v' \gets f(v)$\;
+        $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}\;
+				$ownProp \gets \mathbf{true}$\;
+      }
+		  \textbf{send} $(\text{PROPOSE},b,prop)$ to all $s \in S$\;
+			\textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
+				$s \in Q'$ for some $Q' \in \mathbb{Q}$\;
+      \If{$\forall s\in Q'\ldotp~b=b_s$}{
+				\textbf{send} $(\text{COMMIT},prop)$ to all $s \in S$
+				\textbf{wait} until receive $(\text{COMMIT-RESP})$ from all $s \in Q''$ for
           some $Q'' \in \mathbb{Q}$ \label{lst:line:rmw-coordinator-commit-wait}
-				\State $committed \gets ownProp$
-			\EndIf
-		\EndIf
-	\EndWhile
-	\State \textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
-\EndFunction
-\end{algorithmic}
+				$committed \gets ownProp$
+      }
+    }
+  }
+	\textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Server procedure for receiving a PREPARE from server $s_{id}$.}
-\label{alg:prep-recv}
-\begin{algorithmic}[1]
-\Function{PrepareRecv}{$k,b,dep$}
-  \If{$dep \neq \bot$}
-    \State $\Call{Apply}{dep}$
-  \EndIf
-  \If{$b > b_{promised}[k]$}
-    \State $b_{promised}[k] \gets b$
-	\EndIf
-  \State \textbf{send} $(\text{PROMISE},b_{promised}[k],accepted[k],v[k],\tau[k])$ to $s_{id}$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Server $S::\textsc{PrepareRecv}(o,b,dep)$}
+  %\label{alg:rmw-server-prepare}
+    \If{$dep \neq \bot$}{
+      $\textsc{Apply}{dep}$
+    }
+    \If{$b > b_{promised}[o]$} {
+      $b_{promised}[o] \gets b$
+    }
+    \textbf{send} $(\text{PROMISE},b_{promised}[o],accepted[o],v[o],\tau[o])$ to $s_{id}$
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Server procedure for receiving a PROPOSE from server $s_{id}$.}
-\label{alg:prop-recv}
-\begin{algorithmic}[1]
-\Function{ProposeRecv}{$k,b,prop$}
-  \If{$b \geq b_{promised}[k]$}
-    \State $accepted[k] \gets prop$
-	\EndIf
-  \State \textbf{send} $(\text{ACCEPT},b_{promised}[k])$ to $s_{id}$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Server $S::\textsc{ProposeRecv}(o,b,prop)$}
+  %\label{alg:rmw-server-propose}
+    \If{$b \geq b_{promised}[o]$}{
+      $accepted[o] \gets prop$
+    }
+    \textbf{send} $(\text{ACCEPT},b_{promised}[o])$ to $s_{i}$
 \end{algorithm}
 
 \begin{algorithm}
-\caption{Server procedure for receiving a COMMIT from server $s_{id}$.}
-\label{alg:rmw-server-commit}
-\begin{algorithmic}[1]
-\Function{CommitRecv}{$k,v,\tau$}
-  \State $\Call{Apply}{(k,v,\tau)}$ \label{lst:line:rmw-server-commit-apply}
-  \State $accepted[k] \gets \bot$
-\EndFunction
-\end{algorithmic}
+  \DontPrintSemicolon
+  \caption{Server $S::\textsc{CommitRecv}(o,v,\tau)$}
+  %\label{alg:rmw-server-commit}
+    $\textsc{Apply}{(o,v,\tau)}$ \label{lst:line:rmw-server-commit-apply}\;
+    \If{$\tau > accepted[k].\tau$}{
+      $accepted[k] \gets \bot$
+    }
+    \textbf{send} $(\text{ACK})$ to $s_{id}$
 \end{algorithm}
 
 \begin{algorithm}
-  \caption{Server procedure for applying a (key, value, tag) tuple.}
+  \DontPrintSemicolon
+  \caption{Server $S::\textsc{Apply}(o,v,\tau)$}
   \label{alg:apply}
-  \begin{algorithmic}[1]
-    \Function{Apply}{$k,v,\tau$}
-      \If{$\tau > \tau[k]$} \label{lst:line:tag-monotonic-increase-check} 
-        \State $\tau[k] \gets \tau$ \label{lst:line:tag-monotonic-increase-update}
-        \State $v[k] \gets v$		
-      \EndIf
-    \EndFunction
-  \end{algorithmic}
+  \If{$\tau > \tau[k]$}{ \label{lst:line:tag-monotonic-increase-check} 
+    $\tau[k] \gets \tau$\; \label{lst:line:tag-monotonic-increase-update}
+    $v[k] \gets v$\;
+  }
 \end{algorithm}
 
