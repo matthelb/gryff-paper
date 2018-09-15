@@ -1,6 +1,10 @@
-\section{\sys{} Design}
+\section{Preliminaries}
+Before describing \sys{} we define the system model and specification. Then, we provide a
+brief overview of the seminal ABD protocol~\cite{abd} for emulating shared atomic registers
+via message passing.
 
-\subsection{Preliminaries}
+\subsection{Model}
+\label{subsec:model}
 We consider a set of processors $P$ that communicate with each other over \emph{reliable}
 message-passing channels such that every message sent is received exactly once. Both
 communication and local processing is \emph{asynchronous}: messages may be delivered after
@@ -23,29 +27,32 @@ set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1
 $Q_1 \cap Q_2 \neq \emptyset$.
 
 \subsection{ABD Primer}
-\sys{}'s read and write protocols build upon the seminal ABD protocol~\cite{abd} for emulating shared atomic registers
-via message passing. We briefly review ABD and discuss the intuition behind its correctness.
+ABD provides the abstraction of a single shared object with read/write semantics. Each server $s$ stores
+the current value $v_s$ and current tag $\tau_s$ of the shared object. A tag $\tau = (ts, cid)$ is composed
+of a logical timestamp $ts$ and the id of the client $cid \in \mathbb{N}$ that wrote the value with which
+the tag is associated. Tags are compared lexicographically, so that $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor
+(ts_1 = ts_2 \land cid_1 < cid_2)$. Clients must be assigned unique ids.
 
 \subsubsection{Write Protocol}
-The write protocol has two phases: a timestamp selection phase and a value propagation phase.
-A client begins a write by sending timestamp selection messages to each server. A server $s$ responds to
-a timestamp selection message with its current timestamp $ts_s$. When the client receives responses from
-a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum timestamp $ts_{max} = \max_{s \in Q} ts_s$
-contained in these responses and selects the timestamp $t$ of the value $v$ to be written as $t = t_{max} + 1$.
-The client then begins the second phase by sending value propagation messages containing the value-timestamp pair
-$(v,t)$ to each server. When a server receives a value propagation message containing $(v,t)$, it overwrites its
-current value $v_s$ with $v$ if the timestamp of the new value $t$ is larger than the current timestamp $t_s$
-and sends an acknowledgement to the client. When the client receives responses from a quorum $Q' \in \mathbb{Q}$
-of servers, it completes the operation.
+The write protocol has two phases: a tag selection phase and a value propagation phase.
+A client with id $cid$ begins a write by sending tag selection messages to each server.
+A server $s$ responds to a tag selection message with $\tau_s$. When the client receives responses from
+a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum tag $\tau_{max} = (ts_{max}, cid_{max}) =
+\max_{s \in Q} \tau_s$ contained in these responses and selects the tag $\tau$ of the value $v$ to be written
+as $\tau = (ts_{max} + 1, cid)$. The client then begins the second phase by sending value propagation messages
+containing the value-tag pair $(v,\tau)$ to each server. When a server receives a value propagation message
+containing $(v,\tau)$, it overwrites its current value $v_s$ with $v$ if the tag of the new value
+$\tau$ is larger than the current tag $\tau_s$ and sends an acknowledgement to the client. When the
+client receives responses from a quorum $Q' \in \mathbb{Q}$ of servers, it completes the operation.
 
 \subsubsection{Read Protocol}
 The read protocol resembles the write protocol, as it has two phases: a read phase
 and a value propagation phase. A client begins a read by sending read messages to each server. A server $s$
-responds to a read message with its current value $v_s$ and its current timestamp $ts_s$. When the client
-receives responses from a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum timestamp
-$ts_{max} = \max_{s \in Q} ts_s$ contained in these responses and selects the value $v$ corresponding to
-the maximum timestamp as the value to be read. The client then begins the second phase by sending value
-propagation messages containing the value-timestamp pair $(v,t_{max})$. The rest of the protocol is
+responds to a read message with its current value $v_s$ and its current tag $\tau_s$. When the client
+receives responses from a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum tag
+$\tau_{max} = \max_{s \in Q} \tau_s$ contained in these responses and selects the value $v$ corresponding to
+$\tau_{max}$ as the value to be read. The client then begins the second phase by sending value
+propagation messages containing the value-tag pair $(v,\tau_{max})$. The rest of the protocol is
 identical to the second phase of the write protocol.
 
 \subsubsection{Discussion}
@@ -53,26 +60,102 @@ ABD relies on the quorum intersection property to ensure linearizability. When t
 $op_2$ are ordered in real time such that the response of $op_1$ comes before the invocation of $op_2$,
 the quorum intersection property implies that at least one server $s$ that received a message during the
 value propagation phase of $op_1$ subsequently received a message during the first phase of $op_2$.
-Thus, the timestamp returned from $s$ to the client during the first phase of $op_2$ will necessarily reflect
-the timestamp propagated by $op_1$ (or some larger timestamp). Consequently, a total order constructed from
-the lexicographic order of the tags associated with each operation respects the constraints of linearizability.
+Thus, the tag returned from $s$ to the client during the first phase of $op_2$ will necessarily reflect
+the tag propagated by $op_1$ (or some larger tag).
+
+If two clients concurrently attempt to write to the shared object, they may choose the same timestamp
+for their write values. The client id portion of the tag is necessary for breaking these ties;
+because each client has a unique id, the order of the two writes will be consistent
+at all servers that receive messages for the value propagation phases of both writes.
 
 Observe that the second phase during the read protocol can be omitted if all of the timestamps in
 the quorum of responses to the read messages are the same. In this case, the value that the client
 chooses to read already exists at quorum of servers, so propagating the value in a second phase
 would be redundant. Furthermore, the second phase is only necessary to ensure linearizability.
-A variant of ABD that ensures regularity can always omit the second phase of the read protocol
+A variant of ABD that ensures regularity (ABD-Reg) can always omit the second phase of the read protocol
 because regularity does not require read operations to be ordered relative to each other
 in their real time order.
 
-\subsection{Overview}
+\section{\sys{} Design Overview}
 \sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
-without sacrificing the benefits of strong consistency and strong synchronization primitives. To do so,
-\sys{} uses a lightweight shared register protocol based on the regular variant of ABD for read and write
-operations and uses a Paxos-like protocol for read-modify-write operations.
+without sacrificing the benefits of strong consistency and strong synchronization primitives.
+To do so, \sys{} uses a protocol based on ABD-Reg for read and write operations and a protocol
+based on Paxos for read-modify-write operations (rmws). We state the properties of the system
+before discussing how \sys{} achieves these properties.
 
-\paragraph{From Regular to Regular Sequential}
-\paragraph{Read-Modify-Writes without the Log}
+\subsection{Properties}
+\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with regulary sequential
+consistency.
+
+As in ABD and Paxos, \sys{} communicates with quorums of servers. Any quorum system that provides
+the quorum intersection property is sufficient, but the majority quorum system achieves maximum
+fault tolerance and the best wide-area network latency. If there are $n = |S| = 2f + 1$ servers,
+then each quorum contains exactly $f+1$ servers. Reads and writes can make progress when at most
+$f$ servers have failed. Rmws can also tolerate $f$ failures, although they
+are not guaranteed to make progress in the presence of concurrent rmws. Like Paxos, progress can
+be guaranteed by assuming the existence of the $\Omega$ failure detector~\ref{omegafailure} or
+partial network synchrony~\ref{dls}.
+
+Read operations always terminate after a single round of communication and write operations
+always terminate after two rounds of communication. Rmws terminate
+after three rounds of communication in the normal case.
+
+\subsection{From Regular to Regular Sequential}
+\sys{} enforces regular sequential consistency on top of ABD-Reg with a \emph{dependency tracking}
+mechanism. When a client observes a value via a read, it records the value as a dependency and is
+required to propagate the dependency to a quorum of servers when it next performs any operation.
+When a server receives a message for any operation that contains a dependency, it first applies
+the dependency to its local state before processing the message.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=2in]{figs/not-sequential-crop.pdf}
+  \caption{Not sequentially consistent.}
+  \label{fig:not-sequential}
+\end{figure}
+To see why this mechanism is necessary, consider the execution of ABD-Reg in
+Figure~\ref{fig:not-sequential}. Client $c_2$ observes an ongoing write to $x$
+by $c_1$. Because the write is ongoing, a regularity does not require
+that a later read from $c_3$ for the same object $x$ will see the same value as
+seen by $c_2$. This is, however, required for sequential consistency when $c_3$
+has observed values for other objects that were written by $c_2$ after $c_2$ observed
+the new value for $x$.
+
+With the mechanism, client $c_2$ records the new value for $x$ as a dependency after
+its read completes. Then, the subsequent write to $y$ propagates the new value of $x$
+to a quorum of servers before the new value for $y$ is observable at any server.
+
+In general, this mechanism ensures that clients only observe a particular value if the
+values that precede the observed value have been propagated to a quorum. A formal
+explanation for how the dependency tracking mechanism syngergizes with the quorum
+communications patterns of \sys{} to ensure regular sequential consistency is in
+Appendix~\ref{appendix:correctness}.
+
+\subsection{Incorporating Read-Modify-Writes}
+Unlike a write operation, the result of an rmw depends on the state of the object being
+modified at the time that the operation is executed. 
+
+\sys{} side-steps this challenge by choosing a tag for the rmw that indivisbly binds it
+to its base update, so that no other update can be ordered between the base update and
+the rmw. This is accomplished with a third element in each tag: an rmw counter $rmwc$.
+The $rmwc$ is lower order than the client id $cid$ such that $\tau_1 < \tau_2 \iff
+ts_1 < ts_2 \lor (ts_1 = ts_2 \land cid_1 < cid_2) \lor (ts_1 = ts_2 \land cid_1 = cid_2
+\land rmwc_1 < rmwc_2)$. Once a base update $u$ with tag $\tau_u = (ts_u, cid_u, rmwc_u)$
+has been established for the rmw, the rmw chooses its tag $\tau$ to be $(ts_u, cid_u, rmwc_u + 1)$.
+Since the $rmwc$ is exactly one larger than the base update (and the other fields are equal),
+no tag can exist between $\tau_u$ and $\tau$.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=1.7in]{figs/cytokinetic_timestamps-crop.pdf}
+  \caption{Read-modify-write operations are ordered after their base updates by cloning the logical timestamp
+  and client id of their base update and incrementing the rmwc.}
+  \label{fig:cytokinetic}
+\end{figure}
+Write operations, as in ABD, increment the highest order field in the tag. As a result, even when
+a write operation is concurrent with an rmw, its tag will necessarily order the operation either
+before the base update of the rmw or after the rmw. This ordering is demosntrated in
+Figure~\ref{fig:cytokinetic}.
 
 \subsection{Protocols}
 \sys{} uses the ABD read and write protocols as its base to implement the shared object interface.
@@ -177,7 +260,6 @@ rmw operation once it receives a quorum of acknowledgements for its committed pr
   \label{alg:rmw-coordinator}
   $b \gets \textsc{ChooseNextBallot}()$\;
   \textbf{send} $(\text{PREPARE},o,b,dep)$ to all $s \in S$\;
-  $dep \gets \bot$\;
   \textbf{wait} until receive $(\text{PROMISE},
     b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
     for some $Q \in \mathbb{Q}$\;
@@ -243,106 +325,6 @@ phase, the coordinator's may not be allowed to propose its own read-modify-write
 a server that responded in the first phase already accepted a proposal. In general, the coordinator
 must restart the coordination process when it fails to commit its own operation (taking care to propose
 and commit any outstanding proposals before restarting).
-
-\subsection{Old}
-\sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
-without sacrificing the benefits of strong consistency and strong synchronization primitives. In order
-to do so, \sys{} builds on low cost quorum protocols to provide read and write operations, which comprise
-an overwhelming fraction of the operations in large applications. \sys{} provides strong synchronization
-primitives through read-modify-write (rmw) operations with a Paxos-based protocol.
-
-There are two challenges in achieving the aforementioned properties. First, though quorum protocols are
-better suited to provide read and write operations than Paxos-based protocols,
-there do not exist any quorum protocols that provide fast reads and a strong consistency model which both ensures
-application correctness and reduces user visible anomalies. Namely, it is impossible to provide linearizable read and write
-operations where all reads terminate after one round of communication~\cite{fastreads}. On the other hand, a simple
-variant of ABD can provide regular read and write operations, but regularity admits incorrect executions. \sys{} reconciles
-this tension by targeting regular sequential consistency.
-
-Second, the result of a rmw operation, unlike with write operations, depends on the result of the previous
-update to the object being modified in the total ordering of operations. Paxos-based protocols resolve this issue
-by placing all operations in log positions of a totally ordered log, guaranteeing that when a rmw operation
-is executed, it will be on the state of the object resulting from the last update to the object in the log. Previous
-approaches to combining rmw operations with quorum-based read and write operations similarly assign
-rmw operations to log positions, which requires the existence of a leader to maintain the log and
-assign positions. \sys{} takes a novel approach to ordering rmw operations with respect to read and
-write operations by directly inserting rmw operations into the appropriate locations in the read and
-write operation total order via cytokinetic timestamping.
-
-\subsection{From Regular to Regular Sequential}
-\begin{figure}
-  \centering
-  \includegraphics[width=1.6in]{figs/not-sequential-crop.pdf}
-%  \caption{An execution that is not sequentially consistent.}
-  \caption{Not sequentially consistent.}
-  \label{fig:not-sequential}
-\end{figure}
-Regularity is nearly a direct consequence of quorum protocols which enforce that their read and write operations
-communicate with intersecting sets of servers. From the definition of regularity, a read not concurrent with a write
-must return the value of the latest completed write, and this can always be done since a read operation will communicate
-with at least one server that received the latest completed write.
-
-Enforcing sequential consistency with quorum protocols is not as straightforward because read operations can observe
-the state of partially completed writes. Consider the execution in figure~\ref{fig:not-sequential}. Client $c_2$
-observes an ongoing write to $x$ by $c_1$. Because the write is ongoing, a regular quorum protocol does not guarantee
-that a later read from $c_3$ for the same object $x$ will see the same value as $c_2$. This is, however, a problem
-when $c_3$ has observed values for other objects that were written by the same client $c_2$ that observed the new
-value for $x$.
-
-In general, the process order constraint that sequential consistency imposes on the total order of operations
-requires that once a value has been read by a processor, any reads to the same object that follow initial read in
-processor order must see the same value or a more recently updated value with respect to the total order. Thus,
-reads form dependencies between the update that wrote the read value and later values that are written by
-the reading processor. A formal treatment of these constraints has been explored by Mizuno et al~\cite{sequentializability}.
-
-\sys{} ensures that executions remain sequential by explicitly tracking these dependencies on clients and forcing
-operations that update object states to propagate their dependencies to servers. When a client reads the state of an
-object, it adds the specific update that produced the state to a \emph{dependency list}. When a client performs
-a write or rmw operation, the current list of dependencies is propagated to a majority of servers,
-ensuring that future reads will see these dependencies.
-
-\subsection{Ordering Read-Modify-Writes with Cytokinetic Timestamps}
-\begin{figure}
-  \centering
-  \includegraphics[width=1.7in]{figs/cytokinetic_timestamps-crop.pdf}
-  \caption{Read-modify-write operations are ordered after their base updates by cloning the logical timestamp
-  and client id of their base update and incrementing the rmwc.}
-  \label{fig:cytokinetic}
-\end{figure}
-Read-modify-write operations are ordered after the updates on which they execute with \emph{cytokinetic timestamps}.
-Typically quorum protocols use a logical timestamp field to order updates and a client id field to break ties between
-concurrent updates with the same logical timestamp. Cytokinetic timestamps introduce a third field called the
-\emph{rmw counter} that ensures no update falls between a rmw and the update on which
-it executes. Figure~\ref{fig:cytokinetic} demonstrates how this ordering works.
-Read-modify-writes grow outward from left to right, splitting off from the base update on which the execute by cloning
-the logical timestamp and client id and incrementing the rmw count. Write operations that occur
-stem the horizontal timestamp growth by always using a higher logical timestamp, which is the highest order field, than
-any of the timestamps they observe during their execution. Because write operations do not modify the rmw
-count and rmw operations do not modify the logical timestamp or client id, it is impossible for a write
-operation to be inserted between a rmw and its base update. Then all that remains is to guarantee that
-rmw operations do not illegally insert themselves between other rmw operations. The design
-of our rmw protocol, which is based on Paxos, ensures this property.
-
-\subsection{TUPAQ Design Sketch}
-TUPAQ provides regular sequential consistency for read, write, and rmw operations. % on an object.
-Reads complete in one round trip to the nearest majority of servers and track dependencies.
-Writes complete in two round trips to the nearest majority of servers.
-The first round establishes a timestamp for the write.
-The second round applies the write and any outstanding dependencies.
-
-Read-modify-writes complete in three round trips to the nearest quorum of servers when there is not contention;
-when there is contention they take a potentially unbounded number of round trips.
-The rmw protocol is similar to two-phase Paxos (Basic Paxos) including its third, commit, phase.
-The first phase is the prepare phase from Paxos with the additions of reading current values to establish the base operation from this rmw and applying dependencies.
-The second phase is the accept phase from Paxos, but instead of proposing values for log positions, values are proposed
-for cytokinetic timestamps.
-The third phase is the commit phase from Paxos with the modification of being on path for the rmw.
-The ballot numbers used in the protocol are global---i.e., they apply to all proposals---because this allows us to extract
-promises from the servers in the first phase before the timestamps is determined.
-
-Regularity is provided by write and rmws being applied to a majority of servers before returning in combination with reads and rmws observing state from a majority of servers.
-Sequential consistency is provided by reads tracking dependencies in combination with writes and rmws applying them.
-The total order of operations in the system is defined by their cytokinetic timestamps, an example of which is shown in Figure~\ref{fig:cytokinetic}.
 
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 
