@@ -57,9 +57,12 @@ slow or failed servers, and concurrent storage requests further delay responses 
 
 Tail latency is of particular importance for large-scale web applications, where end-user
 requests for high-level application objects, such as web pages, fan-out into hundreds or
-thousands of sub-requests to storage services~\cite{tailatscale}. These requests typically
-do not complete until all sub-requests complete. Thus, the median user perceived latency is
-determined by the tail end of the storage system's latency distribution.
+thousands of sub-requests to storage services~\cite{tailatscale}. For example, web pages
+may contain up to 5 or 10 regions, each of which contains tens of objects and dependent
+objects, that must load before users perceive the pages as completely loaded~\ref{kelton2017improving}.
+Median user perceived load time thus depends on the maximum of tens or hundreds of object
+loads, which is dictated by the tail of the latency distribution for storage accesses.
+
 
 Paxos and related protocols demonstrate this tradeoff. In order to provide strong consistency
 and strong synchronization primitives through the command log, commands
