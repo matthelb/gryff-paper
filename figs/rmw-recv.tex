@@ -1,0 +1,27 @@
+\DontPrintSemicolon
+\caption{Coordinator::$\textsc{DoRMW}(o,f,dep)$}
+$b \gets \textsc{ChooseNextBallot}()$\;
+\textbf{send} $(\text{PREPARE},o,b,dep)$ to all $s \in S$\;
+\textbf{wait} until receive $(\text{PROMISE},
+  b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
+  for some $Q \in \mathbb{Q}$\;
+$b_{max} \gets \max_{s\in Q} b_s$\;
+\If{$b = b_{max}$}{
+  $prop \gets accepted_s: accepted_s \neq \bot
+    \land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$\;
+  \If{$prop = \bot$}{	
+    $\tau_{max} \gets \max_{s\in Q} \tau_s$\;
+    $v \gets v_s: \tau_s = \tau_{max}$\;
+    $v' \gets f(v)$\;
+    $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}\;
+  }
+  \textbf{send} $(\text{PROPOSE},o,b,prop)$ to all $s \in S$\;
+  \textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
+    $s \in Q'$ for some $Q' \in \mathbb{Q}$\;
+  \If{$\forall s\in Q'\ldotp~b=b_s$}{
+    \textbf{send} $(\text{COMMIT},o,prop)$ to all $s \in S$\;
+    \textbf{wait} until receive $(\text{ACK})$ from all $s \in Q''$ for
+      some $Q'' \in \mathbb{Q}$\; \label{lst:line:rmw-coordinator-commit-wait}
+    \textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
+  }
+}

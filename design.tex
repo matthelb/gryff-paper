@@ -24,7 +24,8 @@ $o \in O$ exposes the following interface to applications:
 A subset of processors $S \subseteq P$ are servers that store the values of the collection of 
 shared objects. A \emph{quorum system} $\mathbb{Q} \subseteq \mathcal{P}(S)$ over $S$ is a
 set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
-$Q_1 \cap Q_2 \neq \emptyset$.
+$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of servers in a particular
+quorum system and the size of such a set.
 
 \subsection{ABD Primer}
 ABD provides the abstraction of a single shared object with read/write semantics. Each server $s$ stores
@@ -37,40 +38,40 @@ the tag is associated. Tags are compared lexicographically, so that $\tau_1 < \t
 The write protocol has two phases: a tag selection phase and a value propagation phase.
 A client with id $cid$ begins a write by sending tag selection messages to each server.
 A server $s$ responds to a tag selection message with $\tau_s$. When the client receives responses from
-a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum tag $\tau_{max} = (ts_{max}, cid_{max}) =
+a quorum $Q \in \mathbb{Q}$, it determines the maximum tag $\tau_{max} = (ts_{max}, cid_{max}) =
 \max_{s \in Q} \tau_s$ contained in these responses and selects the tag $\tau$ of the value $v$ to be written
 as $\tau = (ts_{max} + 1, cid)$. The client then begins the second phase by sending value propagation messages
-containing the value-tag pair $(v,\tau)$ to each server. When a server receives a value propagation message
-containing $(v,\tau)$, it overwrites its current value $v_s$ with $v$ if the tag of the new value
-$\tau$ is larger than the current tag $\tau_s$ and sends an acknowledgement to the client. When the
-client receives responses from a quorum $Q' \in \mathbb{Q}$ of servers, it completes the operation.
+containing $(v,\tau)$ to each server. When a server receives such a message,
+it overwrites its current value $v_s$ with $v$ if the tag of the new value
+$\tau$ is larger than its current tag $\tau_s$ and sends an acknowledgement to the client. When the
+client receives responses from a quorum $Q' \in \mathbb{Q}$, it completes the operation.
 
 \subsubsection{Read Protocol}
 The read protocol resembles the write protocol, as it has two phases: a read phase
 and a value propagation phase. A client begins a read by sending read messages to each server. A server $s$
 responds to a read message with its current value $v_s$ and its current tag $\tau_s$. When the client
-receives responses from a quorum $Q \in \mathbb{Q}$ of servers, it determines the maximum tag
+receives responses from a quorum $Q \in \mathbb{Q}$, it determines the maximum tag
 $\tau_{max} = \max_{s \in Q} \tau_s$ contained in these responses and selects the value $v$ corresponding to
 $\tau_{max}$ as the value to be read. The client then begins the second phase by sending value
-propagation messages containing the value-tag pair $(v,\tau_{max})$. The rest of the protocol is
+propagation messages containing $(v,\tau_{max})$. The rest is
 identical to the second phase of the write protocol.
 
 \subsubsection{Discussion}
 ABD relies on the quorum intersection property to ensure linearizability. When two operations $op_1$ and
 $op_2$ are ordered in real time such that the response of $op_1$ comes before the invocation of $op_2$,
-the quorum intersection property implies that at least one server $s$ that received a message during the
-value propagation phase of $op_1$ subsequently received a message during the first phase of $op_2$.
-Thus, the tag returned from $s$ to the client during the first phase of $op_2$ will necessarily reflect
-the tag propagated by $op_1$ (or some larger tag).
+the quorum intersection property and that each phase waits for a quorum of responses implies that at least
+one server $s$ that received a message (and responded) during the value propagation phase of $op_1$ subsequently
+received a message (and responded) during the first phase of $op_2$. Thus, the tag returned from $s$ to the
+client during the first phase of $op_2$ will necessarily reflect the tag propagated by $op_1$ (or some larger tag).
 
 If two clients concurrently attempt to write to the shared object, they may choose the same timestamp
 for their write values. The client id portion of the tag is necessary for breaking these ties;
 because each client has a unique id, the order of the two writes will be consistent
 at all servers that receive messages for the value propagation phases of both writes.
 
-Observe that the second phase during the read protocol can be omitted if all of the timestamps in
+Observe that the second phase of the read protocol can be omitted if all of the tags in
 the quorum of responses to the read messages are the same. In this case, the value that the client
-chooses to read already exists at quorum of servers, so propagating the value in a second phase
+chooses to read already exists at a quorum, so propagating the value in a second phase
 would be redundant. Furthermore, the second phase is only necessary to ensure linearizability.
 A variant of ABD that ensures regularity (ABD-Reg) can always omit the second phase of the read protocol
 because regularity does not require read operations to be ordered relative to each other
@@ -87,7 +88,7 @@ before discussing how \sys{} achieves these properties.
 \sys{} implements a collection of shared objects (\S\ref{subsec:model}) with regulary sequential
 consistency.
 
-As in ABD and Paxos, \sys{} communicates with quorums of servers. Any quorum system that provides
+As in ABD and Paxos, \sys{} communicates with quorums. Any quorum system that provides
 the quorum intersection property is sufficient, but the majority quorum system achieves maximum
 fault tolerance and the best wide-area network latency. If there are $n = |S| = 2f + 1$ servers,
 then each quorum contains exactly $f+1$ servers. Reads and writes can make progress when at most
@@ -103,7 +104,7 @@ after three rounds of communication in the normal case.
 \subsection{From Regular to Regular Sequential}
 \sys{} enforces regular sequential consistency on top of ABD-Reg with a \emph{dependency tracking}
 mechanism. When a client observes a value via a read, it records the value as a dependency and is
-required to propagate the dependency to a quorum of servers when it next performs any operation.
+required to propagate the dependency to a quorum when it next performs any operation.
 When a server receives a message for any operation that contains a dependency, it first applies
 the dependency to its local state before processing the message.
 
@@ -115,28 +116,31 @@ the dependency to its local state before processing the message.
 \end{figure}
 To see why this mechanism is necessary, consider the execution of ABD-Reg in
 Figure~\ref{fig:not-sequential}. Client $c_2$ observes an ongoing write to $x$
-by $c_1$. Because the write is ongoing, a regularity does not require
-that a later read from $c_3$ for the same object $x$ will see the same value as
+by $c_1$. Because the write is ongoing, regularity does not require
+that a later read from $c_3$ for the same object $x$ to see the same value as
 seen by $c_2$. This is, however, required for sequential consistency when $c_3$
-has observed values for other objects that were written by $c_2$ after $c_2$ observed
+has observed a value for $y$ that was written by $c_2$ after $c_2$ observed
 the new value for $x$.
 
 With the mechanism, client $c_2$ records the new value for $x$ as a dependency after
-its read completes. Then, the subsequent write to $y$ propagates the new value of $x$
-to a quorum of servers before the new value for $y$ is observable at any server.
+its read completes. The subsequent write to $y$ propagates the new value of $x$
+to a quorum in the tag selection phase before the new value for $y$ is observable at
+any server.
 
-In general, this mechanism ensures that clients only observe a particular value if the
-values that precede the observed value have been propagated to a quorum. A formal
-explanation for how the dependency tracking mechanism syngergizes with the quorum
-communications patterns of \sys{} to ensure regular sequential consistency is in
-Appendix~\ref{appendix:correctness}.
+In general, this mechanism ensures that clients only observe a value if the
+values that precede the observed value in the order of each processor have been
+propagated to a quorum. A formal explanation for how the dependency tracking
+mechanism syngergizes with the quorum communications patterns of \sys{} to
+ensure regular sequential consistency is in Appendix~\ref{appendix:correctness}.
 
 \subsection{Incorporating Read-Modify-Writes}
-Unlike a write operation, the result of an rmw depends on the state of the object being
-modified at the time that the operation is executed. 
+The difficulty posed by rmws is that the modified value must be atomically written with
+respect to the value that is read by the operation. That is, once an rmw selects its
+\emph{base update}~--~the write or rmw that wrote the value read and modified by the rmw -- 
+no concurrent update may be ordered between the base update and the rmw. 
 
 \sys{} side-steps this challenge by choosing a tag for the rmw that indivisbly binds it
-to its base update, so that no other update can be ordered between the base update and
+to its base update so that no other update can be ordered between the base update and
 the rmw. This is accomplished with a third element in each tag: an rmw counter $rmwc$.
 The $rmwc$ is lower order than the client id $cid$ such that $\tau_1 < \tau_2 \iff
 ts_1 < ts_2 \lor (ts_1 = ts_2 \land cid_1 < cid_2) \lor (ts_1 = ts_2 \land cid_1 = cid_2
@@ -152,18 +156,21 @@ no tag can exist between $\tau_u$ and $\tau$.
   and client id of their base update and incrementing the rmwc.}
   \label{fig:cytokinetic}
 \end{figure}
-Write operations, as in ABD, increment the highest order field in the tag. As a result, even when
-a write operation is concurrent with an rmw, its tag will necessarily order the operation either
-before the base update of the rmw or after the rmw. This ordering is demosntrated in
-Figure~\ref{fig:cytokinetic}.
+Write operations, as in ABD, increment the highest order field in the tag; they also reset the $rmwc$ count to 0.
+As a result, even when a write operation is concurrent with an rmw, its tag will necessarily
+order the operation either before the base update of the rmw or after the rmw. This ordering is
+demonstrated in Figure~\ref{fig:cytokinetic}. A dot at location $(x,y)$ in the graph represents an update
+with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$. Rmws are located directly to the right of
+their base updates while writes proceed downward. The total ordering of all updates based on the ordering
+of their tags (shown with arrows) consequently respects the semantics of rmws.
 
-\subsection{Protocols}
-\sys{} uses the ABD read and write protocols as its base to implement the shared object interface.
-The two technical challenges are in incorporating a read-modify-write protocol and ensuring not
-only that the system as a whole provides regularity, but that it provides regular sequential consistency.
+This mechanism allows write operations to execute concurrently with rmws without
+blocking each other from completion. However, two concurrent rmws may attempt to use the
+same base update, which should not be possible in a sequential system. To prevent this
+situation, \sys{}'s Paxos-like prepare and propose phases ensure that only
+a single rmw can select any particular tag. We discuss this in more detail in \S\ref{sec:rmw}.
 
-\emph{by here we assume we have introduced the general mechanisms of \sys{} and specifically, what
-a tag is}
+\section{\sys{} Protocol}
 
 \begin{figure}
   \fbox{\parbox{\columnwidth}{
@@ -172,36 +179,31 @@ a tag is}
       \item{$id$ - a unique natural number identifying the client.}
       \item{$dep$ - a tuple $(o, v, \tau)$ of the key $o$, value $v$,
         and tag $\tau$ of the update returned by the most recent
-        operation on this client if the most recent operation is a read,
-        otherwise $\bot$.}
+        operation on this client.}
     \end{itemize}
     Server:
     \begin{itemize}[noitemsep,nolistsep]
-      \item{$v$ - a map from objects to values where
-        initially every object is mapped to $\bot$.}
-      \item{$\tau$ - a map from objects to tags where
-        initially every object is mapped to $(0, 0, 0)$.}
-      \item{$b_{promised}$ - a map from objects to natural numbers where
-        initially every object is mapped to $0$.}
-      \item{$accepted$ - a map from objects to proposals,
-        initially empty.}
+      \item{$v$ - a map from objects to values.}
+      \item{$\tau$ - a map from objects to tags.}
+      \item{$b_{promised}$ - a map from objects to ballots.}
+      \item{$accepted$ - a map from objects to proposals.}
     \end{itemize}
   }}
   \caption{A summary of the state maintained at clients and servers in \sys{}.}
   \label{fig:state}
 \end{figure}
 
-Figure~\ref{fig:state} shows the state maintained by clients and servers. Clients
+Figure~\ref{fig:state} shows the state maintained by clients and servers in \sys{}. Clients
 maintain a $dep$ tuple denoting an update that the client has observed, but cannot
-confirm exists on a quorum of servers. For each object, a server maintains a
+confirm exists on a quorum. For each object, a server maintains a
 value and a tag, representing the current value for the object and the tag
 associated with the update that wrote the value. In addition, for each object a server
-maintains a ballot $b_{promised}$ and an accepted proposal $prop_{accepted}$ that are
+maintains a ballot $b_{promised}$ and an accepted proposal $accepted$ that are
 used in the read-modify-write protocol to ensure that each rmw is assigned a unique
 tag.
 
-\subsubsection{Read \& Write Protocols}
-The read and write protocols are the same as the regular variant of ABD with the following
+\subsection{Read \& Write Protocols}
+The read and write protocols are the same as ABD-Reg with the following
 modifications.
 \begin{itemize}
   \item{In the first phase of both read and write operations, $dep = (o,v,\tau)$ is attached
@@ -213,31 +215,32 @@ modifications.
     sets $dep$ to $(o,v,\tau)$ if the quorum of responses to the read did not all contain $(v,\tau)$.}
 \end{itemize}
 
-\subsubsection{Read-Modify-Write Protocol}
-A client invokes an rmw operation by sending an \textit{RMW} message to a server containing the
+\subsection{Read-Modify-Write Protocol}
+\label{sec:rmw}
+A client invokes an rmw by sending an \textit{RMW} message to a server containing the
 targeted object $o$, the modifying function $f(\cdot)$, and $dep$. When a server $s$ receives
-an \textit{RMW} message, it begins a three-phase coordination process to apply the rmw operation
-to the state of the system. Pseduocode for the coordinator is shown in Algorithm~\ref{alg:rmw-coordinator}.
+an \textit{RMW} message, it begins a three-phase coordination process to apply the rmw
+to the state of the system. Pseduocode for the coordinator is shown in Algorithm~\ref{alg:rmw-coordinate}.
 
 \paragraph{Prepare} In the first phase, the coordinator sends \textit{Prepare} messages to every
 server containing $o$, $dep$, and a unique ballot number $b$ that is larger than any ballot number
-of which the coordinator is aware. As shown in Algorithm~\ref{alg:rmw-server-prepare}, when a server receives
-a \textit{Prepare} message, it applies $dep$ and promises to not accept any proposals with ballot
-smaller than $b$, unless it has already promised to do so with a higher ballot $b_{promised}[o] > b$. It
-then responds with $b_{promised}$, its current value $v[o]$ and tag $\tau[o]$ for $o$, and the current proposal it
-has accepted for $o$. When the coordinator receives promises from a quorum of servers, it continues
+of which the coordinator is aware. When a server receives a \textit{Prepare} message (Algorithm~\ref{alg:rmw-server-prepare}),
+it applies $dep$ and promises to not accept any proposals with ballot smaller than $b$, unless it has
+already promised to do so with a higher ballot $b_{promised}[o] > b$. It then responds with
+$b_{promised}[o]$, its current value and tag for $o$, and the current proposal it has accepted
+for $o$. When the coordinator receives promises from a quorum of servers, it continues
 to the second phase.
 
-\paragraph{Propose} The coordinator determines if it can propose its own rmw operation or if it must
+\paragraph{Propose} The coordinator determines if it can propose its own rmw or if it must
 finish an outstanding operation by examining the set of accepted proposals returned in responses during
 the prepare phase. If any server that responded already has an accepted proposal for $o$, the coordinator
 must propose the accepted proposal corresponding to the highest ballot number. Otherwise, it is free to
-propose its own read-modify-write operation.
+propose its own rmw.
 
 To construct its own proposal, the coordinator first determines
 the maximum tag $\tau_{max} = (ts_{max},id_{max}.rmwc_{max}) = \max_{s \in Q} \tau_s$ contained in the
-responses from the first phase. The update $u_{base}$ corresponding to $\tau_{max}$ is the update on
-which $rmw$ will operate. To ensure that $rmw$ is ordered immediately after $u_{base}$ in a total order
+responses from the first phase. The update $u_{base}$ corresponding to $\tau_{max}$ is the base update
+of the rmw. To ensure that the rmw is ordered immediately after $u_{base}$ in a total order
 of all operations, the coordinator generates a \timestamp~$\tau' = (ts_{max},id_{max},rmwc_{max}+1)$.
 Next, the coordinator determines the new value $v' = f(v)$ for $o$ by applying the modifying function
 $f$ to the value $v$ written by $u_{base}$. The promised ballot $b$, $\tau'$, and $v'$ comprise the
@@ -252,76 +255,33 @@ it continues to the third phase.
 When a server receives a \textit{Commit} message (Algorithm~\ref{alg:rmw-server-commit}), it applies $(o,v',\tau')$.
 In addition, it resets its accepted proposal $accepted[o]$ if the \textit{Commit} message is for the accepted
 proposal or some proposal with a larger tag. The coordinator returns a response to the client that invoked the
-rmw operation once it receives a quorum of acknowledgements for its committed proposal.
+rmw once it receives a quorum of acknowledgements for its committed proposal.
 
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Coordinator::$\textsc{DoRMW}(o,f,dep)$}
-  \label{alg:rmw-coordinator}
-  $b \gets \textsc{ChooseNextBallot}()$\;
-  \textbf{send} $(\text{PREPARE},o,b,dep)$ to all $s \in S$\;
-  \textbf{wait} until receive $(\text{PROMISE},
-    b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
-    for some $Q \in \mathbb{Q}$\;
-  $b_{max} \gets \max_{s\in Q} b_s$\;
-  \If{$b = b_{max}$}{
-    $prop \gets accepted_s: accepted_s \neq \bot
-      \land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$\;
-    \If{$prop = \bot$}{	
-      $\tau_{max} \gets \max_{s\in Q} \tau_s$\;
-      $v \gets v_s: \tau_s = \tau_{max}$\;
-      $v' \gets f(v)$\;
-      $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}\;
-    }
-    \textbf{send} $(\text{PROPOSE},o,b,prop)$ to all $s \in S$\;
-    \textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
-      $s \in Q'$ for some $Q' \in \mathbb{Q}$\;
-    \If{$\forall s\in Q'\ldotp~b=b_s$}{
-      \textbf{send} $(\text{COMMIT},o,prop)$ to all $s \in S$\;
-      \textbf{wait} until receive $(\text{ACK})$ from all $s \in Q''$ for
-        some $Q'' \in \mathbb{Q}$\; \label{lst:line:rmw-coordinator-commit-wait}
-	    \textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
-    }
-  }
+  \label{alg:rmw-coordinate}
+  \include{figs/rmw-recv}
 \end{algorithm}
 
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{PrepareRecv}(o,b,dep)$}
   \label{alg:rmw-server-prepare}
-    \If{$dep \neq \bot$}{
-      $\textsc{Apply}(dep)$
-    }
-    \If{$b > b_{promised}[o]$} {
-      $b_{promised}[o] \gets b$
-    }
-    \textbf{reply} $(\text{PROMISE},b_{promised}[o],accepted[o],v[o],\tau[o])$
-\end{algorithm}
-\begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{ProposeRecv}(o,b,prop)$}
-  \label{alg:rmw-server-propose}
-    \If{$b \geq b_{promised}[o]$}{
-      $accepted[o] \gets prop$
-    }
-    \textbf{reply} $(\text{ACCEPT},b_{promised}[o])$
-\end{algorithm}
-\begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{CommitRecv}(o,v,\tau)$}
-  \label{alg:rmw-server-commit}
-    $\textsc{Apply}((o,v,\tau))$ \label{lst:line:rmw-server-commit-apply}\;
-    \If{$\tau > accepted[o].\tau$}{
-      $accepted[o] \gets \bot$
-    }
-    \textbf{reply} $(\text{ACK})$
+  \include{figs/rmw-server-prepare}
 \end{algorithm}
 
-The coordinator may not be able to commit the read-modify-write operation in the first
+\begin{algorithm}
+  \label{alg:rmw-server-propose}
+  \include{figs/rmw-server-propose}
+\end{algorithm}
+
+\begin{algorithm}
+  \label{alg:rmw-server-commit}
+  \include{figs/rmw-server-commit}
+\end{algorithm}
+
+The coordinator may not be able to commit the rmw in the first
 iteration of the three-phase protocol. For example, during the prepare phase, the coordinator
-may be unable to extract promises from a quorum of servers for its chosen ballot $b$ because another
+may be unable to extract promises from a quorum for its chosen ballot $b$ because another
 coordinator already extracted a quorum of promises with a higher ballot $b' > b$; or during the propose
-phase, the coordinator's may not be allowed to propose its own read-modify-write operation because
+phase, the coordinator may not be allowed to propose its own rmw because
 a server that responded in the first phase already accepted a proposal. In general, the coordinator
 must restart the coordination process when it fails to commit its own operation (taking care to propose
 and commit any outstanding proposals before restarting).

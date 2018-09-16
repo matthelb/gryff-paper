@@ -1,0 +1,7 @@
+\DontPrintSemicolon
+\caption{Server $S::\textsc{ProposeRecv}(o,b,prop)$}
+\label{alg:rmw-server-propose}
+\If{$b \geq b_{promised}[o]$}{
+  $accepted[o] \gets prop$
+}
+\textbf{reply} $(\text{ACCEPT},b_{promised}[o])$

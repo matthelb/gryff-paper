@@ -9,156 +9,58 @@
 \newcommand{\observes}[1]{\mathit{observes}(#1)}
 
 \section{Full Protocol}
+\subsection{Client Protocol}
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Client $C::\textsc{Read}(o)$}
+  \include{figs/read-client}
   \label{alg:read-client}
-  \textbf{send} $(\text{READ},k,dep)$ to all $s \in S$\;
-  \textbf{wait} until receive $(\text{READ-RESP},v_s, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
-	$\tau_{max} \gets \max_{s\in Q} \tau_s$\;
-  $v \gets v_s: \tau_s = \tau_{max}$\; \label{lst:line:read-max-ts}
-  $dep \gets (k, v, \tau_{max})$\;
-  \Return $v$
 \end{algorithm}
-%\wl{This algorithm does not include RMW promotion yet.}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Client $C::\textsc{Write}(o,v)$}
+  \include{figs/write-client}
   \label{alg:write-client}
-  \textbf{send} $(\text{WRITE-1},k,v,dep)$ to all $s \in S$\;
-  $dep \gets \bot$
-  \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$ \label{lst:line:write-client-1-wait}
-  $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$ \label{lst:line:write-max-ts}
-  $\tau \gets (ts_{max}+1,id,0)$ \label{lst:line:write-slow-tag-2}
-  \textbf{send} $(\text{WRITE-2},k,v,\tau)$ to all $s \in S$ \label{lst:line:write-max-no-ts}
- 	\textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ \label{lst:line:write-client-2-wait}
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Client $C::\textsc{RMW}(o,f)$}
+  \include{figs/rmw-client}
   \label{alg:rmw-client}
-	\textbf{send} $(\text{RMW},k,f,dep)$ to local $s \in S$
-  $dep \gets \bot$
-  \textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
-	\Return $v$
 \end{algorithm}
 
-\subsubsection{Server Protocol}
+\subsection{Server Protocol}
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{ReadRecv}(o,dep)$}
+  \include{figs/read-recv}
   \label{alg:read-recv}
-  \If{$dep \neq \bot$}{
-    $\textsc{Apply}{dep}$
-  }
-  \textbf{send} $(\text{READ-RESP}, v[k], \tau[k])$ to $c_{id}$
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{Write1Recv}(o,dep)$}
+  \include{figs/write-1-recv}
   \label{alg:write-1-recv}
-  \If{$dep \neq \bot$}{
-    $\textsc{Apply}{dep}$
-  }
-  \textbf{send} $(\text{WRITE-1-RESP}, \tau[k])$ to $c_{id}$
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{Write2Recv}(o,v,\tau)$}
-  \label{alg:write-server-2}
-  $\textsc{Apply}{(o,v,\tau)}$\; \label{lst:line:write-server-2-apply}
-  \textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$\;
+  \include{figs/write-2-recv}
+  \label{alg:write-2-recv}
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{$Coordinator::\textsc{DoRMW}(o,f,dep)$}
-  %\label{alg:rmw-coordinator}
-  \small
-	$committed \gets \mathbf{false}$\;
-  \While{$\lnot committed$}{
-		$b \gets \textsc{ChooseNextBallot}{\null}$
-	  \textbf{send} $(\text{PREPARE},b,dep)$ to all $s \in S$
-    $dep \gets \bot$
-		\textbf{wait} until receive $(\text{PROMISE},
-			b_s, accepted_s, v_s, \tau_s)$ from all $s \in Q$
-			for some $Q \in \mathbb{Q}$\;
-		$b_{max} \gets \max_{s\in Q} b_s$\;
-    \If{$b \geq b_{max}$}{
-			$prop \gets accepted_s: accepted_s \neq \bot
-				\land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$\;
-			$ownProp \gets \mathbf{false}$\;
-      \If{$prop = \bot$}{	
-				$\tau_{max} \gets \max_{s\in Q} \tau_s$\;
-				$v \gets v_s: \tau_s = \tau_{max}$\;
-				$v' \gets f(v)$\;
-        $prop \gets (v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}\;
-				$ownProp \gets \mathbf{true}$\;
-      }
-		  \textbf{send} $(\text{PROPOSE},b,prop)$ to all $s \in S$\;
-			\textbf{wait} until receive $(\text{ACCEPT},b_s)$ from all
-				$s \in Q'$ for some $Q' \in \mathbb{Q}$\;
-      \If{$\forall s\in Q'\ldotp~b=b_s$}{
-				\textbf{send} $(\text{COMMIT},prop)$ to all $s \in S$
-				\textbf{wait} until receive $(\text{COMMIT-RESP})$ from all $s \in Q''$ for
-          some $Q'' \in \mathbb{Q}$ \label{lst:line:rmw-coordinator-commit-wait}
-				$committed \gets ownProp$
-      }
-    }
-  }
-	\textbf{send} $(\text{RMW-RESP},v)$ to $c_{id}$
+  \include{figs/rmw-recv}
+  \label{alg:rmw-recv-appendix}
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{PrepareRecv}(o,b,dep)$}
-  %\label{alg:rmw-server-prepare}
-    \If{$dep \neq \bot$}{
-      $\textsc{Apply}{dep}$
-    }
-    \If{$b > b_{promised}[o]$} {
-      $b_{promised}[o] \gets b$
-    }
-    \textbf{send} $(\text{PROMISE},b_{promised}[o],accepted[o],v[o],\tau[o])$ to $s_{id}$
+  \include{figs/rmw-server-prepare}
+  \label{alg:rmw-server-prepare-appendix}
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{ProposeRecv}(o,b,prop)$}
-  %\label{alg:rmw-server-propose}
-    \If{$b \geq b_{promised}[o]$}{
-      $accepted[o] \gets prop$
-    }
-    \textbf{send} $(\text{ACCEPT},b_{promised}[o])$ to $s_{i}$
+  \include{figs/rmw-server-propose}
+  \label{alg:rmw-server-propose-appendix}
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{CommitRecv}(o,v,\tau)$}
-  %\label{alg:rmw-server-commit}
-    $\textsc{Apply}{(o,v,\tau)}$ \label{lst:line:rmw-server-commit-apply}\;
-    \If{$\tau > accepted[k].\tau$}{
-      $accepted[k] \gets \bot$
-    }
-    \textbf{send} $(\text{ACK})$ to $s_{id}$
+  \include{figs/rmw-server-commit}
+  \label{alg:rmw-server-commit-appendix}
 \end{algorithm}
-
 \begin{algorithm}
-  \DontPrintSemicolon
-  \caption{Server $S::\textsc{Apply}(o,v,\tau)$}
-  \label{alg:apply}
-  \If{$\tau > \tau[k]$}{ \label{lst:line:tag-monotonic-increase-check} 
-    $\tau[k] \gets \tau$\; \label{lst:line:tag-monotonic-increase-update}
-    $v[k] \gets v$\;
-  }
+  \include{figs/rmw-server-apply}
+  \label{alg:rmw-server-apply}
 \end{algorithm}
 
 \section{Proof of Correctness}
+
 \label{appendix:correctness}
+
 \subsection{Preliminaries}
 \subsubsection{Specification}
 The system implements a collection $O$ of shared objects that support the following
