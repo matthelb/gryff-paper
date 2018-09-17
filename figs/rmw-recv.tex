@@ -8,7 +8,7 @@ $b \gets \textsc{ChooseNextBallot}()$\;
 $b_{max} \gets \max_{s\in Q} b_s$\;
 \If{$b = b_{max}$}{
   $prop \gets accepted_s: accepted_s \neq \bot
-    \land \forall accepted_{s'} \neq \bot\ldotp~b_s \geq b_s'$\;
+    \land \forall s': accepted_{s'}\neq \bot\ldotp~b_s \geq b_s'$\;
   \If{$prop = \bot$}{	
     $\tau_{max} \gets \max_{s\in Q} \tau_s$\;
     $v \gets v_s: \tau_s = \tau_{max}$\;

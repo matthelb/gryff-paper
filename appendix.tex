@@ -62,6 +62,7 @@
 \label{appendix:correctness}
 
 \subsection{Preliminaries}
+We use the system model from Shao et al.~\cite{shaoreg} to prove the correctness of \sys{}.
 \subsubsection{Specification}
 The system implements a collection $O$ of shared objects that support the following
 operations:
@@ -71,15 +72,17 @@ operations:
 \item{$\operatorname{\mathit{read-modify-write}}(o,f(\cdot))$: atomically reads the value $v$ of the
   object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
-Each operation has an \emph{invocation} and \emph{response}. An operation is \emph{incomplete}
-with respect to some instant in time if its response is after the instant or if its response
-never occurs. A read or read-modify-write operation has a value associated
+Each operation has an \emph{invocation} and \emph{response}.
+%An operation is \emph{incomplete}
+%with respect to some instant in time if its response is after the instant or if its response
+%never occurs.
+A read or read-modify-write operation has a value associated
 with its response event that represents the returned value of the shared object.
 
 Shared objects can be accessed by a set $P$ of processes $\{p_1, ..., p_n\}$ simultaneously,
 allowing operations to overlap with each other. We, however, assume that each process
 has at most one operation pending at a time. This ``well-formedness'' constraint
-is captured by our definition of a \emph{schedule}. If $\sigma$ is a sequence of
+is captured by the definition of a \emph{schedule}. If $\sigma$ is a sequence of
 invocations and responses, we denote by $\sigma|i$ the subsequence of $\sigma$
 containing all the invocations and responses performed by $p_i$ and we denote by
 $\sigma/o$ the subsequence of $\sigma$ containing all the invocations and responses
@@ -97,9 +100,8 @@ of operations to an object $o\in O$.
 
 By the definition of a schedule, each invocation has a matching response, namely
 the response on the same process that follows it most closely; an invocation and
-its matching response form an operation. For an operation $op$,
-the invocation is denoted $\mathit{inv}(op)$ and the response is denoted
-$\mathit{resp}(op)$.
+its matching response form an operation. For an operation $op$, we denote
+the invocation by $\mathit{inv}(op)$ and the response byu $\mathit{resp}(op)$.
 
 Given a schedule $\sigma$, we denote by $\ops{\sigma}$ the set of all operations whose
 invocations and responses appear in $\sigma$. We use $\reads{\sigma}$, $\writes{\sigma}$,
@@ -148,7 +150,7 @@ An \emph{event list} is a sequence of events on the same process that begins wit
 an input, is followed by zero or more message sends, and ends with at most one
 operation response.
 
-Our definition of an \emph{execution} captures the fact that the origin and timing of
+The definition of an \emph{execution} captures the fact that the origin and timing of
 a sequence of operation invocations and the protocol run by the server and client processes
 determines the timing and return values of the responses to each operation.
 
@@ -176,18 +178,16 @@ $d_0$ that satisfies the following conditions:
 \end{itemize}
 \end{definition}
 
-Our system model captures the assumption that processes and communication are
+The system model captures the assumption that processes and communication are
 \emph{asynchronous} and that processes can fail by \emph{crashing}.
 
 \subsubsection{Quorum System}
-We assume a set of sets of server processes $\mathbb{Q}$ with the following
+We denote by $\mathbb{Q}$ a set of subsets of server processes with the following
 properties:
 \begin{itemize}
 \item{$\forall Q \in \mathbb{Q}\ldotp Q \subseteq S$}
 \item{$\forall Q_1, Q_2 \in \mathbb{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
 \end{itemize}
-For the rest of this document, we consider $\mathbb{Q}$ to be the set of all
-majority sets of $S$.
 
 \subsection{Consistency}
 A \emph{consistency condition} is specified by a particular set of schedules.
@@ -240,34 +240,22 @@ for the system:
 We begin with some definitions that are useful for analyzing the system.
 
 \begin{definition}
-  In a schedule $\sigma$ an operation $o \in \observes{\sigma}$ \emph{observes an update $u \in
-  \updates{\sigma}$} if the value returned in the response of $o$ was written by $u$.
+  In a schedule $\sigma$ an operation $op_{obs} \in \observes{\sigma}$ \emph{observes an update $u \in
+  \updates{\sigma}$} if the value returned in the response of $op_{obs}$ was written by $u$.
 \end{definition}
 
 Consider any execution of the system; let $\sigma$ be its schedule. For each object $o\in O$
 we construct a partial order $<_o$ on $\ops{\sigma/o}$ as follows:
 \begin{itemize}
-\item{$\forall u_1,u_2\in\updates{\sigma/o}\ldotp\tau_{u_1}<\tau_{u_2}\implies u_1<_o u_2$}
+\item{$\forall u_1,u_2\in\updates{\sigma/o}\ldotp\tau_{u_1}<\tau_{u_2}\implies u_1<_o u_2$.}
 \item{$\forall r\in \reads{\sigma/o}$ such that $r$ observes an update $u \in \updates{\sigma/o}$,
   $u<_o r$. If there exists an update $u'\in\updates{\sigma/o}$ such that $u<_o u'$ and
   $\nexists u''\in\updates{\sigma/o}:u<_o u''<_o u'$, then $r<_o u'$.}
+\item{$\forall op_1,op_2,op_3 \in \ops{\sigma/o}\ldotp op_1 <_o op_2 \land op_2 <_o op_3 \implies op_1 <_o op_3$.}
 \end{itemize}
 
 Less formally, $<_o$ orders updates to $o$ by their tags and inserts reads to $o$ inbetween the updates that
-the reads observe and subsequent updates. We first prove important facts about the $<_o$ partial order.
-
-\noindent Let the \textit{first round of communication} for an operation $op \in \ops{\sigma}$ be:
-\begin{itemize}
-\item{The $\text{READ}$ round if $op$ is a read.}
-\item{The $\text{WRITE-1}$ round if $op$ is a write.}
-\item{The $\text{PREPARE}$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
-\end{itemize}
-Let the \textit{last round of communication} for an update $u \in \updates{\sigma}$
-be:
-\begin{itemize}
-\item{The $\text{WRITE-2}$ round if $u$ is a write.}%slow write.}
-\item{The $\text{COMMIT}$ round if $u$ is an rmw.}
-\end{itemize}
+the reads observe and subsequent updates.
 
 For a read-modify-write operation $rmw \in \rmws{\sigma}$, the \emph{coordinator}
 is the server $c \in S$ from which the client that invoked $rmw$ first receives a response containing
@@ -282,6 +270,19 @@ the request at a different server.
 The \emph{ballot} for a read-modify-write operationg $rmw \in \rmws{\sigma}$ is the unique ballot number used
 by the coordinator of $rmw$ in the round that it successfully proposes $rmw$ to a majority of servers (which
 must occur before the coordinator commits $rmw$ and responds to the client that invoked $rmw$).
+
+Let the \textit{first round of communication} for an operation $op \in \ops{\sigma}$ be:
+\begin{itemize}
+\item{The $\text{READ}$ round if $op$ is a read.}
+\item{The $\text{WRITE-1}$ round if $op$ is a write.}
+\item{The $\text{PREPARE}$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
+\end{itemize}
+Let the \textit{last round of communication} for an update $u \in \updates{\sigma}$
+be:
+\begin{itemize}
+\item{The $\text{WRITE-2}$ round if $u$ is a write.}%slow write.}
+\item{The $\text{COMMIT}$ round if $u$ is an rmw.}
+\end{itemize}
 
 \begin{definition}
   \label{definition:tag}
