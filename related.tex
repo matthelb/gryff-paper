@@ -2,75 +2,52 @@
 \section{Related Work}
 \vspace{-1ex}
 \label{sec:related}
-We review related work in geo-replicated storage systems, read latency optimizations, and
-reconsidering the divide between Paxos and quorum protocols.
+We review related work in geo-replicated storage systems and combining consensus with
+shared registers.
 
-\paragraph{Geo-replicated storage.} Paxos~\cite{paxos}, Raft~\cite{raft}, Viewstamped Replication~\cite{vr},
-Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius}, EPaxos~\cite{epaxos},
-and other consensus protocols are used to build strongly consistent storage systems with state machine
-replication. Other systems, such as Sinfonia~\cite{sinfonia} and Zookeeper~\cite{zookeeper}, use similarly
-expensive coordination protocols (two-phase commit and atomic broadcast respectively) to provide strong
-consistency. \sys{} guarantees strong consistency for read, write, and read-modify-write operations, but only
-incurs expensive coordination overhead when it needs to: for read-modify-writes.
+\paragraph{Strongly consistent replication.} Paxos~\cite{paxos}, Viewstamped Replication~\cite{vr},
+Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius},
+EPaxos~\cite{epaxos}, Raft~\cite{raft}, and Flexible Paxos~\cite{flexiblepaxos} are consensus protocols
+that are used to implement strongly consistent replicated storage systems by ensuring the Agreement property
+for state machine replication~\cite{smr}. Other systems, such as Sinfonia~\cite{sinfonia} and Zookeeper~\cite{zookeeper},
+use similarly expensive coordination protocols (2PC and atomic broadcast respectively) to provide strong consistency.
+On the other hand, systems like CORFU~\cite{corfu} and NOPaxos~\cite{nopaxos} use sequencers to ensure consistency.
+These centralized devices obviate the need for replicas to coordinate, but recovering from their failure is
+difficult in asynchronous environments. \mb{recovering from their failures \textit{and} increased latency for
+clients far from the sequence/leader} \sys{} guarantees strong consistency in the wide-area for read, write,
+and rmw operations and  only incurs expensive coordination overhead when it needs to: for rmws.
 
-Following ABD~\cite{abd}, further work has explored the possibility that some or all read~\cite{fastreads} or
-write~\cite{fastwrites} operations in quorum protocols can be fast - i.e. complete after one round of communication.
-Like these protocols, \sys{} uses quorum intersections to provide strongly consistent read and write operations
-with low overhead, but \sys{} also augments these operations with stronger synchronization primitives via
-rmw operations to ease the burden of implementing correct applications.
+ABD~\cite{abd} provides strong consistency for read and write operations with guaranteed termination in
+asynchronous settings. Subsequent work has established the conditions under which atomic register
+protocols can provide fast -- i.e. complete in one round of communication -- read~\cite{fastreads} or
+write~\cite{fastwrites} operations. \sys{} builds on the advantages of these protocols for read and
+write operations and incorporates rmw operations for when application developers need stronger
+synchronization primitives.
 
 \paragraph{Weaker semantics for lower latency.} Other geo-replicated storage systems eschew strong consistency in favor
 of weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts} provides per-timeline
 sequential consistency, OCCULT~\cite{occult}, COPS~\cite{cops}, and GentleRain~\cite{gentlerain}
-provide causal consistency. A variant of ABD~\cite{vukolicquorums} provides regularity.
-Moreover, some systems provide hybrid consistency models, such as Pileus~\cite{pileus}, Gemini~\cite{redblue},
-and ICG~\cite{incrementalconsistency} allow some operations to be strongly consistent and other operations be
-weakly consistent. In contrast, all operations in \sys{} are strongly consistent and thus simplify reasoning
-about building correct applications and reduce user-visible anomalies.
+provide causal consistency. ABD-Reg~\cite{vukolicquorums} provides regularity.
+Moreover, some systems provide hybrid consistency models: Pileus~\cite{pileus}, Gemini~\cite{redblue},
+and ICG~\cite{incrementalconsistency} allow some operations to be strongly consistent and other operations to be
+weakly consistent. In contrast, all operations in \sys{} are strongly consistent and thus simplify building
+correct applications.
 
-\paragraph{Paxos and quorum protocols.}
-Active Quorum Systems (AQS)~\cite{aqs} have previously looked at combining quorum protocols with state machine
-replication to provide read, write, and read-modify-write operations for better storage system performance.
-AQS assumes the possibility of Byzantine failures and thus uses a protocol similar to PBFT~\cite{pbft} to 
-consistently order rmw operations through sequence numbers assigned by a primary server. \sys{}
-instead considers crash failures and inserts read-modify-write operations directly into the implicit log
-of read and write operations that results from its quorum protocol. In addition, \sys{} is implemented and evaluated.
-%In addition, \sys{} implements and
-%evaluates this approach in the context of reducing tail latency for large scale web applications.
+\paragraph{Consensus and shared registers.}
+Active Quorum Systems (AQS)~\cite{aqs}, to our knowledge, was the first attempt to combine consensus with shared
+registers. The main technique in AQS for ordering rmw operations is to direct all rmws through a primary replica
+for serialization. \sys{} allows any replica to act as a coordinator for a rmw, which reduces the number of wide-area
+message delays needed for executing rmws for clients not colocated with the primary. AQS also makes weaker assumptions
+about the nature of failures in the system by allowing clients and servers to exhibit Byzantine behavior. Finally,
+\sys{} is implemented and evalauted.
 
-The interaction between Paxos-like protocols and quorum protocols has been explored elsewhere.
+Cassandra~\cite{cassandra} provides read and write operations with tunable consistency,
+but implements a compare-and-swap primitive for applications that occasionally need
+stronger synchrgonization. Unlike \sys{}, Cassandra's read and write operations are
+not strongly consistent and its compare-and-swap primitive provides no guarantees when
+used on data that is also accessed by read and write operations.
+
+The interaction between consensus and shared registers has been explored elsewhere.
 DynaStore~\cite{dynastore} challenges the notion that consensus is necessary for reconfigurable
-storage systems by providing a quorum protocol which allows servers to dynamically join and leave
+storage systems with a shared register protocol  which allows servers to dynamically join and leave
 the system. \sys{} does not consider storage in dynamic settings.
-Apache Cassandra~\cite{cassandra} provides read and write operations with tunable consistency
-based on Dynamo, but implements a compare-and-swap primitive for specific use-cases that require
-stronger synchronization. Unlike \sys{} and despite documentation suggesting otherwise,
-Cassandra's read and write operations are not strongly consistent and its compare-and-swap primitive can not
-be used in conjunction with read and write operations on the same data.
-
-\mb{too strong of wording?}
-
-%% \begin{itemize}
-%%   \item How does Active Quorum Systems related to our work (most closely related)?
-%%   \item Besides consensus and atomic register protocols mentioned earlier, what
-%%     other work has been done in these areas, especially for geo-replicated storage?
-%% \end{itemize}
-\mb{Cassandra’s compare and swap operation (CAS) utilizes a four round protocol to
-achieve linearizability with other CAS operations. However, the protocol was not
-designed to interact with concurrent read and write operations. As a result,
-consistency violations can occur in the presence of concurrent reads and writes.
-
-Riak implements strong consistency using Multi-Paxos. Reads can be handled
-locally at the current leader whereas read-modify-writes require a one round
-message exchange in the common case. When the leader fails, no operations can be
-executed until a new leader is elected via a multiple-round protocol.
-
-EPaxos can be used to build a data store that provides strongly consistent read,
-write, and read-modify-write operations. Write operations can be committed in a
-single round trip when there is no interference from other operations. However,
-reads and read-modify-writes must block on the execution of all preceding
-interfering commands. In order for EPaxos to commit in a single round trip, a
-fast path quorum size of $3N/4$ servers must be alive and respondent.
-Consequently, EPaxos must wait to hear from the $3N/4$\textsuperscript{th} nearest
-replica when committing on the fast path.}
-
