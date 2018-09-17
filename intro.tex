@@ -21,6 +21,8 @@ don't. See comment about ``asynchrony'' below.\\
 4) Overall, this is a solid first draft for an intro!!\\
 }
 
+\wlnew{Shall we make quorum / quorum protocol to ``quorum systems'', e.g., add systems in the title.  And call them systems later, while citing Vukolic's Quorum System book for our choice of that name?}
+
 \section{Introduction}
 \label{sec:intro}
 Large-scale web applications rely on replication to provide the abstraction
@@ -50,7 +52,7 @@ systems, further easing the burden on developers.
 
 Strong consistency for geo-replicated storage, however, currently comes with a tradeoff
 between strong guarantees and low latency. It is well known that strong consistency requires
-a minimum amount of communication between storage servers\cite{cap}, and in the wide-area,
+a minimum amount of communication between storage servers~\cite{cap}, and in the wide-area,
 this communication incurs a considerable latency cost even during best-case operation.
 The tradeoff is more stark for tail latency, where adverse conditions such as network delays,
 slow or failed servers, and concurrent storage requests further delay responses to clients.
@@ -62,6 +64,13 @@ may contain up to 5 or 10 regions, each of which contains tens of objects and de
 objects, that must load before users perceive the pages as completely loaded~\ref{kelton2017improving}.
 Median user perceived load time thus depends on the maximum of tens or hundreds of object
 loads, which is dictated by the tail of the latency distribution for storage accesses.
+
+\wlnew{
+This discussion of page load time is confusing and got complaints from
+reviewer last time around.  I don't think we need to discus user
+perceived page load times.  What we're talking about executes before a
+page is returned from a front-end web server to a user's browser, so
+it must happen before the user even starts to render!}
 
 
 Paxos and related protocols demonstrate this tradeoff. In order to provide strong consistency
@@ -77,23 +86,27 @@ protocols} rely on read and write operations communicating with intersecting set
 servers, or \emph{quorums}, to provide strong consistency. Unlike Paxos, quorum
 protocols provide bounded execution time.
 
+\wlnew{Here's where you could call them Quorum Systems and cite that paper for the first time.}
+
 \mb{we need to carefully compare our work to Active Quorum Systems - is it
 worth citing them directly in the introduction due to their overlap with us?} 
 \wl{i'd say no because it's an unimplemented workshop paper on BFT+Quorums.}
 
 We propose a new approach to providing strongly
 consistent storage that reduces the tradeoff between strong consistency and low tail latency
-in geo-replicated systems: our approach only pays for the cost of these strong synchronization operations when necessary.
+in geo-replicated systems: our approach only pays for the cost of strong synchronization operations when necessary.
 By unifying Paxos with simpler quorum protocols, we can provide
 the correctness of strongly consistent storage in conjunction with stronger
 synchronization primitives without incurring high tail latency.
+
+\wlnew{TUPAQ Unifies Paxos And Quorum systems?}
 
 \sys{} (\textbf{T}UPAQ \textbf{U}nifies \textbf{P}axos \textbf{A}nd \textbf{Q}uorums) is our system that
 demonstrates this approach. \sys{} is designed to provide low tail latency for a sufficiently large class of
 workloads that are representative of large-scale globally-distributed applications. These workloads
 are read-heavy and heavily skewed toward a popular set of objects~\cite{facebooktao,challenges}. \sys{} provides
-\emph{fast reads}, i.e. reads that terminate after one round of communication to the nearest
-majority of servers, and bounded-latency writes. In order to support applications whose correctness
+\emph{fast reads}, i.e. reads that always terminate after one round of communication to the nearest
+majority of servers, and bounded-latency writes~\cite{fast_reads}. In order to support applications whose correctness
 or simplicity relies on stronger synchronization primitives, \sys{} also provides rmw operations.
 \wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
 \wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fewer RMWs up here.}
@@ -111,6 +124,8 @@ when it writes, which would violate the atomicity of the operation.
 
  \mb{need more thorough explanation of key insight} \wl{Indeed! This may be easier to flesh out into something great once the design section is finished.  The bit I thought was cool was that you dont put quorum ops into the RMW total order, you put the RMWs in the quorum op total order.  There feels like there is a principled reason why this might be the right way to do it?}
 
+
+\wlnew{Should add citations to consistency models.}
 
 \sys{} provides fast reads by exploiting a new trade-off between linearizability and sequential
 consistency: \emph{regular sequential consistency}. Regular sequential consistency is the
@@ -143,6 +158,9 @@ The contributions of this paper are:
       how the design reduces tail latency and median end-to-end request latency for users of large scale
       applications.
 \end{itemize}
+
+\wlnew{Propose making 3rd bullet ``The design, implementation, and evaluation of...'' and cutting the 4th bullet. We just said we did an eval, and I now think of eval as more a necessary thing for the first 3 bullets than a contribution that stands on its own. Plus saves space.
+}
 
 
 %Setup

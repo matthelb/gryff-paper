@@ -1,11 +1,15 @@
-\section{Background}
+%\section{Background}
+
+\wlnew{How about this more interesting and information name for the section? But then change quorum systems to registers.}
+\section{Paxos vs Quorum Systems}
 \label{sec:background}
 Paxos~\cite{paxos} and Paxos-based protocols~\cite{vr,raft,fastpaxos,gpaxos,mencius,epaxos} are popular methods
 for ensuring the Agreement property of the state machine approach~\cite{smrschneider} to implementing fault-tolerant
-services in wide-area networks. Unlike other methods that rely on some sort of synchrony in the network to detect
+services in wide-area networks. \wltext{Unlike other methods that rely on some sort of synchrony in the network to detect
 the failures of replicas, such as primary-backup~\cite{primarybackup} or chain replication~\cite{chainreplication},
 these asynchronous consensus protocols safely function under the network conditions and failure assumptions that are
-realistic for wide-area networks.
+realistic for wide-area networks.}{}
+\wlnew{Rest of that paragraph is unnecessary and distracting.}
 
 In the context of replicated storage, these protocols have an additional advantage: the replicated log abstraction
 with which they consistently order client operations easily affords the use of storage primitives stronger than 
@@ -42,20 +46,21 @@ linearizable consistency, have a vast body of literature that has established ma
 limitations. The seminal ABD protocol~\cite{abd}, for example, establishes that linearizable read and write operations
 can be provided in an asynchronous system where at least one process can fail by crashing with guaranteed termination.
 This is in contrast to implementing linearizable read and write operations with Paxos, where the FLP impossibility result
-prevents read or write operations from guaranteeing termination. \mb{technically it just stats that at most one of
+prevents read or write operations from guaranteeing termination. \mb{technically it just states that at most one of
 \{safety, liveness\} can be guaranteed}
 
 Unlike read optimizations frequently applied to replicated state machines that either require the management of 
 read leases~\cite{paxosmadesimple,paxosquorumleases} or the possibility of returning stale values~\cite{zookeeper,chubby}
 to improve the \emph{best-case} latency of reads, reads in quorum protocols are always guaranteed to terminate and
-always return up-to-date values with respect to the total ordering of read and update operations. This bound on
+always return up-to-date values with respect to the total ordering of read and write operations. This bound on
 read latency allows quorum protocols to provide better read tail latency than Paxos-based protocols.
 
 Quorum protocols are not without their own tradeoffs. Linearizable quorum protocols are bound by their own
 impossibility result in that read operations cannot always be \emph{fast reads} that terminate in a single
 round trip to a majority quorum of replicas~\cite{fastreads}. Furthermore, \emph{fast write} operations
 that terminate in a single round when multiple clients are allowed to write values~\cite{fastwrites}.
-% trip cannot be provided 
+% trip cannot be provided
+\wlnew{This fast write sentence does not make sense?}
 
 Beyond read and write performance, quorum protocols are fundamentally weaker than Paxos-based consensus protocols
 in that strong synchronization primitives, such as read-modify-write, cannot be implemented solely by composing

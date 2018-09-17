@@ -43,6 +43,7 @@ notified of this publicly available database and are advised to change their pas
   compare it to the hash of the plaintext submitted by Bob at the client.}
   \label{fig:password-sc}
 \end{figure}
+\wlnew{This caption should also say this is an execution allowed by sequential consistency, (and this is bad). Maybe it should also say this is disallowed by linearizabiliy, ...?}
 
 Alice, a loyal Shopazon customer, receives one of these advisory emails and changes her password.
 The Shopazon user account system receives her password change request, writes the new password to the
@@ -85,14 +86,14 @@ shopping services~\cite{amazonlatencymoney}.
 most of the benefits of linearizability without requiring multiple round trips for reads.}
 
 \emph{Regularity} is a weakening of linearizability that circumvents the expensive tradeoff that
-linearizability imposes by only requiring operations that update state (e.g. write operations)
+linearizability imposes by only requiring operations that update state (e.g., write operations)
 to be ordered in their real-time order~\cite{lamportreg}.
 \begin{definition}[Regularity]
   The result of any execution is the same as if the operations of all the processors were executed in
   some sequential order, and if an operation $op_1$ that updates state completes before an
   operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.
 \end{definition}
-As does linearizability, a user account storage system that provides regularity would prevent the
+As with linearizability, a user account storage system that provides regularity would prevent the
 anomalous behavior depicted in Figure~\ref{fig:password-sc}. Further, though regularity allows
 some executions that linearizability does not, it is not clear that these executions conflict
 with users' intuitive notion of correctness.
@@ -106,6 +107,7 @@ with users' intuitive notion of correctness.
   with Alice's write, though after Bob's read finishes, and the read returns the old value.}
   \label{fig:password-reg}
 \end{figure}
+\wlnew{Similarly this should say this is allowed by regularity, and regular-sequential, but this is okay... (Want a skimming 1st-pass reader to get the gist of the argument/paper when reading captions.)}
 
 Consider the example in Figure~\ref{fig:password-reg}: Alice changes her password while Bob and Carol
 concurrently attempt to use her old password to make purchases. Because read operations do not update
@@ -131,17 +133,23 @@ read would be allowed to return the old value of Alice's password.
   denotes that consistency model $A$ is weaker than consistency model $B$.}
   \label{fig:consistency}
 \end{figure}
+\wlnew{Add ``our newly proposed'' to ``regular sequential consistency'' here?}
+
+\wlnew{This is where I think you should explain w/ an example why you wouldn't want to just program on regularity, which will lead nicely into reqular sequential!}
+
+\wlnew{I would consider adding subsections to this section with informative takeaway titles, like 3.1 ``Sequential consistency ignores times'', 3.2 ``Linearizability is slow'', 3.3 "Regularlity ...'' ... or maybe just add the subsections to help make the introduction regular sequential consistency pop more?}
 
 Thus, we propose a new consistency model, \emph{regular sequential consistency}, that
 combines the programmability of sequential consistency with the real-time constraints of
 regularity to provide a strong consistency model that matches users' intuitive notion of
-correctness with realizable low-latency reads.
+correctness with realizable \wltext{low-latency}{fast} reads.
 \begin{definition}[Regular Sequential Consistency]
   The result of any execution is the same as if the operations of all the processors were executed in
   some sequential order, the operations of each individual processor appear in this sequence in
   the order specified by its program, and if an operation $op_1$ that updates state completes before an
   operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.
 \end{definition}
+
 Figure~\ref{fig:consistency} depicts the relationship between the consistency models discussed in this
 section. Regular sequential consistency is a strengthening of both regularity and sequential consistency,
 which are incomparable. Linearizability is then a strengthening of regular sequential consistency.
