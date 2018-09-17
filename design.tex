@@ -27,12 +27,16 @@ set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of servers in a particular
 quorum system and the size of such a set.
 
+\wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}
+
 \subsection{ABD Primer}
 ABD provides the abstraction of a single shared object with read/write semantics. Each server $s$ stores
 the current value $v_s$ and current tag $\tau_s$ of the shared object. A tag $\tau = (ts, cid)$ is composed
 of a logical timestamp $ts$ and the id of the client $cid \in \mathbb{N}$ that wrote the value with which
 the tag is associated. Tags are compared lexicographically, so that $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor
 (ts_1 = ts_2 \land cid_1 < cid_2)$. Clients must be assigned unique ids.
+
+\wlnew{I dislike subsubsection, I prefer slash paragraphs}
 
 \subsubsection{Write Protocol}
 The write protocol has two phases: a tag selection phase and a value propagation phase.
@@ -56,6 +60,10 @@ $\tau_{max}$ as the value to be read. The client then begins the second phase by
 propagation messages containing $(v,\tau_{max})$. The rest is
 identical to the second phase of the write protocol.
 
+\wlnew{Maybe have more slash paragraphs with more informative names, like ``ABD provides linearizability'', ``Opportunistic omit second phase of reads'', ``ABD-Regular (ABD-Reg)''}
+
+\wlnew{Second sentences in this discussion is awkward and hard to parse.  It would be a little easier if you change ``that'' to ``the fact that'' but you can still do better :)}
+
 \subsubsection{Discussion}
 ABD relies on the quorum intersection property to ensure linearizability. When two operations $op_1$ and
 $op_2$ are ordered in real time such that the response of $op_1$ comes before the invocation of $op_2$,
@@ -68,6 +76,9 @@ If two clients concurrently attempt to write to the shared object, they may choo
 for their write values. The client id portion of the tag is necessary for breaking these ties;
 because each client has a unique id, the order of the two writes will be consistent
 at all servers that receive messages for the value propagation phases of both writes.
+
+\wlnew{I think you should give ABD-reg it's own slash paragraph (or subsubsection :( ) so readers can find where you define it and explain how it works.}
+\wlnew{Also likely worth mentioning the difference between opportunisitically omitting the 2nd phase vs always omitting the 2nd phase and its implications for tail latency}
 
 Observe that the second phase of the read protocol can be omitted if all of the tags in
 the quorum of responses to the read messages are the same. In this case, the value that the client
@@ -122,6 +133,9 @@ seen by $c_2$. This is, however, required for sequential consistency when $c_3$
 has observed a value for $y$ that was written by $c_2$ after $c_2$ observed
 the new value for $x$.
 
+\wlnew{Is the fig legible in black and white?}
+\wlnew{Consider flipping timespace diagram sideways and having everything line up properly :)}
+
 With the mechanism, client $c_2$ records the new value for $x$ as a dependency after
 its read completes. The subsequent write to $y$ propagates the new value of $x$
 to a quorum in the tag selection phase before the new value for $y$ is observable at
@@ -133,11 +147,31 @@ propagated to a quorum. A formal explanation for how the dependency tracking
 mechanism syngergizes with the quorum communications patterns of \sys{} to
 ensure regular sequential consistency is in Appendix~\ref{appendix:correctness}.
 
+\wlnew{I think it's worth highlighting that there is at most 1
+  dependency propagated with each operation and explaining why its
+  just 1 and then explaining why it can be 0.}
+
+\wlnew{The discussion here, and in 6, and in the intro should be
+  unified around the insights and description of the protocol. Like
+  ``we build on a variant of the ABD protocol that provides regularity
+  with a dependency tracking mechanism that upgrades the consistency
+  to regular sequential. This dependency tracking mechanism propagates
+  at most one dependency with each operation.''  This is a cool
+  contribution!}
+
 \subsection{Incorporating Read-Modify-Writes}
 The difficulty posed by rmws is that the modified value must be atomically written with
 respect to the value that is read by the operation. That is, once an rmw selects its
 \emph{base update}~--~the write or rmw that wrote the value read and modified by the rmw -- 
-no concurrent update may be ordered between the base update and the rmw. 
+no concurrent update may be ordered between the base update and the rmw.
+
+\wlnew{side-steps is a weak phrasing, I'd prefer ``addresses'' or ``overcomes''}
+
+\wlnew{I think there is a *key insight* that is missing that should go
+  here! Something about how this is the write way to put registers and
+  paxos together.  Perhaps that while rmw must be tightly tied to the
+  previous operation, writes need not be? Is there something the proof
+  taught you that might help here?}
 
 \sys{} side-steps this challenge by choosing a tag for the rmw that indivisbly binds it
 to its base update so that no other update can be ordered between the base update and
@@ -148,6 +182,8 @@ ts_1 < ts_2 \lor (ts_1 = ts_2 \land cid_1 < cid_2) \lor (ts_1 = ts_2 \land cid_1
 has been established for the rmw, the rmw chooses its tag $\tau$ to be $(ts_u, cid_u, rmwc_u + 1)$.
 Since the $rmwc$ is exactly one larger than the base update (and the other fields are equal),
 no tag can exist between $\tau_u$ and $\tau$.
+
+\wlnew{The cytokinetic ts figure is hard to read when printed (the arrows are too light).}
 
 \begin{figure}
   \centering
@@ -171,6 +207,10 @@ situation, \sys{}'s Paxos-like prepare and propose phases ensure that only
 a single rmw can select any particular tag. We discuss this in more detail in \S\ref{sec:rmw}.
 
 \section{\sys{} Protocol}
+
+\wlnew{I'd add new 6.0 that gently introduces the section and put a subsection ``TUPAQ State'' before this text.}
+
+\wlnew{This would also be a good place to reference the proof in the appendix.}
 
 \begin{figure}
   \fbox{\parbox{\columnwidth}{
@@ -205,6 +245,11 @@ tag.
 \subsection{Read \& Write Protocols}
 The read and write protocols are the same as ABD-Reg with the following
 modifications.
+
+\wlnew{I'd add a back pointer (\S\ref{...} to ABD-Reg here.}
+
+\wlnew{``both read and write'' to ``write and the single phase of read''}
+
 \begin{itemize}
   \item{In the first phase of both read and write operations, $dep = (o,v,\tau)$ is attached
     to the messages sent to all servers and reset to $\bot$.}
@@ -215,12 +260,16 @@ modifications.
     sets $dep$ to $(o,v,\tau)$ if the quorum of responses to the read did not all contain $(v,\tau)$.}
 \end{itemize}
 
+\wlnew{You should include the psuedocode for these in the text here.  Currently its hard to follow what the protocol is because it's ABD - one round mentioned later, and then plus this stuff here.}
+
 \subsection{Read-Modify-Write Protocol}
 \label{sec:rmw}
 A client invokes an rmw by sending an \textit{RMW} message to a server containing the
 targeted object $o$, the modifying function $f(\cdot)$, and $dep$. When a server $s$ receives
 an \textit{RMW} message, it begins a three-phase coordination process to apply the rmw
 to the state of the system. Pseduocode for the coordinator is shown in Algorithm~\ref{alg:rmw-coordinate}.
+
+\wlnew{Can you provide a high-level summary of the protocol here? I tried and i think it might be too complex, but it's roughly basic paxos + dependency application + determine base operation in 1st (prepare) phase + 3rd commit phase on path? I think that might be worth saying, but we need to explain why the 3rd commit phase is on path for us, but not for Basic Paxos (or multi-paxos).}
 
 \paragraph{Prepare} In the first phase, the coordinator sends \textit{Prepare} messages to every
 server containing $o$, $dep$, and a unique ballot number $b$ that is larger than any ballot number

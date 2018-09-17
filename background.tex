@@ -5,10 +5,11 @@
 \label{sec:background}
 Paxos~\cite{paxos} and Paxos-based protocols~\cite{vr,raft,fastpaxos,gpaxos,mencius,epaxos} are popular methods
 for ensuring the Agreement property of the state machine approach~\cite{smrschneider} to implementing fault-tolerant
-services in wide-area networks. \wltext{Unlike other methods that rely on some sort of synchrony in the network to detect
-the failures of replicas, such as primary-backup~\cite{primarybackup} or chain replication~\cite{chainreplication},
-these asynchronous consensus protocols safely function under the network conditions and failure assumptions that are
-realistic for wide-area networks.}{}
+services in wide-area networks.
+%% Unlike other methods that rely on some sort of synchrony in the network to detect
+%% the failures of replicas, such as primary-backup~\cite{primarybackup} or chain replication~\cite{chainreplication},
+%% these asynchronous consensus protocols safely function under the network conditions and failure assumptions that are
+%% realistic for wide-area networks.
 \wlnew{Rest of that paragraph is unnecessary and distracting.}
 
 In the context of replicated storage, these protocols have an additional advantage: the replicated log abstraction
