@@ -106,7 +106,7 @@ demonstrates this approach. \sys{} is designed to provide low tail latency for a
 workloads that are representative of large-scale globally-distributed applications. These workloads
 are read-heavy and heavily skewed toward a popular set of objects~\cite{facebooktao,challenges}. \sys{} provides
 \emph{fast reads}, i.e. reads that always terminate after one round of communication to the nearest
-majority of servers, and bounded-latency writes~\cite{fast_reads}. In order to support applications whose correctness
+majority of servers, and bounded-latency writes~\cite{fastreads}. In order to support applications whose correctness
 or simplicity relies on stronger synchronization primitives, \sys{} also provides rmw operations.
 \wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
 \wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fewer RMWs up here.}
@@ -127,8 +127,8 @@ when it writes, which would violate the atomicity of the operation.
 
 \wlnew{Should add citations to consistency models.}
 
-\sys{} provides fast reads by exploiting a new trade-off between linearizability and sequential
-consistency: \emph{regular sequential consistency}. Regular sequential consistency is the
+\sys{} provides fast reads by exploiting a new trade-off between linearizability~\cite{linearizability}
+and sequential consistency~\cite{lamportseq}: \emph{regular sequential consistency}. Regular sequential consistency is the
 intersection of two existing consistency models, regularity and sequential consistency.
 Sequential consistency maintains application correctness, but admits executions with user-visible
 anomalies. On the other hand, regularity, unlike linearizability, allows all read operations to be fast,

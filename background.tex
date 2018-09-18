@@ -3,7 +3,7 @@
 \wlnew{How about this more interesting and information name for the section? But then change quorum systems to registers.}
 \section{Paxos vs Quorum Systems}
 \label{sec:background}
-Paxos~\cite{paxos} and Paxos-based protocols~\cite{vr,raft,fastpaxos,gpaxos,mencius,epaxos} are popular methods
+Paxos~\cite{paxos} and Paxos-based protocols~\cite{vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are popular methods
 for ensuring the Agreement property of the state machine approach~\cite{smrschneider} to implementing fault-tolerant
 services in wide-area networks.
 %% Unlike other methods that rely on some sort of synchrony in the network to detect
@@ -59,7 +59,8 @@ read latency allows quorum protocols to provide better read tail latency than Pa
 Quorum protocols are not without their own tradeoffs. Linearizable quorum protocols are bound by their own
 impossibility result in that read operations cannot always be \emph{fast reads} that terminate in a single
 round trip to a majority quorum of replicas~\cite{fastreads}. Furthermore, \emph{fast write} operations
-that terminate in a single round when multiple clients are allowed to write values~\cite{fastwrites}.
+that terminate in a single round when multiple clients are allowed to write values are
+also impossible~\cite{fastwrites}.
 % trip cannot be provided
 \wlnew{This fast write sentence does not make sense?}
 

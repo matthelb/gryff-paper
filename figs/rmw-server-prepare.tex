@@ -1,5 +1,4 @@
 \DontPrintSemicolon
-\caption{Server $S::\textsc{PrepareRecv}(o,b,dep)$}
 \label{alg:rmw-server-prepare}
 \If{$dep \neq \bot$}{
   $\textsc{Apply}(dep)$
@@ -8,3 +7,4 @@
   $b_{promised}[o] \gets b$
 }
 \textbf{reply} $(\text{PROMISE},b_{promised}[o],accepted[o],v[o],\tau[o])$
+\caption{Server $S::\textsc{PrepareRecv}(o,b,dep)$}

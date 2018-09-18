@@ -11,54 +11,53 @@
 \section{Full Protocol}
 \subsection{Client Protocol}
 \begin{algorithm}
-  \include{figs/read-client}
+  \input{figs/read-client}
   \label{alg:read-client}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/write-client}
+  \input{figs/write-client}
   \label{alg:write-client}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/rmw-client}
+  \input{figs/rmw-client}
   \label{alg:rmw-client}
 \end{algorithm}
 
 \subsection{Server Protocol}
 \begin{algorithm}
-  \include{figs/read-recv}
+  \input{figs/read-recv}
   \label{alg:read-recv}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/write-1-recv}
+  \input{figs/write-1-recv}
   \label{alg:write-1-recv}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/write-2-recv}
+  \input{figs/write-2-recv}
   \label{alg:write-2-recv}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/rmw-recv}
+  \input{figs/rmw-recv}
   \label{alg:rmw-recv-appendix}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/rmw-server-prepare}
+  \input{figs/rmw-server-prepare}
   \label{alg:rmw-server-prepare-appendix}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/rmw-server-propose}
+  \input{figs/rmw-server-propose}
   \label{alg:rmw-server-propose-appendix}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/rmw-server-commit}
+  \input{figs/rmw-server-commit}
   \label{alg:rmw-server-commit-appendix}
 \end{algorithm}
 \begin{algorithm}
-  \include{figs/rmw-server-apply}
-  \label{alg:rmw-server-apply}
+  \input{figs/rmw-server-apply}
+  \label{alg:server-apply}
 \end{algorithm}
 
 \section{Proof of Correctness}
-
 \label{appendix:correctness}
 
 \subsection{Preliminaries}
@@ -202,6 +201,7 @@ our new consistency condition.
 \end{definition}
 
 \begin{definition}[Regularity]
+  \label{def:regularity}
   A schedule $\sigma$ satisfies \emph{Regularity} if there exists a legal
   total order $\tau$ of $\ops{\sigma}$ such that:
   \begin{itemize}
@@ -290,9 +290,9 @@ be:
   $\tau_u = (ts_u,id_u,rmwc_u)$ is the \emph{tag} assigned to $u$:
   \begin{itemize}
     \item{If $u\in \writes{\sigma}$, $\tau_u$ is the tag determined on
-      line~\ref{lst:line:write-slow-tag-2} of algorithm~\ref{alg:write-client}.}
+      line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}.}
     \item{If $u\in \rmws{\sigma}$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
-      of algorithm~\ref{alg:rmw-recv} for the proposal that is accepted and committed.}
+      of algorithm~\ref{alg:rmw-recv-appendix} for the proposal that is accepted and committed.}
   \end{itemize}
 \end{definition}
 
@@ -306,18 +306,18 @@ be:
   \geq \tau_u$.
   \begin{proof}
     Lines~\ref{lst:line:tag-monotonic-increase-check} and~\ref{lst:line:tag-monotonic-increase-update}
-    of algorithm~\ref{alg:apply} imply if a server $s \in S$ applies a $(k,v,\tau)$ tuple, then at any
+    of algorithm~\ref{alg:server-apply} imply if a server $s \in S$ applies a $(k,v,\tau)$ tuple, then at any
     time after the application completes, $\tau_s[k] \geq \tau$.
     \paragraph{Case 1:} ($u \in \writes{\sigma}$)
     Since $u$ has completed, line~\ref{lst:line:write-client-2-wait} of algorithm~\ref{alg:write-client}
     implies that the client performing $u$ has received a quorum $Q \in \mathbb{Q}$ of
-    \text{WRITE-2-RESP} messages. Line~\ref{lst:line:write-server-2-apply} of algorithm~\ref{alg:write-server-2}
+    \text{WRITE-2-RESP} messages. Line~\ref{lst:line:write-server-2-apply} of algorithm~\ref{alg:write-2-recv}
     implies that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
     \paragraph{Case 2:} ($u \in \rmws{\sigma}$)
     Similarly, since $u$ has completed, line~\ref{lst:line:rmw-coordinator-commit-wait} of
-    algorithm~\ref{alg:rmw-coordinator} implies that the first server that sends the result of $u$ to
+    algorithm~\ref{alg:rmw-recv-appendix} implies that the first server that sends the result of $u$ to
     the client that invoked $u$ has received a quorum $Q \in \mathbb{Q}$ of $\text{COMMIT-RESP}$
-    messages. Line~\ref{lst:line:rmw-server-commit-apply} of algorithm~\ref{alg:rmw-server-commit}
+    messages. Line~\ref{lst:line:rmw-server-commit-apply} of algorithm~\ref{alg:rmw-server-commit-appendix}
     implies  that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
     \end{proof}
 \end{lemma}
@@ -350,8 +350,8 @@ be:
     Consider two read-modify-write operations $rmw_1,rmw_2 \in \rmws{\sigma/o}$ whose coordinators
     are $s_1$ and $s_2$ respectively. Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
     Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
-    $b_2$ for $rmw_2$. Line~\ref{} of algorithm~\ref{} implies that $s_2$ received $\text{PROMISE}$ messages
-    for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of servers. Line~\ref{} of algorithm~\ref{} implies that $s_1$
+    $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix} implies that $s_2$ received $\text{PROMISE}$ messages
+    for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of servers. Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $s_1$
     received $\text{ACCEPT}$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of servers. For an $s \in Q_1 \cap Q_2$
     there are two cases:
     \begin{itemize}
@@ -381,12 +381,12 @@ be:
     Because $u_1$ completes before $u_2$ is invoked, $\tau_s\geq\tau_{u_1}$ when
     the message from the \emph{first round of communication} for $u_2$ arrives at
     $s$.
-    \paragraph{Case 1:} ($u_2\in \writes{\sigma}$) By line~\ref{lst:line:write-slow-tag-2}
+    \paragraph{Case 1:} ($u_2\in \writes{\sigma}$) By line~\ref{lst:line:write-tag}
     of algorithm~\ref{alg:write-client}, $ts_{u_2} = ts_{max} + 1 > ts_{max} \geq ts_s
     \geq ts_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$, and by the construction
     of $<_o$, $u_1 <_o u_2$.
     \paragraph{Case 2:} ($u_2\in \rmws{\sigma}$) By line~\ref{lst:line:rmw-tag} of
-    algorithm~\ref{alg:rmw-recv}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
+    algorithm~\ref{alg:rmw-recv-appendix}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
     > \tau_{max} \geq \tau_s \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$,
     and by the construction of $<_o$, $u_1 <_o u_2$.
   \end{proof}
@@ -472,7 +472,7 @@ operations $op, op'\in\ops{\sigma/o}$ such that $op<_o op'$, $dp(op) < pp(op')$.
     for all $1\leq k\leq (m-1)/2$.
     
     We prove the thesis by induction. Consider as a
-    base case $op_1 <_{o_1} op_2 <_{\sigma|j_1} op_3$. The relation $op_1 <_{o_1} op_2$ implies
+    base case $op_1 <_{o_1} op_2 <_{\sigma|j_1} op_3$. \mb{the following needs to be more precise} The relation $op_1 <_{o_1} op_2$ implies
     that $dp(op_1) < pp(op_2)$ and the relation $op_2 <_{\sigma|i_1} op_3$ implies that
     $pp(op_2) \leq dp(op_3)$. Therefore, $dp(op_1) < dp(op_3)$.
 
@@ -557,7 +557,7 @@ We can now state an important lemma that will allow us to prove the system corre
     \paragraph{Case 2b} ($op_m <_o op_1$) From the re-indexing of the cycle and by the assumption of this case,
     the sequence of operations from $op_2,...,op_m$ alternates between $<_{\sigma|i}$ and $<_o$, starting with either
     $op_2 <_{\sigma|i} op_3$ or $op_2 <_o op_3$ and ending with $op_{m-1} <_{\sigma|i} op_m$. By lemma~\ref{lemma:zig-zag},
-    $dp(op_2) < dp(op_m)$. Because $op_1 \in \updates{\sigma}$, $pp(op_1) < dp(op_2)$. By definition of $<_o$,
+    $dp(op_2) < dp(op_m)$. \mb{the following needs a more precise argument}Because $op_1 \in \updates{\sigma}$, $pp(op_1) < dp(op_2)$. By definition of $<_o$,
     $dp(op_m) < pp(op_1)$. This implies that $pp(op_1) < dp(op_2) < dp(op_m) < pp(op_1)$, which is a contradiction.
   \end{proof}
 \end{lemma}
@@ -577,7 +577,7 @@ We can now state an important lemma that will allow us to prove the system corre
     $\tau$ is a topological sort of $<_{RSC}$, there is no $u'$ such that
     $u<_\tau u' <_\tau op_{obs}$.
     \paragraph{Case 2:} ($op_{obs} \in \rmws{\sigma/o}$) By
-    line~\ref{lst:line:rmw-tag} of algorithm~\ref{alg:rmw-recv},
+    line~\ref{lst:line:rmw-tag} of algorithm~\ref{alg:rmw-recv-appendix},
     $\tau_{op_{obs}} = (ts_u,id_u,rmwc_u+1)$. Suppose for a contradiction
     that $\exists u'$ with tag such that $u <_o u'<_o op_{obs}$.
     By the construction of $<_o$, this implies that $\tau_u <

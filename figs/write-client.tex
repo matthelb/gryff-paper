@@ -1,9 +1,9 @@
 \DontPrintSemicolon
-\caption{Client $C::\textsc{Write}(o,v)$}
 \textbf{send} $(\text{WRITE-1},k,v,dep)$ to all $s \in S$\;
-$dep \gets \bot$
+$dep \gets \bot$\;
 \textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s, resp_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:write-client-1-wait}
 $(ts_{max}, id_{max}, rmwc_{max}) \gets \max_{s \in Q} \tau_s$\; \label{lst:line:write-max-ts}
-$\tau \gets (ts_{max}+1,id,0)$\; \label{lst:line:write-slow-tag-2}
+$\tau \gets (ts_{max}+1,id,0)$\; \label{lst:line:write-tag}
 \textbf{send} $(\text{WRITE-2},k,v,\tau)$ to all $s \in S$\; \label{lst:line:write-max-no-ts}
 \textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:write-client-2-wait}
+\caption{Client $C::\textsc{Write}(o,v)$}

@@ -264,6 +264,27 @@ modifications.
 
 \subsection{Read-Modify-Write Protocol}
 \label{sec:rmw}
+
+\begin{algorithm}[t]
+  \input{figs/rmw-recv}
+  \label{alg:rmw-coordinate}
+\end{algorithm}
+
+\begin{algorithm}[ht]
+  \input{figs/rmw-server-prepare}
+  \label{alg:rmw-server-prepare}
+\end{algorithm}
+
+\begin{algorithm}[ht]
+  \input{figs/rmw-server-propose}
+  \label{alg:rmw-server-propose}
+\end{algorithm}
+
+\begin{algorithm}[ht]
+  \input{figs/rmw-server-commit}
+  \label{alg:rmw-server-commit}
+\end{algorithm}
+
 A client invokes an rmw by sending an \textit{RMW} message to a server containing the
 targeted object $o$, the modifying function $f(\cdot)$, and $dep$. When a server $s$ receives
 an \textit{RMW} message, it begins a three-phase coordination process to apply the rmw
@@ -305,26 +326,6 @@ When a server receives a \textit{Commit} message (Algorithm~\ref{alg:rmw-server-
 In addition, it resets its accepted proposal $accepted[o]$ if the \textit{Commit} message is for the accepted
 proposal or some proposal with a larger tag. The coordinator returns a response to the client that invoked the
 rmw once it receives a quorum of acknowledgements for its committed proposal.
-
-\begin{algorithm}
-  \label{alg:rmw-coordinate}
-  \include{figs/rmw-recv}
-\end{algorithm}
-
-\begin{algorithm}
-  \label{alg:rmw-server-prepare}
-  \include{figs/rmw-server-prepare}
-\end{algorithm}
-
-\begin{algorithm}
-  \label{alg:rmw-server-propose}
-  \include{figs/rmw-server-propose}
-\end{algorithm}
-
-\begin{algorithm}
-  \label{alg:rmw-server-commit}
-  \include{figs/rmw-server-commit}
-\end{algorithm}
 
 The coordinator may not be able to commit the rmw in the first
 iteration of the three-phase protocol. For example, during the prepare phase, the coordinator

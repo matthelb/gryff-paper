@@ -9,7 +9,7 @@ shared registers.
 Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius},
 EPaxos~\cite{epaxos}, Raft~\cite{raft}, and Flexible Paxos~\cite{flexiblepaxos} are consensus protocols
 that are used to implement strongly consistent replicated storage systems by ensuring the Agreement property
-for state machine replication~\cite{smr}. Other systems, such as Sinfonia~\cite{sinfonia} and Zookeeper~\cite{zookeeper},
+for state machine replication~\cite{smrschneider}. Other systems, such as Sinfonia~\cite{sinfonia} and Zookeeper~\cite{zookeeper},
 use similarly expensive coordination protocols (2PC and atomic broadcast respectively) to provide strong consistency.
 On the other hand, systems like CORFU~\cite{corfu} and NOPaxos~\cite{nopaxos} use sequencers to ensure consistency.
 These centralized devices obviate the need for replicas to coordinate, but recovering from their failure is

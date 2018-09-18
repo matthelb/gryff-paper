@@ -2,37 +2,323 @@
 %
 % (disable electric-indent-mode for proper copy/paste)
 
-@string{CIDR = {CIDR}}
-@string{EUROSYS = {EuroSys}}
-@string{FAST = {FAST}}
-@string{ICDMW = {International Conference on Data Mining Workshops}}
-@string{ICIP = {ICIP}}
-@string{NSDI = {NSDI}}
-@string{OSDI = {OSDI}}
+@string{CIDR = {Conference on Innovative Data Systems Research (CIDR)}}
+@string{EUROSYS = {ACM SIGOPS European Conference on Computer Systems (EuroSys)}}
+@string{FAST = {Conference on File and Storage Technologies (FAST)}}
+@string{ICDMW = {International Conference on Data Mining Workshops (ICDMW)}}
+@string{ICIP = {International Conference on Image Processing (ICIP)}}
+@string{NSDI = {USENIX Symposium on Networked Systems Design and Implementation (NSDI)}}
+@string{OSDI = {USENIX Symposium on Operating Systems Design and Implementation (OSDI)}}
 @string{SIGCOMM = {SIGCOMM}}
-@string{SIGMOD = {SIGMOD}}
-@string{SOSP = {SOSP}}
+@string{SIGMOD = {ACM SIGMOD International Conference on Management of Data (SIGMOD)}}
+@string{SOSP = {ACM Symposium on Operating System Principles (SOSP)}}
+@string{SOCC = {ACM Symposium on Cloud Computing (SoCC)}}
+@string{LADIS = {ACM SIGOPS Workshop on Large-Scale Distributed Systems and Middleware (LADIS)}}
+@string{PVLDB = {Proceedings of the VLDB Endowment (PVLDB)}}
+@string{HOTOS = {ACM SIGOPS Workshop on Hot Topics in Operating Systems (HotOS)}}
+@string{PODC = {ACM Symposium on Principles of Distributed Computing (PODC)}}
+@string{OPODIS = {International Conference on Principles of Distributed Systems (OPODIS)}}
+@string{ATC = {USENIX Annual Technical Conference (ATC)}}
 
-@string{CIDR = {Conference on Innovative Data Systems Research}}
-@string{EUROSYS = {ACM SIGOPS European Conference on Computer Systems}}
-@string{FAST = {Conference on File and Storage Technologies}}
-@string{ICDMW = {International Conference on Data Mining Workshops}}
-@string{ICIP = {International Conference on Image Processing}}
-@string{NSDI = {Symposium on Networked Systems Design and Implementation}}
-@string{OSDI = {Symposium on Operating Systems Design and Implementation}}
-@string{SIGCOMM = {SIGCOMM}}
-@string{SIGMOD = {ACM SIGMOD International Conference on Management of Data}}
-@string{SOSP = {Symposium on Operating System Principles}}
+@string{JACM = {Journal of the ACM (JACM)}}
+@string{TOPLAS= {ACM Transactions on Programming Languages and Systems (TOPLAS)}}
+@string{TOCS = {ACM Transactions on Computer Systems (TOCS)}}
+@string{CSUR= {ACM Computing Surveys (CSUR)}}
 
 % primary backup, "others"
 
-@misc{cockroachdb,
-  key={CockroachDB},
-  howpublished={\url{https://www.cockroachlabs.com/}}
+% Conference Proceedings 
+
+@inproceedings{occult, 
+  title="{I Can't Believe It's Not Causal! Scalable Causal Consistency with No Slowdown Cascades}",
+  author={Mehdi, Syed Akbar and Littley, Cody and Crooks, Natacha and Alvisi, Lorenzo and Bronson, Nathan and Lloyd, Wyatt},
+  booktitle=NSDI,
+  year={2017}
 }
 
+@inproceedings{cops,
+  title="{Don't Settle for Eventual: Scalable Causal Consistency for Wide-Area Storage with COPS}",
+  author={Lloyd, Wyatt and Freedman, Michael J and Kaminsky, Michael and Andersen, David G},
+  booktitle=SOSP,
+  year={2011},
+}
+
+@inproceedings{dynamo,
+  title="{Dynamo: Amazon's Highly Available Key-Value Store}",
+  author={DeCandia, Giuseppe and Hastorun, Deniz and Jampani, Madan and Kakulapati, Gunavardhan and Lakshman, Avinash and Pilchin, Alex and Sivasubramanian, Swaminathan and Vosshall, Peter and Vogels, Werner},
+  booktitle=SOSP,
+  year={2007},
+}
+
+@inproceedings{pileus,
+  title="{Consistency-Based Service Level Agreements for Cloud Storage}",
+  author={Terry, Douglas B and Prabhakaran, Vijayan and Kotla, Ramakrishna and Balakrishnan, Mahesh and Aguilera, Marcos K and Abu-Libdeh, Hussam},
+  booktitle=SOSP,
+  year={2013},
+}
+
+@inproceedings{sinfonia,
+  title="{Sinfonia: A New Paradigm for Building Scalable Distributed Systems}",
+  author={Aguilera, Marcos K and Merchant, Arif and Shah, Mehul and Veitch, Alistair and Karamanolis, Christos},
+  booktitle=SOSP,
+  year={2007},
+}
+
+@inproceedings{cassandra,
+  title="{Cassandra - A Decentralized Structured Storage System}",
+  author={Malik, Prashant and Lakshman, Avinash},
+  booktitle=LADIS,
+  year={2009}
+}
+
+@inproceedings{pbft,
+  title="{Practical Byzantine Fault Tolerance}",
+  author={Castro, Miguel and Liskov, Barbara},
+  booktitle=OSDI,
+  year={1999}
+}
+
+@inproceedings{incrementalconsistency,
+  title="{Incremental Consistency Guarantees for Replicated Objects}",
+  author={Guerraoui, Rachid and Pavlovic, Matej and Seredinschi, Dragos-Adrian},
+  booktitle=OSDI,
+  year={2016}
+}
+
+@inproceedings{gentlerain,
+  title="{GentleRain: Cheap and Scalable Causal Consistency with Physical Clocks}",
+  author={Du, Jiaqing and Iorgulescu, C{\u{a}}lin and Roy, Amitabha and Zwaenepoel, Willy},
+  booktitle=SOCC,
+  year={2014},
+}
+
+@inproceedings{fastwrites,
+  title="{On the Efficiency of Atomic Multi-Reader, Multi-Writer Distributed Memory}",
+  author={Englert, Burkhard and Georgiou, Chryssis and Musial, Peter M. and Nicolaou, Nicolas and Shvartsman, Alexander A.},
+  booktitle=OPODIS,
+  year={2009},
+}
+
+@inproceedings{paxosquorumleases,
+  title="{Paxos Quorum Leases: Fast Reads Without Sacrificing Writes}",
+  author={Moraru, Iulian and Andersen, David G. and Kaminsky, Michael},
+  booktitle=SOCC,
+  year={2014},
+}
+
+@inproceedings{zookeeper,
+  title="{ZooKeeper: Wait-free coordination for Internet-scale Systems.}",
+  author={Hunt, Patrick and Konar, Mahadev and Junqueira, Flavio P. and Reed, Benjamin},
+  booktitle=ATC,
+  year={2010},
+}
+
+@inproceedings{chubby,
+  title="{The Chubby lock service for loosely-coupled distributed systems}",
+  author={Burrows, Mike},
+  booktitle=OSDI,
+  year={2006},
+}
+
+@inproceedings{chainreplication,
+  title="{Chain Replication for Supporting High Throughput and Availability}",
+  author={van Renesse, Robbert and Schneider, Fred B.},
+  booktitle=OSDI,
+  year={2004}
+}
+
+@inproceedings{kelton2017improving,
+	author={Kelton, Conor and Ryoo, Jihoon and Balasubramanian, Aruna and Das, Samir R.},
+	title="{Improving User Perceived Page Load Times Using Gaze}",
+	booktitle=NSDI,
+	year={2017},
+}
+
+@inproceedings{azure,
+ author={Calder, Brad and Wang, Ju and Ogus, Aaron and Nilakantan, Niranjan and Skjolsvold, Arild and McKelvie, Sam and Xu, Yikang and Srivastav, Shashwat and Wu, Jiesheng and Simitci, Huseyin and Haridas, Jaidev and Uddaraju, Chakravarthy and Khatri, Hemal and Edwards, Andrew and Bedekar, Vaman and Mainali, Shane and Abbasi, Rafay and Agarwal, Arpit and Haq, Mian Fahim ul and Haq, Muhammad Ikram ul and Bhardwaj, Deepali and Dayanand, Sowmya and Adusumilli, Anitha and McNett, Marvin and Sankaran, Sriram and Manivannan, Kavitha and Rigas, Leonidas},
+ title="{Windows Azure Storage: A Highly Available Cloud Storage Service with Strong Consistency}",
+ booktitle=SOSP,
+ year={2011},
+} 
+
+@inproceedings{vr,
+  title="{Viewstamped Replication: A New Primary Copy Method to Support Highly-Available Distributed Systems}",
+  author={Oki, Brian M. and Liskov, Barbara H.},
+  booktitle=PODC,
+  year={1988},
+}
+% correct?
+@inproceedings{challenges,
+  title="{Challenges to Adopting Stronger Consistency at Scale}",
+  author={Ajoux, Phillipe and Bronson, Nathan and Kumar, Sanjeev and Lloyd, Wyatt and Veeraraghavan, Kaushik},
+  booktitle=HOTOS,
+  year={2015}
+}
+
+% is this the correct citation?
+@inproceedings{ycsb,
+  title="{Benchmarking Cloud Serving Systems with YCSB}",
+  author={Cooper, Brian F. and Silberstein, Adam and Tam, Erwin and Ramakrishnan, Raghu and Sears, Russell},
+  booktitle=SOCC,
+  year={2010},
+}
+
+@article{pnuts,
+  title="{PNUTS: Yahoo!'s Hosted Data Serving Platform}",
+  author={Cooper, Brian F. and Ramakrishnan, Raghu and Srivastava, Utkarsh and Silberstein, Adam and Bohannon, Philip and Jacobsen, Hans-Arno and Puz, Nick and Weaver, Daniel and Yerneni, Ramana},
+  booktitle=PVLDB,
+  year={2008},
+}
+
+@inproceedings{facebooktao,
+  title="{TAO: Facebook's Distributed Data Store for the Social Graph}",
+  author={Bronson, Nathan and Amsden, Zach and Cabrera, George and Chakka, Prasad and Dimov, Peter and Ding, Hui and Ferris, Jack and Giardullo, Anthony and Kulkarni, Sachin and Li, Harry and Marchukov, Mark and Petrov, Dmitri and Puzar, Lovro and Song, Yee Jiun and Venkataramani, Venkat},
+  booktitle=ATC,
+  year={2013}
+}
+
+% is this the right one?
+@inproceedings{ramcloud,
+  title="{Fast Crash Recovery in RAMCloud}",
+  author={Ongaro, Diego and Rumble, Stephen M. and Stutsman, Ryan and Ousterhout, John and Rosenblum, Mendel},
+  booktitle=SOSP,
+  year={2011},
+}
+
+@inproceedings{nopaxos,
+  title="{Just Say NO to Paxos Overhead: Replacing Consensus with Network Ordering}",
+  author={Li, Jialin and Michael, Ellis and Sharma, Naveen Kr. and Szekeres, Adriana and Ports, Dan R.K.},
+  booktitle=OSDI,
+  year={2016}
+}
+
+@inproceedings{spanner,
+  title="{Spanner: Google’s Globally Distributed Database}",
+  author={Corbett, James C. and Dean, Jeffrey and Epstein, Michael and Fikes, Andrew and Frost, Christopher and Furman, JJ and Ghemawat, Sanjay and Gubarev, Andrey and Heiser, Christopher and Hochschild, Peter and Hsieh, Wilson and Kanthak, Sebastian and Kogan, Eugene and Li, Hongyi and Lloyd, Alexander and Melnik, Sergey and Mwaura, David and Nagle, David and Quinlan, Sean and Rao, Rajesh and Rolig, Lindsay and Saito, Yasushi and Szymaniak, Michal and Taylor, Christopher and Wang, Ruth and Woodford, Dale},
+  booktitle=OSDI,
+  year={2012}  
+}
+
+@inproceedings{megastore,
+  title="{Megastore: Providing Scalable, Highly Available Storage for Interactive Services}",
+  author={Baker, Jason and Bond, Chris and Corbett, James C. and Furman, JJ and Khorlin, Andrey and Larson, James and Leon, Jean-Michel and Li, Yawei and Lloyd, Alexander and Yushprakh, Vadim},
+  booktitle=CIDR,
+  year={2011}
+}
+
+% this is the correct citation?
+@inproceedings{scatter, 
+  title="{Scalable Consistency in Scatter}",
+  author={Glendenning, Lisa and Beschastnikh, Ivan and Krishnamurthy, Arvind and Anderson, Thomas},
+  booktitle=SOSP,
+  year={2011},
+}
+
+@inproceedings{redblue,
+  title="{Making Geo-Replicated Systems Fast as Possible, Consistent when Necessary}",
+  author={Li, Cheng and Porto, Daniel and Clement, Allen and Gehrke, Johannes and Pregui{\c{c}}a, Nuno and Rodrigues, Rodrigo},
+  booktitle=OSDI,
+  year={2012}
+}
+
+@inproceedings{mencius,
+  title="{Mencius: Building Efficient Replicated State Machines for WANs}",
+  author={Mao, Yanhua and Junqueira, Flavio P. and Marzullo, Keith},
+  booktitle=OSDI,
+  year={2008}
+}
+
+@inproceedings{epaxos,
+  title="{There Is More Consensus in Egalitarian Parliaments}",
+  author={Moraru, Iulian and Andersen, David G. and Kaminsky, Michael},
+  booktitle=SOSP,
+  year={2012}
+}
+
+@inproceedings{raft,
+  title="{In Search of an Understandable Consensus Algorithm}",
+  author={Ongaro, Diego and Ousterhout, John},
+  booktitle=ATC,
+  year={2014}
+}
+
+@inproceedings{fastreads,
+  title="{How fast can a distributed atomic read be?}",
+  author={Dutta, Partha and Guerraoui, Rachid and Levy, Ron R. and Chakraborty, Arindam},
+  booktitle=PODC,
+  year={2004},
+}
+
+% Journal Articles
+
+@article{abd,
+  title="{Sharing Memory Robustly in Message-Passing Systems}",
+  author={Attiya, Hagit and Bar-Noy, Amotz and Dolev, Danny},
+  journal=JACM,
+  year={1995},
+}
+
+@article{flp,
+  title="{Impossibility of Distributed Consensus with One Faulty Process}",
+  author={Fischer, Michael J. and Lynch, Nancy A. and Paterson, Michael S.},
+  journal=JACM,
+  year={1985},
+}
+
+@article{dynastore,
+  title="{Dynamic Atomic Storage without Consensus}",
+  author={Aguilera, Marcos K. and Keidar, Idit and Malkhi, Dahlia and Shraer, Alexander},
+  journal=JACM,
+  year={2011},
+}
+
+@article{smrschneider,
+  title="{Implementing Fault-Tolerant Services Using the State Machine Approach: A Tutorial}",
+  author={Schneider, Fred B.},
+  journal=CSUR,
+  year={1990},
+}
+
+@article{herlihywaitfree,
+  title="{Wait-Free Synchronization}",
+  author={Herlihy, Maurice},
+  journal=TOPLAS,
+  year={1991},
+}
+
+@article{vukolicreg,
+  title="{Consistency In Non-Transactional Distributed Storage Systems}",
+  author={Viotti, Paolo and Vukoli{\'c}, Marko},
+  journal=CSUR,
+  year={2016},
+}
+
+@article{linearizability,
+  title="{Linearizability: A Correctness Condition for Concurrent Objects}",
+  author={Herlihy, Maurice P. and Wing, Jeannette M.},
+  journal=TOPLAS,
+  year={1990}
+}
+
+@article{paxos,
+  title="{The Part-Time Parliament}",
+  author={Lamport, Leslie},
+  journal=TOCS,
+  year={1998},
+}
+
+@article{corfu,
+ author = {Balakrishnan, Mahesh and Malkhi, Dahlia and Davis, John D. and Prabhakaran, Vijayan and Wei, Michael and Wobber, Ted},
+ title = {CORFU: A Distributed Shared Log},
+ journal = TOCS,
+ year = {2013},
+} 
+
+
+% Other
+
 @article{primarybackup,
-  title={The primary-backup approach},
+  title="{The primary-backup approach}",
   author={Budhiraja, Navin and Marzullo, Keith and Schneider, Fred B and Toueg, Sam},
   journal={Distributed Systems},
   volume={2},
@@ -40,153 +326,48 @@
   year={1993}
 }
 
-@misc{etcd,
-  key={etcd},
-  howpublished={\url{https://coreos.com/etcd/}}
-}
-
-@inproceedings{occult, 
-  title={I Can't Believe It's Not Causal! Scalable Causal Consistency with No Slowdown Cascades.},
-  author={Mehdi, Syed Akbar and Littley, Cody and Crooks, Natacha and Alvisi, Lorenzo and Bronson, Nathan and Lloyd, Wyatt},
-  booktitle={NSDI},
-  year={2017}
-}
-
-@inproceedings{cops,
-  title={Don't settle for eventual: scalable causal consistency for wide-area storage with COPS},
-  author={Lloyd, Wyatt and Freedman, Michael J and Kaminsky, Michael and Andersen, David G},
-  booktitle={SOSP},
-  year={2011},
-  organization={ACM}
-}
-
-@inproceedings{dynamo,
-  title={Dynamo: amazon's highly available key-value store},
-  author={DeCandia, Giuseppe and Hastorun, Deniz and Jampani, Madan and Kakulapati, Gunavardhan and Lakshman, Avinash and Pilchin, Alex and Sivasubramanian, Swaminathan and Vosshall, Peter and Vogels, Werner},
-  booktitle={ACM SIGOPS Operating Systems Review},
-  volume={41},
-  number={6},
-  pages={205--220},
-  year={2007},
-  organization={ACM}
-}
-
-@inproceedings{pileus,
-  title={Consistency-based service level agreements for cloud storage},
-  author={Terry, Douglas B and Prabhakaran, Vijayan and Kotla, Ramakrishna and Balakrishnan, Mahesh and Aguilera, Marcos K and Abu-Libdeh, Hussam},
-  booktitle={SOSP},
-  year={2013},
-}
-
-@inproceedings{sinfonia,
-  title={Sinfonia: a new paradigm for building scalable distributed systems},
-  author={Aguilera, Marcos K and Merchant, Arif and Shah, Mehul and Veitch, Alistair and Karamanolis, Christos},
-  booktitle={ACM SIGOPS Operating Systems Review},
-  volume={41},
-  number={6},
-  pages={159--174},
-  year={2007},
-  organization={ACM}
-}
-
-@article{dynastore,
-  title={Dynamic atomic storage without consensus},
-  author={Aguilera, Marcos K and Keidar, Idit and Malkhi, Dahlia and Shraer, Alexander},
-  journal={Journal of the ACM (JACM)},
-  volume={58},
-  number={2},
-  pages={7},
-  year={2011},
-  publisher={ACM}
-}
-
-@inproceedings{cassandra,
-  title={Cassandra-a decentralized structured storage system},
-  author={PrashantMalik, AvinashLakshman},
-  booktitle={The 3rd ACM SIGOPS International Workshop on Large Scale Distributed Systems and Middleware (LADIS 09)},
-  year={2009}
-}
-
-@inproceedings{pbft,
-  title={Practical Byzantine fault tolerance},
-  author={Castro, Miguel and Liskov, Barbara and others},
-  booktitle={OSDI},
-  year={1999}
+@inproceedings{cap,
+  title="{Towards Robust Distributed Systems}",
+  author={Brewer, Eric A},
+  booktitle=PODC,
+  year={2000}
 }
 
 @article{aqs,
-  title={Active quorum systems},
+  title="{Active quorum systems}",
   author={Sousa, Alysson Bessani Paulo and Correia, Miguel},
   year={2010}
 }
 
-@inproceedings{incrementalconsistency,
-  title={Incremental Consistency Guarantees for Replicated Objects.},
-  author={Guerraoui, Rachid and Pavlovic, Matej and Seredinschi, Dragos-Adrian},
-  booktitle={OSDI},
+@article{shao2011multiwriter,
+  title="{Multiwriter consistency conditions for shared memory registers}",
+  author={Shao, Cheng and Welch, Jennifer L and Pierce, Evelyn and Lee, Hyunyoung},
+  journal={SIAM Journal on Computing},
+  volume={40},
+  number={1},
+  pages={28--62},
+  year={2011},
+  publisher={SIAM}
+}
+
+@article{flexiblepaxos,
+  title="{Flexible paxos: Quorum intersection revisited}",
+  author={Howard, Heidi and Malkhi, Dahlia and Spiegelman, Alexander},
+  journal={arXiv preprint arXiv:1608.06696},
   year={2016}
 }
 
-@inproceedings{gentlerain,
-  title={Gentlerain: Cheap and scalable causal consistency with physical clocks},
-  author={Du, Jiaqing and Iorgulescu, C{\u{a}}lin and Roy, Amitabha and Zwaenepoel, Willy},
-  booktitle={SoCC},
-  year={2014},
-}
-
-@article{pnuts,
-  title={PNUTS: Yahoo!'s hosted data serving platform},
-  author={Cooper, Brian F and Ramakrishnan, Raghu and Srivastava, Utkarsh and Silberstein, Adam and Bohannon, Philip and Jacobsen, Hans-Arno and Puz, Nick and Weaver, Daniel and Yerneni, Ramana},
-  journal={Proceedings of the VLDB Endowment},
-  volume={1},
-  number={2},
-  pages={1277--1288},
-  year={2008},
-  publisher={VLDB Endowment}
-}
-
-@inproceedings{fastwrites,
-  title={On the efficiency of atomic multi-reader, multi-writer distributed memory},
-  author={Englert, Burkhard and Georgiou, Chryssis and Musial, Peter M and Nicolaou, Nicolas and Shvartsman, Alexander A},
-  booktitle={International Conference On Principles Of Distributed Systems},
-  year={2009},
-  organization={Springer}
-}
-
-@article{smrschneider,
-  title={Implementing fault-tolerant services using the state machine approach: A tutorial},
-  author={Schneider, Fred B},
-  journal={ACM Computing Surveys (CSUR)},
-  volume={22},
-  number={4},
-  pages={299--319},
-  year={1990},
-  publisher={ACM}
-}
-
-@inproceedings{paxosquorumleases,
-  title={Paxos quorum leases: Fast reads without sacrificing writes},
-  author={Moraru, Iulian and Andersen, David G and Kaminsky, Michael},
-  booktitle={SoCC},
-  year={2014},
-}
-
-@inproceedings{zookeeper,
-  title={ZooKeeper: Wait-free Coordination for Internet-scale Systems.},
-  author={Hunt, Patrick and Konar, Mahadev and Junqueira, Flavio Paiva and Reed, Benjamin},
-  booktitle={ATC},
-  year={2010},
-}
-
-@inproceedings{chubby,
-  title={The Chubby lock service for loosely-coupled distributed systems},
-  author={Burrows, Mike},
-  booktitle={OSDI},
-  year={2006},
+@incollection{sequentializability,
+  title="{Sequential consistency in distributed systems}",
+  author={Mizuno, Masaaki and Raynal, Michel and Zhou, James Z},
+  booktitle={Theory and Practice in Distributed Systems},
+  pages={224--241},
+  year={1995},
+  publisher={Springer}
 }
 
 @article{paxosmadesimple,
-  title={Paxos made simple},
+  title="{Paxos made simple}",
   author={Lamport, Leslie and others},
   journal={ACM Sigact News},
   volume={32},
@@ -195,26 +376,30 @@
   year={2001}
 }
 
-@article{herlihywaitfree,
-  title={Wait-free synchronization},
-  author={Herlihy, Maurice},
-  journal={ACM Transactions on Programming Languages and Systems (TOPLAS)},
-  volume={13},
-  number={1},
-  pages={124--149},
-  year={1991},
+@article{lamport1978time,
+  title="{Time, clocks, and the ordering of events in a distributed system}",
+  author={Lamport, Leslie},
+  journal={Communications of the ACM},
+  volume={21},
+  number={7},
+  pages={558--565},
+  year={1978},
   publisher={ACM}
 }
 
-@inproceedings{chainreplication,
-  title={Chain Replication for Supporting High Throughput and Availability.},
-  author={Van Renesse, Robbert and Schneider, Fred B},
-  booktitle={OSDI},
-  year={2004}
+@article{fastpaxos,
+  title="{Fast paxos}",
+  author={Lamport, Leslie},
+  journal={Distributed Computing},
+  volume={19},
+  number={2},
+  pages={79--103},
+  year={2006},
+  publisher={Springer}
 }
 
 @article{lamportseq,
-  title={How to make a multiprocessor computer that correctly executes multiprocess progranm},
+  title="{How to make a multiprocessor computer that correctly executes multiprocess progranm}",
   author={Lamport, Leslie},
   journal={IEEE transactions on computers},
   number={9},
@@ -224,7 +409,7 @@
 }
 
 @article{lamportreg,
-  title={On interprocess communication},
+  title="{On interprocess communication}",
   author={Lamport, Leslie},
   journal={Distributed computing},
   volume={1},
@@ -234,30 +419,20 @@
   publisher={Springer}
 }
 
-@article{vukolicreg,
-  title={Consistency in non-transactional distributed storage systems},
-  author={Viotti, Paolo and Vukoli{\'c}, Marko},
-  journal={ACM Computing Surveys (CSUR)},
-  volume={49},
-  number={1},
-  pages={19},
-  year={2016},
+% correct?
+@article{tailatscale,
+  title="{The tail at scale}",
+  author={Dean, Jeffrey and Barroso, Luiz Andr{\'e}},
+  journal={Communications of the ACM},
+  volume={56},
+  number={2},
+  pages={74--80},
+  year={2013},
   publisher={ACM}
 }
 
-@article{vukolicquorums,
-  title={Quorum systems: With applications to storage and consensus},
-  author={Vukoli{\'c}, Marko},
-  journal={Synthesis Lectures on Distributed Computing Theory},
-  volume={3},
-  number={1},
-  pages={1--146},
-  year={2012},
-  publisher={Morgan \& Claypool Publishers}
-}
-
 @article{neiger,
-  title={Simplifying the design of knowledge-based algorithms using knowledge consistency},
+  title="{Simplifying the design of knowledge-based algorithms using knowledge consistency}",
   author={Neiger, Gil},
   journal={Information and Computation},
   volume={119},
@@ -268,7 +443,7 @@
 }
 
 @article{shaoreg,
-  title={Multiwriter consistency conditions for shared memory registers},
+  title="{Multiwriter consistency conditions for shared memory registers}",
   author={Shao, Cheng and Welch, Jennifer L and Pierce, Evelyn and Lee, Hyunyoung},
   journal={SIAM Journal on Computing},
   volume={40},
@@ -278,228 +453,32 @@
   publisher={SIAM}
 }
 
-@inproceedings{vr,
-  title={Viewstamped replication: A new primary copy method to support highly-available distributed systems},
-  author={Oki, Brian M and Liskov, Barbara H},
-  booktitle={Proceedings of the Seventh Annual ACM Symposium on Principles of Distributed Computing},
-  year={1988},
-}
-
 @techreport{gpaxos,
-  title={Generalized consensus and paxos},
+  title="{Generalized consensus and paxos}",
   author={Lamport, Leslie},
   year={2005},
   institution={Technical Report MSR-TR-2005-33, Microsoft Research}
 }
 
-@inproceedings{fastreads,
-  title={How fast can a distributed atomic read be?},
-  author={Dutta, Partha and Guerraoui, Rachid and Levy, Ron R and Chakraborty, Arindam},
-  booktitle={Proceedings of the Twenty-Third Annual ACM Symposium on Principles of Distributed Computing},
-  pages={236--245},
-  year={2004},
-  organization={ACM}
-}
-
-@inproceedings{abd,
-  title={Sharing memory robustly in message-passing systems},
-  author={Attiya, Hagit and Bar-Noy, Amotz and Dolev, Danny},
-  booktitle={Proceedings of the Ninth Annual ACM Symposium on Principles of Distributed Computing},
-  pages={363--375},
-  year={1990},
-  organization={ACM}
-}
-
-% correct?
-@article{tailatscale,
-  title={The tail at scale},
-  author={Dean, Jeffrey and Barroso, Luiz Andr{\'e}},
-  journal={Communications of the ACM},
-  volume={56},
-  number={2},
-  pages={74--80},
-  year={2013},
-  publisher={ACM}
-}
-
-% correct?
-@inproceedings{challenges,
-  title={Challenges to Adopting Stronger Consistency at Scale.},
-  author={Ajoux, Phillipe and Bronson, Nathan and Kumar, Sanjeev and Lloyd, Wyatt and Veeraraghavan, Kaushik},
-  booktitle={HotOS},
-  year={2015}
-}
-
-% is this the correct citation?
-@inproceedings{ycsb,
-  title={Benchmarking cloud serving systems with YCSB},
-  author={Cooper, Brian F and Silberstein, Adam and Tam, Erwin and Ramakrishnan, Raghu and Sears, Russell},
-  booktitle={SoCC},
-  year={2010},
-}
-
-% this is the correct citation?
-@inproceedings{scatter, 
-  title={Scalable consistency in Scatter},
-  author={Glendenning, Lisa and Beschastnikh, Ivan and Krishnamurthy, Arvind and Anderson, Thomas},
-  booktitle={SOSP},
-  year={2011},
-}
-
-@inproceedings{redblue,
-  title={Making Geo-Replicated Systems Fast as Possible, Consistent when Necessary.},
-  author={Li, Cheng and Porto, Daniel and Clement, Allen and Gehrke, Johannes and Pregui{\c{c}}a, Nuno M and Rodrigues, Rodrigo},
-  booktitle={OSDI},
-  year={2012}
-}
-
-@article{linearizability,
-  title={Linearizability: A correctness condition for concurrent objects},
-  author={Herlihy, Maurice P and Wing, Jeannette M},
-  journal={ACM Transactions on Programming Languages and Systems (TOPLAS)},
-  volume={12},
-  number={3},
-  pages={463--492},
-  year={1990},
-  publisher={ACM}
-}
-
-@article{paxos,
-  title={The part-time parliament},
-  author={Lamport, Leslie},
-  journal={ACM Transactions on Computer Systems (TOCS)},
-  volume={16},
-  number={2},
-  pages={133--169},
-  year={1998},
-  publisher={ACM}
-}
-
-@inproceedings{raft,
-  title={In search of an understandable consensus algorithm.},
-  author={Ongaro, Diego and Ousterhout, John K},
-  booktitle={ATC},
-  year={2014}
-}
-
-@article{fastpaxos,
-  title={Fast paxos},
-  author={Lamport, Leslie},
-  journal={Distributed Computing},
-  volume={19},
-  number={2},
-  pages={79--103},
-  year={2006},
-  publisher={Springer}
-}
-
-@inproceedings{mencius,
-  title={Mencius: building efficient replicated state machines for WANs},
-  author={Mao, Yanhua and Junqueira, Flavio Paiva and Marzullo, Keith},
-  booktitle={OSDI},
-  year={2008}
-}
-
-@inproceedings{epaxos,
-  title={Egalitarian paxos},
-  author={Moraru, Iulian and Andersen, David G and Kaminsky, Michael},
-  booktitle={SOSP},
-  year={2012}
-}
-
-% this is the right citation?
-@inproceedings{cap,
-  title={Towards robust distributed systems},
-  author={Brewer, Eric A},
-  booktitle={PODC},
-  volume={7},
-  year={2000}
-}
-
-@article{flp,
-  title={Impossibility of distributed consensus with one faulty process},
-  author={Fischer, Michael J and Lynch, Nancy A and Paterson, Michael S},
-  journal={Journal of the ACM (JACM)},
-  volume={32},
-  number={2},
-  pages={374--382},
-  year={1985},
-  publisher={ACM}
-}
-
-@inproceedings{facebooktao,
-  title={TAO: Facebook's Distributed Data Store for the Social Graph.},
-  author={Bronson, Nathan and Amsden, Zach and Cabrera, George and Chakka, Prasad and Dimov, Peter and Ding, Hui and Ferris, Jack and Giardullo, Anthony and Kulkarni, Sachin and Li, Harry C and others},
-  booktitle={ATC},
-  year={2013}
-}
-
-% is this the right one?
-@inproceedings{ramcloud,
-  title={Fast crash recovery in RAMCloud},
-  author={Ongaro, Diego and Rumble, Stephen M and Stutsman, Ryan and Ousterhout, John and Rosenblum, Mendel},
-  booktitle={SOSP},
-  year={2011},
-}
-
-@inproceedings{nopaxos,
-  title={Just Say NO to Paxos Overhead: Replacing Consensus with Network Ordering.},
-  author={Li, Jialin and Michael, Ellis and Sharma, Naveen Kr and Szekeres, Adriana and Ports, Dan RK},
-  booktitle={OSDI},
-  year={2016}
-}
-
-@inproceedings{spanner,
-  title={Spanner: Google’s globally distributed database},
-  author={Corbett, James C and Dean, Jeffrey and Epstein, Michael and Fikes, Andrew and Frost, Christopher and Furman, JJ and Ghemawat, Sanjay and Gubarev, Andrey and Heiser, Christopher and Hochschild, Peter and Hsieh, Wilson and Kanthak, Sebastian and Kogan, Eugene and Li, Hongyi and Lloyd, Alexander and Melnik, Sergey and Mwaura, David and Nagle, David and Quinlan, Sean and Rao, Rajesh and Rolig, Lindsay and Saito, Yasushi and Szymaniak, Michal and Taylor, Christopher and Wang, Ruth and Woodford, Dale},
-  booktitle={OSDI},
-  year={2012}  
-}
-
-@inproceedings{megastore,
-  title={Megastore: Providing scalable, highly available storage for interactive services.},
-  author={Baker, Jason and Bond, Chris and Corbett, James C and Furman, JJ and Khorlin, Andrey and Larson, James and Leon, Jean-Michel and Li, Yawei and Lloyd, Alexander and Yushprakh, Vadim},
-  booktitle={CIDR},
-  volume={11},
-  pages={223--234},
-  year={2011}
-}
-
-@article{shao2011multiwriter,
-  title={Multiwriter consistency conditions for shared memory registers},
-  author={Shao, Cheng and Welch, Jennifer L and Pierce, Evelyn and Lee, Hyunyoung},
-  journal={SIAM Journal on Computing},
-  volume={40},
+@article{vukolicquorums,
+  title="{Quorum systems: With applications to storage and consensus}",
+  author={Vukoli{\'c}, Marko},
+  journal={Synthesis Lectures on Distributed Computing Theory},
+  volume={3},
   number={1},
-  pages={28--62},
-  year={2011},
-  publisher={SIAM}
+  pages={1--146},
+  year={2012},
+  publisher={Morgan \& Claypool Publishers}
 }
 
-@inproceedings{azure,
- author = {Calder, Brad and Wang, Ju and Ogus, Aaron and Nilakantan, Niranjan and Skjolsvold, Arild and McKelvie, Sam and Xu, Yikang and Srivastav, Shashwat and Wu, Jiesheng and Simitci, Huseyin and Haridas, Jaidev and Uddaraju, Chakravarthy and Khatri, Hemal and Edwards, Andrew and Bedekar, Vaman and Mainali, Shane and Abbasi, Rafay and Agarwal, Arpit and Haq, Mian Fahim ul and Haq, Muhammad Ikram ul and Bhardwaj, Deepali and Dayanand, Sowmya and Adusumilli, Anitha and McNett, Marvin and Sankaran, Sriram and Manivannan, Kavitha and Rigas, Leonidas},
- title = {Windows Azure Storage: A Highly Available Cloud Storage Service with Strong Consistency},
- booktitle = {Proceedings of the Twenty-Third ACM Symposium on Operating Systems Principles},
- series = {SOSP '11},
- year = {2011},
- isbn = {978-1-4503-0977-6},
- location = {Cascais, Portugal},
- pages = {143--157},
- numpages = {15},
- url = {http://doi.acm.org/10.1145/2043556.2043571},
- doi = {10.1145/2043556.2043571},
- acmid = {2043571},
- publisher = {ACM},
- address = {New York, NY, USA},
- keywords = {Windows Azure, cloud storage, distributed storage systems},
-} 
+% Misc
+@misc{cockroachdb,
+  key={CockroachDB},
+  howpublished={\url{https://www.cockroachlabs.com/}}
+}
 
-@incollection{sequentializability,
-  title={Sequential consistency in distributed systems},
-  author={Mizuno, Masaaki and Raynal, Michel and Zhou, James Z},
-  booktitle={Theory and Practice in Distributed Systems},
-  pages={224--241},
-  year={1995},
-  publisher={Springer}
+@misc{etcd,
+  key={etcd},
+  howpublished={\url{https://coreos.com/etcd/}}
 }
 

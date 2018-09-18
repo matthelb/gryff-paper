@@ -24,7 +24,7 @@ programs~\cite{lamportseq}.
 \end{definition}
 \noindent
 We say that a consistency model is a \emph{strong consistency model} if it is as least as strong
-as sequential consistency. We are not the first to define strong consistency as such~\cite{vukolicviottisurvey}.
+as sequential consistency. We are not the first to define strong consistency as such~\cite{vukolicreg}.
 \mb{For the NSDI audience, do I need to define the strength of a consistency model (relative to another model)?}
 
 Sequential consistency, however, is not sufficiently strong for applications that require
@@ -94,7 +94,7 @@ most of the benefits of linearizability without requiring multiple round trips f
 \emph{Regularity} is a weakening of linearizability that circumvents the expensive tradeoff that
 linearizability imposes by only requiring operations that update state (e.g., write operations)
 to be ordered in their real-time order~\cite{lamportreg}. This weakening allows an implementation
-of a regular register to have fast reads~\cite{vukolicquorum}.
+of a regular register to have fast reads~\cite{vukolicquorums}.
 \begin{definition}[Regularity]
   The result of any execution is the same as if the operations of all the processors were executed in
   some sequential order, and if an operation $op_1$ that updates state completes before an
@@ -147,12 +147,12 @@ read would be allowed to return the old value of Alice's password.
 
 Despite its advantages over linearizability, regularity is not a strong consistency model because
 it admits executions that could not happen in a sequential system. For example, regularity does
-not ensure that clients observe updates in an order consistent with causality~\cite{happensbefore}.
+not ensure that clients observe updates in an order consistent with causality~\cite{lamport1978time}.
 A client may write a new value for an object $y$ because it observed a particular
 value for an object $x$. In a regular system, a different client may observe the new value for $y$
 and later observe the old value for $x$. A programmer developing an application on this system
 would need to consider how to handle this situation (e.g. allow users to observe the inconsistent
-state or retry operations). Freedom from needing to reason about this potential redordering is
+state or retry operations). Freedom from needing to reason about this potential reordering is
 exactly the promise of strong consistency.
 \wlnew{Add ``our newly proposed'' to ``regular sequential consistency'' here?}
 \mb{done}
