@@ -1,0 +1,21 @@
+set datafile separator ','
+set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror 
+set xlabel 'Latency (ms)'
+set ylabel 'CDF (log)'
+set xrange [60:300]
+set xtics 60,60,300
+unset key
+set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
+set output 'read-write-rmw-repl-3-interf-25-rmws-log.png'
+set style line 1 linetype 1 linecolor "red" linewidth 4
+set style line 2 linetype 1 linecolor "green" linewidth 4
+set style line 3 linetype 1 linecolor "blue" linewidth 4
+set style line 4 linetype 4 linewidth 4 dt 2
+set style line 5 linetype 5 linewidth 4 dt 3
+set style line 6 linetype 8 linewidth 4
+plot 'multi_paxos-aggregate-rmw-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title 'Multi-Paxos' ls 1 with lines, \
+'epaxos-aggregate-rmw-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title 'EPaxos-thrifty' ls 2 with lines, \
+'tupaq-aggregate-rmw-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title 'TUPAQ' ls 3 with lines

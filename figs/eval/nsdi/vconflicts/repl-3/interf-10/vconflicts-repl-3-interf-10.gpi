@@ -1,0 +1,23 @@
+set datafile separator ','
+set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xlabel 'Latency (ms)'
+set ylabel 'CDF'
+set xrange [60:240]
+set yrange [0:1]
+set xtics 60,60,240
+set ytics 0,0.2,1
+set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
+set output 'vconflicts-repl-3-interf-10.png'
+set style line 1 linetype 1 linecolor "red" linewidth 4
+set style line 2 linetype 1 linecolor "green" linewidth 4
+set style line 3 linetype 1 linecolor "blue" linewidth 4
+set style line 4 linetype 3 linewidth 4 dt "-"
+set style line 5 linetype 4 linewidth 4 dt "..-."
+plot 'multi_paxos-aggregate-r-norm.csv' title 'Multi-Paxos' ls 1 with lines, \
+'epaxos-aggregate-r-norm.csv' title 'EPaxos-thrifty' ls 2 with lines, \
+'tupaq-aggregate-r-norm.csv' title 'TUPAQ' ls 3 with lines, \
+'abd-aggregate-r-norm.csv' title 'ABD' ls 4 with lines, \
+'abd-reg-aggregate-r-norm.csv' title 'ABD-Reg' ls 5 with lines

@@ -1,0 +1,19 @@
+set datafile separator ','
+set key at 0.575, 160.
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xlabel 'Write Ratio'
+set ylabel 'P99 Write Latency (ms)'
+set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
+set style line 1 linetype 1 linecolor "red" linewidth 4
+set style line 2 linetype 1 linecolor "green" linewidth 4
+set style line 3 linetype 1 linecolor "blue" linewidth 4
+set style line 4 linetype 3 linewidth 4 dt "-"
+set style line 5 linetype 4 linewidth 4 dt "..-."
+set output 'vwrites-repl-3-interf-10-w-p99.png'
+plot 'multi_paxos-0-0-w_norm-p99.csv' title 'Multi-Paxos' ls 1 with lines, \
+'epaxos-1-0-w_norm-p99.csv' title 'EPaxos-thrifty' ls 2 with lines, \
+'tupaq-2-0-w_norm-p99.csv' title 'TUPAQ' ls 3 with lines, \
+'abd-3-0-w_norm-p99.csv' title 'ABD' ls 4 with lines, \
+'abd-4-0-w_norm-p99.csv' title 'ABD-Reg' ls 5 with lines
