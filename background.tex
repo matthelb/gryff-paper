@@ -11,10 +11,10 @@ services in wide-area networks.
 %% the failures of replicas, such as primary-backup~\cite{primarybackup} or chain replication~\cite{chainreplication},
 %% these asynchronous consensus protocols safely function under the network conditions and failure assumptions that are
 %% realistic for wide-area networks.
-\wlnew{Rest of that paragraph is unnecessary and distracting.}
-
+%%\wlnew{Rest of that paragraph is unnecessary and distracting.}
+%%
 These protocols provide the powerful abstraction of a single shared command log. Strong
-synchronization primitives, e.g. atomic read-modify-write operations, are easily implemented, as replicas execute the
+synchronization primitives, e.g., atomic read-modify-write operations, are easily implemented, as replicas execute the
 commands in their logs in order and no two replicas can have different commands assigned to different log positions.
 In fact, consensus is not only sufficient, but necessary to implement the strongest of synchronization
 primitives~\cite{herlihywaitfree}.
@@ -37,7 +37,7 @@ in addition to the single round-trip required for the leader to decide a command
 
 Other protocols seek to address these issues with MultiPaxos, but again shift the difficulty to other
 performance inefficiencies. EPaxos~\cite{epaxos} allows any replica to decide the position of a command
-in a single round of communication when there are no concurrent commands that modify the same state (i.e.
+in a single round of communication when there are no concurrent commands that modify the same state (i.e.,
 that are \emph{conflicting}). However, unless conflicting concurrent commands are observed in the same
 order at all replicas involved with both decisions, the process will take two rounds of communication.
 And even when a command commits in one round, if it must read state in order to return to the client,
@@ -62,8 +62,7 @@ even moreso for providing low tail latency. Still, linearizable shared register 
 their own impossiblity results. Read operations cannot always be \emph{fast} by terminating in a single
 round of communication~\cite{fastreads} where at least one processor can fail by crashing. In addition, no
 protocol can guarantee that all writes will be fast in this setting~\cite{fastwrites}.
-\wlnew{This fast write sentence does not make sense?} \mb{substantially changed}
-
+%
 Beyond read and write performance, shared registers are fundamentally weaker than consensus protocols
 in that strong synchronization primitives, such as read-modify-write, cannot be implemented solely by composing
 registers~\cite{herlihywaitfree}.
