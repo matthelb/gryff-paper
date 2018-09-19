@@ -1,9 +1,10 @@
 %\section{Background}
 
 \wlnew{How about this more interesting and information name for the section? But then change quorum systems to registers.}
-\section{Paxos vs Quorum Systems}
+\section{Consensus vs Shared Registers}
 \label{sec:background}
-Paxos~\cite{paxos} and Paxos-based protocols~\cite{vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are popular methods
+\paragraph{The problem with consensus} Consensus
+protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are popular choices
 for ensuring the Agreement property of the state machine approach~\cite{smrschneider} to implementing fault-tolerant
 services in wide-area networks.
 %% Unlike other methods that rely on some sort of synchrony in the network to detect
@@ -12,67 +13,67 @@ services in wide-area networks.
 %% realistic for wide-area networks.
 \wlnew{Rest of that paragraph is unnecessary and distracting.}
 
-In the context of replicated storage, these protocols have an additional advantage: the replicated log abstraction
-with which they consistently order client operations easily affords the use of storage primitives stronger than 
-read or write operations. Namely strong synchronization primitives such as increment, test-and-set, compare-and-swap,
-or the most general read-modify-write, can be easily implemented in storage systems that use these protocols. In
-fact, asynchronous consensus protocols are not only sufficient, but necessary~\cite{herlihywaitfree} to implement
-read-modify-write operations.
+These protocols provide the powerful abstraction of a single shared command log. Strong
+synchronization primitives, e.g. atomic read-modify-write operations, are easily implemented, as replicas execute the
+commands in their logs in order and no two replicas can have different commands assigned to different log positions.
+In fact, consensus is not only sufficient, but necessary to implement the strongest of synchronization
+primitives~\cite{herlihywaitfree}.
 
-These benefits are not without tradeoffs, both fundamental and practical. Fundamentally, Paxos and Paxos-based protocols
-cannot guarantee termination in asynchronous systems where at least one process can fail by crashing~\cite{flp}. This
-impossibility result gives rise to ``FLP-scenarios'' where normal-case operation ordering is
-delayed in order to remain safe because replicas are unsure if they can proceed with ordering. For example, in single-decree
-Paxos~\cite{paxos}, concurrent proposers can enter into ``duels'' where each proposer in turn extracts promises from a majority of 
-replicas to accept their proposal but fails to get their proposal accepted before the other proposer extracts more
-recent promises. This fundamental tradeoff can delay the execution of client operations at higher latency percentiles.
+With this power, though, comes a fundamental tradeoff: no consensus protocol can exist that guarantees both
+safety and liveness in an asynchronous system where at least one processor can fail by crashing~\cite{flp}.
+Most protocols circumvent this impossibility result by weakening their liveness guarantees such that
+particularly adversarial executions never terminate. On the one hand, executions like these are extremely
+rare in practice: Paxos~\cite{paxos}, Viewstamped Replication~\cite{vr}, and other practical protocols can
+run many instances of consensus to termination.
 
-Practically, the implementations of these protocols introduce several sources of overhead that stem from the
-difficulty of solving consensus. First, these protocols separate the ordering of operations from the execution
-of operations in order to reduce contention on positions in the shared log. A consequence of this implementation
-detail is that replicas must run a logically separate thread that executes operations in the order specified by
-the log. Background tasks such as this have proven to adversely impact tail latency in large scale systems~\cite{tailatscale}.
+On the other hand, the impossiblity result typically manifests itself as inefficiencies in these
+protocols that impacts their practical performance. For example, MultiPaxos~\cite{paxos} routes
+all commands through a leader that can decide the positions of the commands after a single round of communication.
+Serializing commands through a single replica shifts the difficulty of solving consensus to the infrequent
+cases when multiple replicas simulatenously believe themselves to be the leader. Yet it also imposes
+constraints that affect normal case performance in systems replicated over a wide-area network: (i) the leader
+is a bottleneck~\cite{chubby} and (ii) clients not co-located with the leader incur an extra wide-area round-trip
+in addition to the single round-trip required for the leader to decide a command's position.
 
-Second, the decisions for old log positions must be saved by each replica until a sufficient number of replicas
-have confirmed and executed the decided operations. Therefore, log-compaction procedures must be built alongside
-these protocols in order to curb the unbounded growth of used storage, and periodic log-compaction also
-affects tail latency at scale~\cite{tailatscale}. For example, EPaxos'~\cite{epaxos} log compaction procedure periodically
-inserts a checkpoint command into the operation log that has dependencies on all known instances on all replicas.
-These checkpoints can delay the execution of subsequent commands due to the artificial dependencies.
+Other protocols seek to address these issues with MultiPaxos, but again shift the difficulty to other
+performance inefficiencies. EPaxos~\cite{epaxos} allows any replica to decide the position of a command
+in a single round of communication when there are no concurrent commands that modify the same state (i.e.
+that are \emph{conflicting}). However, unless conflicting concurrent commands are observed in the same
+order at all replicas involved with both decisions, the process will take two rounds of communication.
+And even when a command commits in one round, if it must read state in order to return to the client,
+it may need to block for a wide-area network delay so that conflicting commands that precede it and
+have not yet arrived at the local replica can be received and executed.
 
-Paxos is not, however, necessary to provide strongly consistent read and write operations. Atomic register protocols,
-or \emph{quorum protocols}\footnote{Paxos-based protocols also use the concept of sets of servers
-with non-empty intersection to ensure safety properties.} as we will refer to them to generalize them beyond atomic or
-linearizable consistency, have a vast body of literature that has established many of their performance properties and
-limitations. The seminal ABD protocol~\cite{abd}, for example, establishes that linearizable read and write operations
-can be provided in an asynchronous system where at least one process can fail by crashing with guaranteed termination.
-This is in contrast to implementing linearizable read and write operations with Paxos, where the FLP impossibility result
-prevents read or write operations from guaranteeing termination. \mb{technically it just states that at most one of
-\{safety, liveness\} can be guaranteed}
+\paragraph{The promise of shared registers} Whereas consensus protocols face fundamental limitations
+even for the simplest of primitives, shared read/write register protocols can be used to replicate
+data in asynchronous systems with strong consistency and liveness. They are an attractive alternative
+to building a geo-replicated storage system with state machine replication via consensus when the stored
+data only needs to be accessed with read and write operations. For example, the seminal ABD protocol~\cite{abd}
+provides linearizable read and write operations and allows conflicting writes to execute without delay
+or blocking.
 
-Unlike read optimizations frequently applied to replicated state machines that either require the management of 
-read leases~\cite{paxosmadesimple,paxosquorumleases} or the possibility of returning stale values~\cite{zookeeper,chubby}
-to improve the \emph{best-case} latency of reads, reads in quorum protocols are always guaranteed to terminate and
-always return up-to-date values with respect to the total ordering of read and write operations. This bound on
-read latency allows quorum protocols to provide better read tail latency than Paxos-based protocols.
+Furthermore, unlike read optimizations for replicated state machines that either
+require the management of read leases~\cite{paxosmadesimple,paxosquorumleases} or reveal stale
+values~\cite{zookeeper,chubby} to improve the \emph{best-case} latency of reads, reads in ABD and
+other shared register protocols are always guaranteed to terminate and always return consistent values.
 
-Quorum protocols are not without their own tradeoffs. Linearizable quorum protocols are bound by their own
-impossibility result in that read operations cannot always be \emph{fast reads} that terminate in a single
-round trip to a majority quorum of replicas~\cite{fastreads}. Furthermore, \emph{fast write} operations
-that terminate in a single round when multiple clients are allowed to write values are
-also impossible~\cite{fastwrites}.
-% trip cannot be provided
-\wlnew{This fast write sentence does not make sense?}
+These properties are essential for systems that need to provide low latency in asynchronous settings,
+even moreso for providing low tail latency. Still, linearizable shared register protocols are bound by
+their own impossiblity results. Read operations cannot always be \emph{fast} by terminating in a single
+round of communication~\cite{fastreads} where at least one processor can fail by crashing. In addition, no
+protocol can guarantee that all writes will be fast in this setting~\cite{fastwrites}.
+\wlnew{This fast write sentence does not make sense?} \mb{substantially changed}
 
-Beyond read and write performance, quorum protocols are fundamentally weaker than Paxos-based consensus protocols
+Beyond read and write performance, shared registers are fundamentally weaker than consensus protocols
 in that strong synchronization primitives, such as read-modify-write, cannot be implemented solely by composing
-quorum protocols~\cite{herlihywaitfree}.
+registers~\cite{herlihywaitfree}.
 
-\sys{} aims to reconcile these tradeoffs in order to provide strongly consistent read, write, and
-read-modify-write operations. \sys{} avoids the costly overheads of Paxos-based protocols for read and write
-operations by using a simpler quorum protocol for these operation types. However linearizable fast reads are
-still not possible to provide with quorum protocols, so we next discuss a workaround for this barrier that
-still provides the benefits of linearizability.
+\paragraph{Unifying consensus and shared registers} \sys{} aims to reconcile these tradeoffs in order to
+provide strongly consistent read, write, and read-modify-write operations. \sys{} avoids the costly
+overheads of consensus protocols for read and write operations by using a simpler shared register
+protocol for these operations. To further reign in latency in the geo-replicated setting, we next
+discuss the consistency model that \sys{} provides in order to circumvent
+the aforementioned fast read impossibility result.
 
 \wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}
 %\begin{itemize}
