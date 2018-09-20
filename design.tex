@@ -1,4 +1,7 @@
 \section{Preliminaries}
+
+\wlnew{main thing: extract high-level key insight of both ABD-RegSeq and incorporating RMWs, and then mention them in the intro, in these sections, and (maybe in the conclusion.)}
+
 Before describing \sys{} we define the system model and specification. Then, we provide a
 brief overview of the seminal ABD protocol~\cite{abd} for emulating shared atomic registers
 via message passing.
@@ -30,6 +33,8 @@ quorum system and the size of such a set.
 \wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}
 
 \subsection{ABD Primer}
+\label{sec:abd-primer}
+
 ABD provides the abstraction of a single shared object with read/write semantics. Each server $s$ stores
 the current value $v_s$ and current tag $\tau_s$ of the shared object. A tag $\tau = (ts, cid)$ is composed
 of a logical timestamp $ts$ and the id of the client $cid \in \mathbb{N}$ that wrote the value with which
@@ -38,7 +43,7 @@ the tag is associated. Tags are compared lexicographically, so that $\tau_1 < \t
 
 \wlnew{I dislike subsubsection, I prefer slash paragraphs}
 
-\subsubsection{Write Protocol}
+\paragraph{Write Protocol}
 The write protocol has two phases: a tag selection phase and a value propagation phase.
 A client with id $cid$ begins a write by sending tag selection messages to each server.
 A server $s$ responds to a tag selection message with $\tau_s$. When the client receives responses from
@@ -50,7 +55,12 @@ it overwrites its current value $v_s$ with $v$ if the tag of the new value
 $\tau$ is larger than its current tag $\tau_s$ and sends an acknowledgement to the client. When the
 client receives responses from a quorum $Q' \in \mathbb{Q}$, it completes the operation.
 
-\subsubsection{Read Protocol}
+If two clients concurrently attempt to write to the shared object, they may choose the same timestamp
+for their write values. The client id portion of the tag is necessary for breaking these ties;
+because each client has a unique id, the order of the two writes will be consistent
+at all servers that receive messages for the value propagation phases of both writes.
+
+\paragraph{Read Protocol}
 The read protocol resembles the write protocol, as it has two phases: a read phase
 and a value propagation phase. A client begins a read by sending read messages to each server. A server $s$
 responds to a read message with its current value $v_s$ and its current tag $\tau_s$. When the client
@@ -64,7 +74,7 @@ identical to the second phase of the write protocol.
 
 \wlnew{Second sentences in this discussion is awkward and hard to parse.  It would be a little easier if you change ``that'' to ``the fact that'' but you can still do better :)}
 
-\subsubsection{Discussion}
+\paragraph{Linearizability with ABD}
 ABD relies on the quorum intersection property to ensure linearizability. When two operations $op_1$ and
 $op_2$ are ordered in real time such that the response of $op_1$ comes before the invocation of $op_2$,
 the quorum intersection property and that each phase waits for a quorum of responses implies that at least
@@ -72,21 +82,22 @@ one server $s$ that received a message (and responded) during the value propagat
 received a message (and responded) during the first phase of $op_2$. Thus, the tag returned from $s$ to the
 client during the first phase of $op_2$ will necessarily reflect the tag propagated by $op_1$ (or some larger tag).
 
-If two clients concurrently attempt to write to the shared object, they may choose the same timestamp
-for their write values. The client id portion of the tag is necessary for breaking these ties;
-because each client has a unique id, the order of the two writes will be consistent
-at all servers that receive messages for the value propagation phases of both writes.
+Observe that the second phase of the read protocol can be omitted if all of the tags in
+the quorum of responses to the read messages are the same. In this case, the value that the client
+chooses to read already exists at a quorum, so propagating the value in a second phase
+would be redundant.
 
 \wlnew{I think you should give ABD-reg it's own slash paragraph (or subsubsection :( ) so readers can find where you define it and explain how it works.}
 \wlnew{Also likely worth mentioning the difference between opportunisitically omitting the 2nd phase vs always omitting the 2nd phase and its implications for tail latency}
 
-Observe that the second phase of the read protocol can be omitted if all of the tags in
-the quorum of responses to the read messages are the same. In this case, the value that the client
-chooses to read already exists at a quorum, so propagating the value in a second phase
-would be redundant. Furthermore, the second phase is only necessary to ensure linearizability.
-A variant of ABD that ensures regularity (ABD-Reg) can always omit the second phase of the read protocol
+\paragraph{Regularity with ABD-Reg}
+The second phase is only necessary to ensure linearizability. A variant of ABD that ensures
+regularity (ABD-Reg) can always omit the second phase of the read protocol
 because regularity does not require read operations to be ordered relative to each other
-in their real time order.
+in their real time order. Though ABD can complete reads in one phase in the best case,
+its tail latency is impacted by cases where it must perform two phases, such as when
+a write is concurrent with a read. ABD-Reg avoids this increase in tail latency by
+always completing in one phase, even in the worst case. 
 
 \section{\sys{} Design Overview}
 \sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
@@ -96,7 +107,7 @@ based on Paxos for read-modify-write operations (rmws). We state the properties 
 before discussing how \sys{} achieves these properties.
 
 \subsection{Properties}
-\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with regulary sequential
+\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with regular sequential
 consistency.
 
 As in ABD and Paxos, \sys{} communicates with quorums. Any quorum system that provides
@@ -111,6 +122,8 @@ partial network synchrony~\ref{dls}.
 Read operations always terminate after a single round of communication and write operations
 always terminate after two rounds of communication. Rmws terminate
 after three rounds of communication in the normal case.
+
+A formal proof of these properties is in Appendix~\ref{appendix:correctness}.
 
 \subsection{From Regular to Regular Sequential}
 \sys{} enforces regular sequential consistency on top of ABD-Reg with a \emph{dependency tracking}
@@ -139,13 +152,9 @@ the new value for $x$.
 With the mechanism, client $c_2$ records the new value for $x$ as a dependency after
 its read completes. The subsequent write to $y$ propagates the new value of $x$
 to a quorum in the tag selection phase before the new value for $y$ is observable at
-any server.
-
-In general, this mechanism ensures that clients only observe a value if the
+any server. In general, this mechanism ensures that clients only observe a value if the
 values that precede the observed value in the order of each processor have been
-propagated to a quorum. A formal explanation for how the dependency tracking
-mechanism syngergizes with the quorum communications patterns of \sys{} to
-ensure regular sequential consistency is in Appendix~\ref{appendix:correctness}.
+propagated to a quorum.
 
 \wlnew{I think it's worth highlighting that there is at most 1
   dependency propagated with each operation and explaining why its
@@ -243,8 +252,8 @@ used in the read-modify-write protocol to ensure that each rmw is assigned a uni
 tag.
 
 \subsection{Read \& Write Protocols}
-The read and write protocols are the same as ABD-Reg with the following
-modifications.
+The read and write protocols are the same as ABD-Reg (\S\ref{sec:abd-primer}) with the following
+modifications:
 
 \wlnew{I'd add a back pointer (\S\ref{...} to ABD-Reg here.}
 
