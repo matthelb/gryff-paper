@@ -5,12 +5,14 @@ set xtics nomirror
 set ytics nomirror
 set xlabel '# of Subrequests'
 set ylabel 'Median Latency (ms)'
+set yrange [60:180]
+set ytics 60,60,180
 set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,12'
 set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
-set style line 1 linetype 1 linecolor "red" linewidth 4
-set style line 2 linetype 1 linecolor "green" linewidth 4
-set style line 3 linetype 1 linecolor "blue" linewidth 4
+set style line 1 linetype 1 linecolor "red" linewidth 4 ps 3
+set style line 2 linetype 1 linecolor "green" linewidth 4 ps 3
+set style line 3 linetype 1 linecolor "blue" linewidth 4 ps 3
 set output 'tail-at-scale-repl-3.png'
-plot 'multi_paxos-0-0-overall.csv' title 'Multi-Paxos' ls 1 with lines, \
-'epaxos-1-0-overall.csv' title 'EPaxos-thrifty' ls 2 with lines, \
-'tupaq-2-0-overall.csv' title 'TUPAQ' ls 3 with lines
+plot 'multi_paxos-0-0-overall.csv' title 'Multi-Paxos' ls 1 with linespoint, \
+'epaxos-1-0-overall.csv' title 'EPaxos-thrifty' ls 2 with linespoint, \
+'tupaq-2-0-overall.csv' title 'TUPAQ' ls 3 with linespoint

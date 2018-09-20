@@ -100,7 +100,7 @@ of operations to an object $o\in O$.
 By the definition of a schedule, each invocation has a matching response, namely
 the response on the same process that follows it most closely; an invocation and
 its matching response form an operation. For an operation $op$, we denote
-the invocation by $\mathit{inv}(op)$ and the response byu $\mathit{resp}(op)$.
+the invocation by $\mathit{inv}(op)$ and the response by $\mathit{resp}(op)$.
 
 Given a schedule $\sigma$, we denote by $\ops{\sigma}$ the set of all operations whose
 invocations and responses appear in $\sigma$. We use $\reads{\sigma}$, $\writes{\sigma}$,
@@ -162,7 +162,7 @@ $d_0$ that satisfies the following conditions:
     process $p_i$. Then applying $p_i$'s transition function to $p_i$'s state in $d_{k-1}$
     and the first event in $\ell_k$ produces the remaining events in $\ell_k$ and $p_i$'s
     state in $d_k$. All other components of $d_k$ are the same as in $d_{k-1}$.
-    %Less formally, the process states and events occuring in the sequence are consistent with
+    %Less formally, the process states and events occurring in the sequence are consistent with
     %the processes' transition functions.
     }
   \item{Every message sent is received exactly once and subsequent to its send; only
@@ -254,7 +254,7 @@ we construct a partial order $<_o$ on $\ops{\sigma/o}$ as follows:
 \item{$\forall op_1,op_2,op_3 \in \ops{\sigma/o}\ldotp op_1 <_o op_2 \land op_2 <_o op_3 \implies op_1 <_o op_3$.}
 \end{itemize}
 
-Less formally, $<_o$ orders updates to $o$ by their tags and inserts reads to $o$ inbetween the updates that
+Less formally, $<_o$ orders updates to $o$ by their tags and inserts reads to $o$ in between the updates that
 the reads observe and subsequent updates.
 
 For a read-modify-write operation $rmw \in \rmws{\sigma}$, the \emph{coordinator}
@@ -267,7 +267,7 @@ propose, commit, and respond to $rmw$ before continuing the coordination for $rm
 getting $rmw$ accepted in the previous case; (iii) $s$ failed before proposing $rmw$, so the client retried
 the request at a different server.
 
-The \emph{ballot} for a read-modify-write operationg $rmw \in \rmws{\sigma}$ is the unique ballot number used
+The \emph{ballot} for a read-modify-write operation $rmw \in \rmws{\sigma}$ is the unique ballot number used
 by the coordinator of $rmw$ in the round that it successfully proposes $rmw$ to a majority of servers (which
 must occur before the coordinator commits $rmw$ and responds to the client that invoked $rmw$).
 
@@ -356,7 +356,7 @@ be:
     there are two cases:
     \begin{itemize}
       \item{$s$ received a $\text{PREPARE}$ message for $b_2$ after receiving an $\text{ACCEPT}$ message for $b_1$:
-        there are two subcases. If $s$ received the $\text{PREPARE}$ message after it received a $\text{COMMIT}$ message
+        there are two sub cases. If $s$ received the $\text{PREPARE}$ message after it received a $\text{COMMIT}$ message
         for $b_1$, then $s$ returns a tag $\tau \geq \tau_{u_1}$ to $s_2$ and $s_2$ chooses a tag for $u_2$ larger than
         $\tau$. This implies that $\tau_{u_2} > \tau_{u_1}$, which is a contradiction. Otherwise, if $s$ received the
         $\text{PREPARE}$ message before it receives a $\text{COMMIT}$ message for $b_1$, then $s$ returns $u_1$ as
@@ -600,14 +600,86 @@ We can now state an important lemma that will allow us to prove the system corre
     total order.
     \begin{itemize}
       \item{Consider two updates $u_1,u_2 \in \updates{\sigma}$. By definition of $<_{RSC}$
-        and the construction of $\tau$ as a toplogical sort, $u_1 <_\sigma u_2 \implies u_1 <_\tau u_2$}
+        and the construction of $\tau$ as a topological sort, $u_1 <_\sigma u_2 \implies u_1 <_\tau u_2$}
       \item{Consider an update $u \in \updates{\sigma}$ and an operation $o \in \observes{\sigma}$. By
         definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $u <_\sigma o
         \implies u <_\tau o$.}
       \item{Consider a process $p_i$ and two operations $op_1,op_2 \in \ops{\sigma|i}$. By
-        definition of $<_{RSC}$ and the construction of $\tau$ as a toplogical sort, $op_1 <_\sigma op_2
+        definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $op_1 <_\sigma op_2
         \implies op_1 <_\tau op_2$.}
     \end{itemize}
   \end{proof}
 \end{theorem}
+
+\section{Additional Evaluation Graphs}
+\label{appendix:eval}
+\begin{figure*}[t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \global\graphwidth=\linewidth
+    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-2/vconflicts-repl-5-interf-2.png}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-2/vconflicts-repl-5-interf-2-log.png}
+    \caption{2\% conflicts.}
+    \label{fig:read-write-low-conflict-repl-5}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-10/vconflicts-repl-5-interf-10.png}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-10/vconflicts-repl-5-interf-10-log.png}
+    \caption{10\% conflicts.}
+    \label{fig:read-write-med-conflict-repl-5}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-25/vconflicts-repl-5-interf-25.png}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-25/vconflicts-repl-5-interf-25-log.png}
+    \caption{25\% conflicts.}
+    \label{fig:read-write-high-conflict-repl-5}
+  \end{subfigure}
+  \caption{Read latency distribution for 99\% read/1\% write workload on 5 replicas with varying conflicts.}
+  \label{fig:read-write-repl-5}
+\end{figure*}
+
+\begin{figure}[t]
+  \begin{subfigure}[b]{\columnwidth}
+    \centering
+    \includegraphics[width=\graphwidth]{figs/eval/nsdi/vwrites/repl-5/interf-10/vwrites-repl-5-interf-10-r-p99.png}
+    \caption{Read operations.}
+    \label{fig:varying-write-reads-repl-5}
+  \end{subfigure}
+  \begin{subfigure}[b]{\columnwidth}
+    \centering
+    \includegraphics[width=\graphwidth]{figs/eval/nsdi/vwrites/repl-5/interf-10/vwrites-repl-5-interf-10-w-p99.png}
+    \caption{Write operations.}
+    \label{fig:varying-write-writes-repl-5}
+  \end{subfigure}
+  \caption{99th percentile read and write latency for 10\% conflict workload on 5 replicas with varying write ratios.}
+  \label{fig:varying-write}
+\end{figure}
+
+%\begin{figure*}[t]
+%  \begin{subfigure}[b]{0.33\linewidth}
+%    %\includegraphics[width=\linewidth]{figs/eval/nsdi/read-write-rmw/repl-5/interf-25/read-write-rmw-repl-3-interf-25-reads.png}
+%    \caption{Read operations.}
+%    \label{fig:read-write-rmw-reads-repl-5}
+%  \end{subfigure}
+%  \begin{subfigure}[b]{0.33\linewidth}
+%    %\includegraphics[width=\linewidth]{figs/eval/nsdi/read-write-rmw/repl-5/interf-25/read-write-rmw-repl-3-interf-25-writes.png}
+%    \caption{Write operations.}
+%    \label{fig:read-write-rmw-writes-repl-5}
+%  \end{subfigure}
+%  \begin{subfigure}[b]{0.33\linewidth}
+    %\includegraphics[width=\linewidth]{figs/eval/nsdi/read-write-rmw/repl-5/interf-25/read-write-rmw-repl-3-interf-25-rmws.png}
+%    \caption{rmw operations.}
+%    \label{fig:read-write-rmw-rmws-repl-5}
+%  \end{subfigure}
+%  \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% rmw workload with 25\% conflicts
+%  for 5 replicas.}
+%  \label{fig:read-write-rmw}
+%\end{figure*}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\graphwidth]{figs/eval/nsdi/tail-at-scale/repl-5/tail-at-scale-repl-5.png}
+  \caption{Median latency for tail-at-scale requests of varying size with 5 replicas.}
+  \label{fig:tail-at-scale-repl-5}
+\end{figure}
+
 

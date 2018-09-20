@@ -14,42 +14,42 @@ services in wide-area networks.
 %%\wlnew{Rest of that paragraph is unnecessary and distracting.}
 %%
 These protocols provide the powerful abstraction of a single shared command log. Strong
-synchronization primitives, e.g., atomic read-modify-write operations, are easily implemented, as replicas execute the
+synchronization primitives, e.g., rmws, are easily implemented, as replicas execute the
 commands in their logs in order and no two replicas can have different commands assigned to different log positions.
 In fact, consensus is not only sufficient, but necessary to implement the strongest of synchronization
 primitives~\cite{herlihywaitfree}.
 
-With this power, though, comes a fundamental tradeoff: no consensus protocol can exist that guarantees both
+With this power, though, comes a fundamental tradeoff: no consensus protocol can guarantees both
 safety and liveness in an asynchronous system where at least one processor can fail by crashing~\cite{flp}.
-Most protocols circumvent this impossibility result by weakening their liveness guarantees such that
-particularly adversarial executions never terminate. On the one hand, executions like these are extremely
+Most protocols circumvent this impossibility by weakening their liveness guarantees such that
+particularly adversarial executions never terminate. On the one hand, executions like these are
 rare in practice: Paxos~\cite{paxos}, Viewstamped Replication~\cite{vr}, and other practical protocols can
 run many instances of consensus to termination.
 
-On the other hand, the impossiblity result typically manifests itself as inefficiencies in these
-protocols that impacts their practical performance. For example, MultiPaxos~\cite{paxos} routes
+On the other hand, the impossibility result typically manifests itself as inefficiencies in these
+protocols that impact their practical performance. For example, MultiPaxos~\cite{paxos} routes
 all commands through a leader that can decide the positions of the commands after a single round of communication.
 Serializing commands through a single replica shifts the difficulty of solving consensus to the infrequent
-cases when multiple replicas simulatenously believe themselves to be the leader. Yet it also imposes
+cases when multiple replicas simultaneously believe themselves to be the leader. Yet it also imposes
 constraints that affect normal case performance in systems replicated over a wide-area network: (i) the leader
-is a bottleneck~\cite{chubby} and (ii) clients not co-located with the leader incur an extra wide-area round-trip
-in addition to the single round-trip required for the leader to decide a command's position.
+is a bottleneck~\cite{chubby} and (ii) clients not co-located with the leader incur an extra wide-area round trip
+to send their command to the leader.
 
 Other protocols seek to address these issues with MultiPaxos, but again shift the difficulty to other
 performance inefficiencies. EPaxos~\cite{epaxos} allows any replica to decide the position of a command
 in a single round of communication when there are no concurrent commands that modify the same state (i.e.,
 that are \emph{conflicting}). However, unless conflicting concurrent commands are observed in the same
-order at all replicas involved with both decisions, the process will take two rounds of communication.
+order at all replicas involved with both decisions, the process will take two rounds.
 And even when a command commits in one round, if it must read state in order to return to the client,
 it may need to block for a wide-area network delay so that conflicting commands that precede it and
 have not yet arrived at the local replica can be received and executed.
 
 \paragraph{The promise of shared registers} Whereas consensus protocols face fundamental limitations
-even for the simplest of primitives, shared read/write register protocols can replicate
+even for the simplest of primitives, shared register protocols can replicate
 data in asynchronous systems with strong consistency and liveness. They are an attractive alternative
 to building a geo-replicated storage system with state machine replication via consensus when the stored
 data only needs to be accessed with read and write operations. For example, the seminal ABD protocol~\cite{abd}
-provides linearizable read and write operations and allows conflicting writes to execute without delay
+provides linearizable reads and writes and allows conflicting writes to execute without delay
 or blocking.
 
 Furthermore, unlike read optimizations for replicated state machines that either
@@ -58,8 +58,8 @@ values~\cite{zookeeper,chubby} to improve the \emph{best-case} latency of reads,
 other shared register protocols are always guaranteed to terminate and always return consistent values.
 
 These properties are essential for systems that need to provide low latency in asynchronous settings,
-even moreso for providing low tail latency. Still, linearizable shared register protocols are bound by
-their own impossiblity results. Read operations cannot always be \emph{fast} by terminating in a single
+even more so for providing low tail latency. Still, linearizable shared register protocols are bound by
+their own impossibility results. Read operations cannot always be \emph{fast} by terminating in a single
 round of communication~\cite{fastreads} where at least one processor can fail by crashing. In addition, no
 protocol can guarantee that all writes will be fast in this setting~\cite{fastwrites}.
 %
@@ -68,7 +68,7 @@ in that strong synchronization primitives, such as read-modify-write, cannot be 
 registers~\cite{herlihywaitfree}.
 
 \paragraph{Unifying consensus and shared registers} \sys{} aims to reconcile these tradeoffs in order to
-provide strongly consistent read, write, and read-modify-write operations. \sys{} avoids the costly
+provide strongly consistent read, write, and rmw operations. \sys{} avoids the costly
 overheads of consensus protocols for read and write operations by using a simpler shared register
 protocol for these operations. To further reign in latency in the geo-replicated setting, we next
 discuss the consistency model that \sys{} provides in order to circumvent

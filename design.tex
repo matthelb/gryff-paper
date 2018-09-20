@@ -3,8 +3,7 @@
 \wlnew{main thing: extract high-level key insight of both ABD-RegSeq and incorporating RMWs, and then mention them in the intro, in these sections, and (maybe in the conclusion.)}
 
 Before describing \sys{} we define the system model and specification. Then, we provide a
-brief overview of the seminal ABD protocol~\cite{abd} for emulating shared atomic registers
-via message passing.
+brief overview of ABD~\cite{abd}.
 
 \subsection{Model}
 \label{subsec:model}
@@ -21,7 +20,7 @@ $o \in O$ exposes the following interface to applications:
 \item{$\mathit{read}(o)$: returns the value of the object $o$}
 \item{$\mathit{write}(o,v)$: updates the value of the object $o$ to $v$}
 \item{$\operatorname{\mathit{read-modify-write}}(o,f(\cdot))$: atomically reads the value $v$ of the
-  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
+  object $o$, updates $o$ to $f(v)$, and returns $v$}
 \end{itemize}
 
 A subset of processors $S \subseteq P$ are servers that store the values of the collection of 
@@ -30,23 +29,23 @@ set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of servers in a particular
 quorum system and the size of such a set.
 
-\wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}
+\wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
 \subsection{ABD Primer}
 \label{sec:abd-primer}
 
 ABD provides the abstraction of a single shared object with read/write semantics. Each server $s$ stores
-the current value $v_s$ and current tag $\tau_s$ of the shared object. A tag $\tau = (ts, cid)$ is composed
-of a logical timestamp $ts$ and the id of the client $cid \in \mathbb{N}$ that wrote the value with which
-the tag is associated. Tags are compared lexicographically, so that $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor
+the current value $v_s$ and current tag $\tau_s$ of the object. A tag $\tau = (ts, cid)$ is composed
+of a logical timestamp $ts$ and the id of the client $cid$ that wrote the value with which
+the tag is associated. Tags are compared lexicographically: $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor
 (ts_1 = ts_2 \land cid_1 < cid_2)$. Clients must be assigned unique ids.
 
-\wlnew{I dislike subsubsection, I prefer slash paragraphs}
+\wlnew{I dislike subsubsection, I prefer slash paragraphs}\mb{done}
 
 \paragraph{Write Protocol}
 The write protocol has two phases: a tag selection phase and a value propagation phase.
 A client with id $cid$ begins a write by sending tag selection messages to each server.
-A server $s$ responds to a tag selection message with $\tau_s$. When the client receives responses from
+A server $s$ responds to such a message with $\tau_s$. When the client receives responses from
 a quorum $Q \in \mathbb{Q}$, it determines the maximum tag $\tau_{max} = (ts_{max}, cid_{max}) =
 \max_{s \in Q} \tau_s$ contained in these responses and selects the tag $\tau$ of the value $v$ to be written
 as $\tau = (ts_{max} + 1, cid)$. The client then begins the second phase by sending value propagation messages
@@ -70,16 +69,16 @@ $\tau_{max}$ as the value to be read. The client then begins the second phase by
 propagation messages containing $(v,\tau_{max})$. The rest is
 identical to the second phase of the write protocol.
 
-\wlnew{Maybe have more slash paragraphs with more informative names, like ``ABD provides linearizability'', ``Opportunistic omit second phase of reads'', ``ABD-Regular (ABD-Reg)''}
+\wlnew{Maybe have more slash paragraphs with more informative names, like ``ABD provides linearizability'', ``Opportunistic omit second phase of reads'', ``ABD-Regular (ABD-Reg)''}\mb{done}
 
-\wlnew{Second sentences in this discussion is awkward and hard to parse.  It would be a little easier if you change ``that'' to ``the fact that'' but you can still do better :)}
+\wlnew{Second sentences in this discussion is awkward and hard to parse.  It would be a little easier if you change ``that'' to ``the fact that'' but you can still do better :)}\mb{done for now, but will come back if time}
 
 \paragraph{Linearizability with ABD}
 ABD relies on the quorum intersection property to ensure linearizability. When two operations $op_1$ and
-$op_2$ are ordered in real time such that the response of $op_1$ comes before the invocation of $op_2$,
-the quorum intersection property and that each phase waits for a quorum of responses implies that at least
-one server $s$ that received a message (and responded) during the value propagation phase of $op_1$ subsequently
-received a message (and responded) during the first phase of $op_2$. Thus, the tag returned from $s$ to the
+$op_2$ are ordered in real time such that the response of $op_1$ is before the invocation of $op_2$,
+the quorum intersection property and the fact that each phase waits for a quorum of responses implies that at least
+one server $s$ involved in the propagation phase of $op_1$ is involved in the first phase of $op_2$.
+Thus, the tag returned from $s$ to the
 client during the first phase of $op_2$ will necessarily reflect the tag propagated by $op_1$ (or some larger tag).
 
 Observe that the second phase of the read protocol can be omitted if all of the tags in
@@ -87,49 +86,33 @@ the quorum of responses to the read messages are the same. In this case, the val
 chooses to read already exists at a quorum, so propagating the value in a second phase
 would be redundant.
 
-\wlnew{I think you should give ABD-reg it's own slash paragraph (or subsubsection :( ) so readers can find where you define it and explain how it works.}
-\wlnew{Also likely worth mentioning the difference between opportunisitically omitting the 2nd phase vs always omitting the 2nd phase and its implications for tail latency}
+\wlnew{I think you should give ABD-reg it's own slash paragraph (or subsubsection :( ) so readers can find where you define it and explain how it works.}\mb{done}
+\wlnew{Also likely worth mentioning the difference between opportunistically omitting the 2nd phase vs always omitting the 2nd phase and its implications for tail latency}\mb{done}
 
 \paragraph{Regularity with ABD-Reg}
 The second phase is only necessary to ensure linearizability. A variant of ABD that ensures
 regularity (ABD-Reg) can always omit the second phase of the read protocol
-because regularity does not require read operations to be ordered relative to each other
+because regularity does not require reads to be ordered relative to each other
 in their real time order. Though ABD can complete reads in one phase in the best case,
 its tail latency is impacted by cases where it must perform two phases, such as when
 a write is concurrent with a read. ABD-Reg avoids this increase in tail latency by
 always completing in one phase, even in the worst case. 
 
 \section{\sys{} Design Overview}
-\sys{} is designed to provide low tail latency for large-scale globally distributed web-applications
+\sys{} is designed to provide low tail latency for large-scale globally distributed applications
 without sacrificing the benefits of strong consistency and strong synchronization primitives.
-To do so, \sys{} uses a protocol based on ABD-Reg for read and write operations and a protocol
-based on Paxos for read-modify-write operations (rmws). We state the properties of the system
-before discussing how \sys{} achieves these properties.
-
-\subsection{Properties}
-\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with regular sequential
-consistency.
-
-As in ABD and Paxos, \sys{} communicates with quorums. Any quorum system that provides
-the quorum intersection property is sufficient, but the majority quorum system achieves maximum
-fault tolerance and the best wide-area network latency. If there are $n = |S| = 2f + 1$ servers,
-then each quorum contains exactly $f+1$ servers. Reads and writes can make progress when at most
-$f$ servers have failed. Rmws can also tolerate $f$ failures, although they
-are not guaranteed to make progress in the presence of concurrent rmws. Like Paxos, progress can
-be guaranteed by assuming the existence of the $\Omega$ failure detector~\ref{omegafailure} or
-partial network synchrony~\ref{dls}.
-
-Read operations always terminate after a single round of communication and write operations
-always terminate after two rounds of communication. Rmws terminate
-after three rounds of communication in the normal case.
-
-A formal proof of these properties is in Appendix~\ref{appendix:correctness}.
+To do so, \sys{} uses a protocol based on ABD-Reg (\S\ref{sec:abd-primer}) for reads and writes, but strengthens
+consistency using a dependency tracking mechanism (\S\ref{sec:design-reg-seq}). For strong
+synchronization, \sys{} incorporates rmws with a Paxos-like protocol using a novel timestamping
+mechanism (\S\ref{sec:design-timestamping}).
 
 \subsection{From Regular to Regular Sequential}
+\label{sec:design-reg-seq}
+
 \sys{} enforces regular sequential consistency on top of ABD-Reg with a \emph{dependency tracking}
 mechanism. When a client observes a value via a read, it records the value as a dependency and is
-required to propagate the dependency to a quorum when it next performs any operation.
-When a server receives a message for any operation that contains a dependency, it first applies
+required to propagate the dependency to a quorum on its next operation.
+When a server receives a message that contains a dependency, it first applies
 the dependency to its local state before processing the message.
 
 \begin{figure}
@@ -141,24 +124,31 @@ the dependency to its local state before processing the message.
 To see why this mechanism is necessary, consider the execution of ABD-Reg in
 Figure~\ref{fig:not-sequential}. Client $c_2$ observes an ongoing write to $x$
 by $c_1$. Because the write is ongoing, regularity does not require
-that a later read from $c_3$ for the same object $x$ to see the same value as
+a later read from $c_3$ for $x$ to see the same value as
 seen by $c_2$. This is, however, required for sequential consistency when $c_3$
 has observed a value for $y$ that was written by $c_2$ after $c_2$ observed
 the new value for $x$.
 
-\wlnew{Is the fig legible in black and white?}
-\wlnew{Consider flipping timespace diagram sideways and having everything line up properly :)}
+\wlnew{Is the fig legible in black and white?}\mb{done}
+\wlnew{Consider flipping timespace diagram sideways and having everything line up properly :)}\mb{i like the vertical spacetime diagram}
 
 With the mechanism, client $c_2$ records the new value for $x$ as a dependency after
 its read completes. The subsequent write to $y$ propagates the new value of $x$
 to a quorum in the tag selection phase before the new value for $y$ is observable at
-any server. In general, this mechanism ensures that clients only observe a value if the
-values that precede the observed value in the order of each processor have been
+any server. In general, this mechanism ensures that clients only see a value if the
+values preceding the observed value in the processor orders have been
 propagated to a quorum.
 
+The client only ever needs to track at most one dependency because it knows that after
+it completes an operation, the operation's dependency has been applied by a quorum.
+An operation can have no dependency when the preceding operation on the client is
+a write or rmw. In addition, if a client observes the value that it returns for a read
+on a quorum, then it need not propagate the value as a dependency for the subsequent
+operation. In either case, the client knows that the potential dependency already exists
+on a quorum.
 \wlnew{I think it's worth highlighting that there is at most 1
   dependency propagated with each operation and explaining why its
-  just 1 and then explaining why it can be 0.}
+  just 1 and then explaining why it can be 0.}\mb{done}
 
 \wlnew{The discussion here, and in 6, and in the intro should be
   unified around the insights and description of the protocol. Like
@@ -169,20 +159,23 @@ propagated to a quorum.
   contribution!}
 
 \subsection{Incorporating Read-Modify-Writes}
+\label{sec:design-timestamping}
+
 The difficulty posed by rmws is that the modified value must be atomically written with
 respect to the value that is read by the operation. That is, once an rmw selects its
 \emph{base update}~--~the write or rmw that wrote the value read and modified by the rmw -- 
 no concurrent update may be ordered between the base update and the rmw.
 
-\wlnew{side-steps is a weak phrasing, I'd prefer ``addresses'' or ``overcomes''}
+\wlnew{side-steps is a weak phrasing, I'd prefer ``addresses'' or ``overcomes''}\mb{done,
+but i like side-stepped (I need a more technical word that has the same connotation)}
 
 \wlnew{I think there is a *key insight* that is missing that should go
   here! Something about how this is the write way to put registers and
-  paxos together.  Perhaps that while rmw must be tightly tied to the
+  Paxos together.  Perhaps that while rmw must be tightly tied to the
   previous operation, writes need not be? Is there something the proof
   taught you that might help here?}
 
-\sys{} side-steps this challenge by choosing a tag for the rmw that indivisbly binds it
+\sys{} overcomes this challenge by choosing a tag for the rmw that indivisibly binds it
 to its base update so that no other update can be ordered between the base update and
 the rmw. This is accomplished with a third element in each tag: an rmw counter $rmwc$.
 The $rmwc$ is lower order than the client id $cid$ such that $\tau_1 < \tau_2 \iff
@@ -192,7 +185,7 @@ has been established for the rmw, the rmw chooses its tag $\tau$ to be $(ts_u, c
 Since the $rmwc$ is exactly one larger than the base update (and the other fields are equal),
 no tag can exist between $\tau_u$ and $\tau$.
 
-\wlnew{The cytokinetic ts figure is hard to read when printed (the arrows are too light).}
+\wlnew{The cytokinetic ts figure is hard to read when printed (the arrows are too light).}\mb{done}
 
 \begin{figure}
   \centering
@@ -201,26 +194,47 @@ no tag can exist between $\tau_u$ and $\tau$.
   and client id of their base update and incrementing the rmwc.}
   \label{fig:cytokinetic}
 \end{figure}
-Write operations, as in ABD, increment the highest order field in the tag; they also reset the $rmwc$ count to 0.
+Writes, as in ABD, increment the highest order field in the tag; they also reset the $rmwc$ count to 0.
 As a result, even when a write operation is concurrent with an rmw, its tag will necessarily
 order the operation either before the base update of the rmw or after the rmw. This ordering is
 demonstrated in Figure~\ref{fig:cytokinetic}. A dot at location $(x,y)$ in the graph represents an update
-with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$. Rmws are located directly to the right of
-their base updates while writes proceed downward. The total ordering of all updates based on the ordering
+with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$. RMWs are located directly to the right of
+their base updates while writes proceed downward. The ordering of all updates based on the ordering
 of their tags (shown with arrows) consequently respects the semantics of rmws.
 
-This mechanism allows write operations to execute concurrently with rmws without
+This mechanism allows writes to execute concurrently with rmws without
 blocking each other from completion. However, two concurrent rmws may attempt to use the
 same base update, which should not be possible in a sequential system. To prevent this
 situation, \sys{}'s Paxos-like prepare and propose phases ensure that only
 a single rmw can select any particular tag. We discuss this in more detail in \S\ref{sec:rmw}.
 
 \section{\sys{} Protocol}
+We describe the formal properties of \sys{} and the state maintained by clients and servers before
+describing the read, write, and rmw protocols.
+\wlnew{I'd add new 6.0 that gently introduces the section and put a subsection ``TUPAQ State'' before this text.}\mb{done-ish}
 
-\wlnew{I'd add new 6.0 that gently introduces the section and put a subsection ``TUPAQ State'' before this text.}
+\subsection{Properties}
+\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with regular sequential
+consistency.
 
-\wlnew{This would also be a good place to reference the proof in the appendix.}
+As in ABD and Paxos, \sys{} communicates with quorums. Any quorum system that provides
+the quorum intersection property is sufficient, but the majority quorum system achieves maximum
+fault tolerance and balanced wide-area network latency. If there are $n = |S| = 2f + 1$ servers,
+then each quorum contains exactly $f+1$ servers. Reads and writes can make progress when at most
+$f$ servers have failed. RMWs can also tolerate $f$ failures, although liveness is not guaranteed
+in the presence of concurrent rmws. Like Paxos, progress can
+be guaranteed by assuming the existence of the $\Omega$ failure detector~\cite{omegafailure} or
+partial synchrony~\cite{dls}.
 
+Reads always terminate after a single round of communication and writes
+always terminate after two rounds. RMWs terminate
+after three rounds in the normal case.
+
+A formal proof of these properties is in Appendix~\ref{appendix:correctness}.
+
+\wlnew{This would also be a good place to reference the proof in the appendix.}\mb{done}
+
+\subsection{\sys{} State}
 \begin{figure}
   \fbox{\parbox{\columnwidth}{
     Client:
@@ -238,7 +252,7 @@ a single rmw can select any particular tag. We discuss this in more detail in \S
       \item{$accepted$ - a map from objects to proposals.}
     \end{itemize}
   }}
-  \caption{A summary of the state maintained at clients and servers in \sys{}.}
+  \caption{The state maintained at clients and servers.}
   \label{fig:state}
 \end{figure}
 
@@ -248,28 +262,29 @@ confirm exists on a quorum. For each object, a server maintains a
 value and a tag, representing the current value for the object and the tag
 associated with the update that wrote the value. In addition, for each object a server
 maintains a ballot $b_{promised}$ and an accepted proposal $accepted$ that are
-used in the read-modify-write protocol to ensure that each rmw is assigned a unique
+used in the rmw protocol to ensure that each rmw is assigned a unique
 tag.
 
 \subsection{Read \& Write Protocols}
 The read and write protocols are the same as ABD-Reg (\S\ref{sec:abd-primer}) with the following
 modifications:
 
-\wlnew{I'd add a back pointer (\S\ref{...} to ABD-Reg here.}
+\wlnew{I'd add a back pointer (\S\ref{...} to ABD-Reg here.}\mb{done}
 
-\wlnew{``both read and write'' to ``write and the single phase of read''}
+\wlnew{``both read and write'' to ``write and the single phase of read''}\mb{done}
 
 \begin{itemize}
-  \item{In the first phase of both read and write operations, $dep = (o,v,\tau)$ is attached
+  \item{In the first phase of writes and the single phase of reads, $dep = (o,v,\tau)$ is attached
     to the messages sent to all servers and reset to $\bot$.}
-  \item{When a server $s$ receives a message from the first phase of a read or write operation,
+  \item{When a server $s$ receives a message containing $dep$,
     before following the previously described protocol, it \emph{applies} $dep$ by overwriting the
     current value $v[o]$ with $v$ if $\tau$ is larger than $\tau[o]$.}
   \item{Before a client returns a value $v$ with tag $\tau$ in a read operation for object $o$, it
     sets $dep$ to $(o,v,\tau)$ if the quorum of responses to the read did not all contain $(v,\tau)$.}
 \end{itemize}
 
-\wlnew{You should include the psuedocode for these in the text here.  Currently its hard to follow what the protocol is because it's ABD - one round mentioned later, and then plus this stuff here.}
+\wlnew{You should include the pseudocode for these in the text here.  Currently its hard to follow what the protocol is because it's ABD - one round mentioned later, and then plus this stuff here.}\mb{part of the goal with explaining ABD ahead of this was to save
+pseudocode space.}
 
 \subsection{Read-Modify-Write Protocol}
 \label{sec:rmw}
@@ -297,7 +312,7 @@ modifications:
 A client invokes an rmw by sending an \textit{RMW} message to a server containing the
 targeted object $o$, the modifying function $f(\cdot)$, and $dep$. When a server $s$ receives
 an \textit{RMW} message, it begins a three-phase coordination process to apply the rmw
-to the state of the system. Pseduocode for the coordinator is shown in Algorithm~\ref{alg:rmw-coordinate}.
+to the state of the system. Pseudocode for the coordinator is shown in Algorithm~\ref{alg:rmw-coordinate}.
 
 \wlnew{Can you provide a high-level summary of the protocol here? I tried and i think it might be too complex, but it's roughly basic paxos + dependency application + determine base operation in 1st (prepare) phase + 3rd commit phase on path? I think that might be worth saying, but we need to explain why the 3rd commit phase is on path for us, but not for Basic Paxos (or multi-paxos).}
 
@@ -307,7 +322,7 @@ of which the coordinator is aware. When a server receives a \textit{Prepare} mes
 it applies $dep$ and promises to not accept any proposals with ballot smaller than $b$, unless it has
 already promised to do so with a higher ballot $b_{promised}[o] > b$. It then responds with
 $b_{promised}[o]$, its current value and tag for $o$, and the current proposal it has accepted
-for $o$. When the coordinator receives promises from a quorum of servers, it continues
+for $o$. When the coordinator receives promises from a quorum, it continues
 to the second phase.
 
 \paragraph{Propose} The coordinator determines if it can propose its own rmw or if it must
@@ -317,18 +332,17 @@ must propose the accepted proposal corresponding to the highest ballot number. O
 propose its own rmw.
 
 To construct its own proposal, the coordinator first determines
-the maximum tag $\tau_{max} = (ts_{max},id_{max}.rmwc_{max}) = \max_{s \in Q} \tau_s$ contained in the
+the maximum tag $\tau_{max} = (ts_{max},id_{max},rmwc_{max}) = \max_{s \in Q} \tau_s$ contained in the
 responses from the first phase. The update $u_{base}$ corresponding to $\tau_{max}$ is the base update
 of the rmw. To ensure that the rmw is ordered immediately after $u_{base}$ in a total order
-of all operations, the coordinator generates a \timestamp~$\tau' = (ts_{max},id_{max},rmwc_{max}+1)$.
+of all operations, the coordinator generates a tag $\tau' = (ts_{max},id_{max},rmwc_{max}+1)$.
 Next, the coordinator determines the new value $v' = f(v)$ for $o$ by applying the modifying function
 $f$ to the value $v$ written by $u_{base}$. The promised ballot $b$, $\tau'$, and $v'$ comprise the
 \emph{proposal} that the coordinator then sends in a \textit{Propose} message to every server.
 
 Upon receiving a \textit{Propose} message (Algorithm~\ref{alg:rmw-server-propose}), a server accepts the proposal
-by setting $accepted[o]$ to $(b,v',\tau')$ only if $b$ is at least as large as any promises the serve has previously
-made. If the coordinator receives \textit{Accept} messages from a quorum of servers that have accepted the proposal,
-it continues to the third phase.
+by setting $accepted[o]$ to $(b,v',\tau')$ only if $b$ is as large as any promises the serve has previously
+made. If the coordinator receives affirmative \textit{Accept} messages from a quorum, it continues to the third phase.
 
 \paragraph{Commit} The coordinator sends \textit{Commit} messages to every server containing $o$, $v'$, and $\tau'$.
 When a server receives a \textit{Commit} message (Algorithm~\ref{alg:rmw-server-commit}), it applies $(o,v',\tau')$.
@@ -338,11 +352,11 @@ rmw once it receives a quorum of acknowledgements for its committed proposal.
 
 The coordinator may not be able to commit the rmw in the first
 iteration of the three-phase protocol. For example, during the prepare phase, the coordinator
-may be unable to extract promises from a quorum for its chosen ballot $b$ because another
+may be unable to extract promises from a quorum for its ballot $b$ because another
 coordinator already extracted a quorum of promises with a higher ballot $b' > b$; or during the propose
 phase, the coordinator may not be allowed to propose its own rmw because
-a server that responded in the first phase already accepted a proposal. In general, the coordinator
-must restart the coordination process when it fails to commit its own operation (taking care to propose
+a response in the first phase returned an accepted proposal. In general, the coordinator
+must restart coordination when it fails to commit its own operation (taking care to propose
 and commit any outstanding proposals before restarting).
 
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}

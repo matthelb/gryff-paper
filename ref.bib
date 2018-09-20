@@ -19,6 +19,7 @@
 @string{PODC = {ACM Symposium on Principles of Distributed Computing (PODC)}}
 @string{OPODIS = {International Conference on Principles of Distributed Systems (OPODIS)}}
 @string{ATC = {USENIX Annual Technical Conference (ATC)}}
+@string{DISC = {International Symposium on Distributed Computing (DISC)}}
 
 @string{JACM = {Journal of the ACM (JACM)}}
 @string{TOPLAS= {ACM Transactions on Programming Languages and Systems (TOPLAS)}}
@@ -28,6 +29,27 @@
 % primary backup, "others"
 
 % Conference Proceedings 
+
+@inproceedings{omegafailure,
+  author={Malkhi, Dahlia and Oprea, Florian and Zhou, Lidong},
+  title="{\emph{Omega} Meets Paxos: Leader Election and Stability Without Eventual Timely Links}",
+  booktitle=DISC,
+  year={2005},
+}
+@inproceedings {netchain,
+	title="{NetChain: Scale-Free Sub-RTT Coordination}",
+	author={Jin, Xin and Li, Xiaozhou and Zhang, Haoyu and Foster, Nate and Lee, Jeongkeun and Soul{\'e}, Robert and Kim, Changhoon and Stoica, Ion},
+	booktitle=NSDI,
+	year={2018},
+}
+
+@inproceedings{fastandstrong,
+  title="{Fast and strongly-consistent per-item resilience in key-value stores}",
+  author={Taranov, Konstantin and Alonso, Gustavo and Hoefler, Torsten},
+  booktitle=EUROSYS,
+  year={2018},
+}
+
 
 @inproceedings{occult, 
   title="{I Can't Believe It's Not Causal! Scalable Causal Consistency with No Slowdown Cascades}",
@@ -250,6 +272,16 @@
 }
 
 % Journal Articles
+
+@article{dls,
+  title={Consensus in the Presence of Partial Synchrony},
+  author={Dwork, Cynthia and Lynch, Nancy and Stockmeyer, Larry},
+  journal=JACM,
+  volume={35},
+  number={2},
+  pages={288--323},
+  year={1988},
+}
 
 @article{abd,
   title="{Sharing Memory Robustly in Message-Passing Systems}",

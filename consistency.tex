@@ -1,7 +1,7 @@
 \section{Consistency}
 \wl{I think you should start with motivation, i.e., want strong guarantees and low latency.}
 \wl{High-level feedback:\\
-1) I still think you should start with motivation and framing for this section.  You want strong guarantees and low latency, existing consistency models don't cut it, so you'll introduce a new one.  This lets readers know what to expect and makes it much easier for them to follow and absort it on their first read instead of having to reread.\\
+1) I still think you should start with motivation and framing for this section.  You want strong guarantees and low latency, existing consistency models don't cut it, so you'll introduce a new one.  This lets readers know what to expect and makes it much easier for them to follow and absorb it on their first read instead of having to reread.\\
 2) This section seemed like it was much to long.  Then I messed around with the execution figures and got them to fit in a reasonable amount of space. Now I think it takes up a reasonable amount of space, especially if you tighten things up and kill some widows.\\
 3) I think you definitely should be explicit about what ``fast reads'' are and you should definitely mention the impossibility results around them! It makes your argument here much more compelling.\\
 4) I would give linearizability its own section to match the structure of the section.\\
@@ -15,7 +15,7 @@ Programmers can more naturally reason about sequential systems, so complex logic
 without reasoning about the exponentially many interleavings of concurrent operations.
 
 \subsection{Sequential consistency ignores real-time}
-This intuition is the basis of Lamport's proposal of \emph{sequential consistency} as a correctness condition for concurrent
+This is the intuition behind Lamport's \emph{sequential consistency} as a correctness condition for parallel
 programs~\cite{lamportseq}.
 \begin{definition}[Sequential Consistency]
   The result of any execution is the same as if the operations of all the processors were executed in
@@ -30,10 +30,10 @@ as sequential consistency. We are not the first to define strong consistency as 
 Sequential consistency, however, is not sufficiently strong for applications that require
 timeliness guarantees in order to be perceived as correct by the application users. We consider,
 as an example of this insufficiency, a user account system for an online shopping service, \emph{Shopazon}.
-Shopazon allows users to store their credit card information with the service, but requires users to enter
-their password every time they checkout. Suppose Shopazon discovers a database of plain-text passwords on
-the Internet that were dumped from a hacking of an unrelated company. Shopazon notifies their users of
-this publicly available database and advises them to change their passwords immediately.
+Shopazon stores users' credit card information, but requires users to enter
+their passwords on checkout. Suppose Shopazon discovers dump of passwords on
+the Internet from a hacking of an unrelated company. Shopazon notifies their users of
+this public database and advises them to change their passwords.
 
 \begin{figure}[t]
   \centering
@@ -42,25 +42,24 @@ this publicly available database and advises them to change their passwords imme
   and linearizability.}
   %Alice (A) writes a hash of her new password to the user account storage system. One
   %week later, Bob (B) reads the value of Alice's password in the storage system in order to
-  %compare it to the hash of the plaintext submitted by Bob at the client.
+  %compare it to the hash of the plain text submitted by Bob at the client.
   \label{fig:password-sc}
 \end{figure}
-\wlnew{This caption should also say this is an execution allowed by sequential consistency, (and this is bad). Maybe it should also say this is disallowed by linearizabiliy, ...?}
-\mb{done}
+\wlnew{This caption should also say this is an execution allowed by sequential consistency, (and this is bad). Maybe it should also say this is disallowed by linearizability, ...?}\mb{done}
 
-Alice, a loyal Shopazon customer, receives one of these advisory emails and changes her password.
-The Shopazon user account system receives her password change request, writes the new password to the
-user acccount storage system, and sends back a notification to Alice that her password change request
+Alice, a Shopazon customer, receives one of these emails and changes her password.
+The user account system receives her password change request, writes a hash of the new password
+to the user account storage system, and notifies Alice that her password change request
 successfully completed.
 
 One week later, Bob, an online thief, discovers the password database that contains Alice's old
-password and attempts to use it to make a large Shopazon purchase. The user account system sends
-a read request for Alice's account password to the user account storage system.
+password and attempts to use it to make a large Shopazon purchase. The user account system hashes the
+plain text that Bob enters and sends a read request for the hash of Alice's account password to the storage system
+in order to validate the password.
 
 A timeline of all of these events is depicted in Figure~\ref{fig:password-sc}. If the user account storage
-system only provides sequential consistency, then it is possible for Bob's read request for the
-password of Alice's account to return the old password, despite the system notifying Alice a
-week earlier that her new password was successfully written.
+system only provides sequential consistency, then it is possible for Bob's read request
+to return the old hash, despite the system notifying Alice a week earlier that her password was successfully changed.
 
 In this example, the user account system is correct in the sense that every execution is
 equivalent to an execution that could have happened in a completely sequential system (Bob's
@@ -78,21 +77,21 @@ of operations are observed in a timely manner by all clients.
 \end{definition}
 \noindent
 If the user account storage system provides linearizability, then Bob's read of the password for Alice's
-account in Figure~\ref{fig:password-sc} would not return the old password as shown, but instead return
+account in Figure~\ref{fig:password-sc} would not return the old hash as shown, but instead return
 the new value written by Alice's preceding write.
 
 While linearizability better aligns with users' perceived notion of correctness, as discussed in
 Section~\ref{sec:background}, even the weakest of linearizable objects (shared registers) require
 multiple round trips of communication between processes in the system~\cite{fastreads,fastwrites}.
 This extra latency, even in the worst case, is an expensive tradeoff in latency-sensitive applications,
-such as online shopping services~\cite{amazonlatencymoney}.
+such as online shopping services.
 
 \mb{I'm struggling to explain why we should focus on regularity. The reason is that it provides
 most of the benefits of linearizability without requiring multiple round trips for reads.}
 
 \subsection{Regularity is fast, but not sequential}
-\emph{Regularity} is a weakening of linearizability that circumvents the expensive tradeoff that
-linearizability imposes by only requiring operations that update state (e.g., write operations)
+\emph{Regularity} is a weakening of linearizability that circumvents the tradeoff that
+linearizability imposes by only requiring operations that update state (e.g., writes)
 to be ordered in their real-time order~\cite{lamportreg}. This weakening allows an implementation
 of a regular register to have fast reads~\cite{vukolicquorums}.
 \begin{definition}[Regularity]
@@ -103,7 +102,7 @@ of a regular register to have fast reads~\cite{vukolicquorums}.
 \noindent
 As with linearizability, a user account storage system that provides regularity would prevent the
 anomalous behavior depicted in Figure~\ref{fig:password-sc}. Further, though regularity allows
-some executions that linearizability does not, it is not clear that these executions conflict
+some non-linearizable executions, it is not clear that these executions conflict
 with users' intuitive notion of correctness.
 
 \begin{figure}[t]
@@ -121,7 +120,7 @@ with users' intuitive notion of correctness.
 \mb{done}
 
 Consider the example in Figure~\ref{fig:password-reg}: Alice changes her password while Bob and Carol
-concurrently attempt to use her old password to make purchases. Because read operations do not update
+concurrently attempt to use her old password to make purchases. Because reads do not update
 state, regularity allows Carol's read to be ordered before Bob's read, even though the reads are in
 the opposite order in real-time. On the other hand, because Bob's read returns the new value of Alice's
 password and is ordered before Carol's read in real-time, linearizability would require that Carol's
@@ -133,17 +132,17 @@ after applying Bob's read followed by Carol's read is the same as the state of t
 after applying Carol's read followed by Bob's read: the ordering of the reads does not effect
 the resulting state by definition. Since Alice's write has not yet completed by the time
 either read is invoked, Alice has no expectation that her write be observed by the thieves.
-And indeed, even with a linearizable storage system, in absence of the read from Bob, Carol's
+And indeed, even with linearizability, in absence of the read from Bob, Carol's
 read would be allowed to return the old value of Alice's password.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=1.6in]{figs/consistency-crop.pdf}
-  \caption{The relationship between linearizability, sequential consistency,
-  regularity, and our newly proposed regular sequential consistency. In the graph, $A \rightarrow B$
-  denotes that consistency model $A$ is weaker than consistency model $B$.}
-  \label{fig:consistency}
-\end{figure}
+%\begin{figure}[t]
+%  \centering
+%  \includegraphics[width=1.6in]{figs/consistency-crop.pdf}
+%  \caption{The relationship between linearizability, sequential consistency,
+%  regularity, and our newly proposed regular sequential consistency. In the graph, $A \rightarrow B$
+%  denotes that consistency model $A$ is weaker than consistency model $B$.}
+%  \label{fig:consistency}
+%\end{figure}
 
 Despite its advantages over linearizability, regularity is not a strong consistency model because
 it admits executions that could not happen in a sequential system. For example, regularity does
@@ -157,25 +156,27 @@ exactly the promise of strong consistency.
 \wlnew{Add ``our newly proposed'' to ``regular sequential consistency'' here?}
 \mb{done}
 
-\wlnew{This is where I think you should explain w/ an example why you wouldn't want to just program on regularity, which will lead nicely into reqular sequential!}
+\wlnew{This is where I think you should explain w/ an example why you wouldn't want to just program on regularity, which will lead nicely into regular sequential}\mb{done, but the argument is a little abstract (regularity is not causal - but why do we care? (seems kind of obvious
+though))}
 
-\wlnew{I would consider adding subsections to this section with informative takeaway titles, like 3.1 ``Sequential consistency ignores times'', 3.2 ``Linearizability is slow'', 3.3 "Regularlity ...'' ... or maybe just add the subsections to help make the introduction regular sequential consistency pop more?}
+\wlnew{I would consider adding subsections to this section with informative takeaway titles, like 3.1 ``Sequential consistency ignores times'', 3.2 ``Linearizability is slow'', 3.3 "Regularity ...'' ... or maybe just add the subsections to help make the introduction regular sequential consistency pop more?}\mb{done}
 
 \subsection{Regular sequential is fast and sequential}
 Thus, we propose a new consistency model, \emph{regular sequential consistency}, that
-combines the programmability of sequential consistency with the real-time constraints of
+combines the programmability of sequential consistency with the timeliness of
 regularity to provide a strong consistency model that matches users' intuitive notion of
 correctness with realizable fast reads.
 \begin{definition}[Regular Sequential Consistency]
   The result of any execution is the same as if the operations of all the processors were executed in
-  some sequential order, the operations of each individual processor appear in this sequence in
+  some sequential order, the operations of each processor appear in this sequence in
   the order specified by its program, and if an operation $op_1$ that updates state completes before an
   operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.
 \end{definition}
 
-Figure~\ref{fig:consistency} depicts the relationship between the consistency models discussed in this
-section. Regular sequential consistency is a strengthening of both regularity and sequential consistency,
-which are incomparable. Linearizability is then a strengthening of regular sequential consistency.
+%Figure~\ref{fig:consistency} depicts the relationship between the consistency models discussed in this
+%section.
+Regular sequential consistency is a strengthening of regularity and sequential consistency,
+which are incomparable. Linearizability is then a strengthening of regular sequential.
 %\begin{figure*}[t]
 %  \centering
 %  \begin{subfigure}[b]{0.31\linewidth}

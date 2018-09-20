@@ -1,0 +1,21 @@
+set datafile separator ','
+set key top left
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xlabel 'Write Ratio'
+set ylabel 'P99 Read Latency (ms)'
+set yrange [60:1260]
+set ytics 60,120,1260
+set terminal pngcairo size 800,600 enhanced dashed font 'DejaVu Sans,21'
+set style line 1 linetype 1 linecolor "red" linewidth 4 ps 3
+set style line 2 linetype 1 linecolor "green" linewidth 4 ps 3
+set style line 3 linetype 1 linecolor "blue" linewidth 4 ps 3
+set style line 4 linetype 3 linewidth 4 dt "-" ps 3
+set style line 5 linetype 4 linewidth 4 dt "..-." ps 3
+set output 'vwrites-repl-5-interf-10-r-p99.png'
+plot 'multi_paxos-0-0-r_norm-p99.csv' title 'Multi-Paxos' ls 1 with linespoint, \
+'epaxos-1-0-r_norm-p99.csv' title 'EPaxos-thrifty' ls 2 with linespoint, \
+'tupaq-2-0-r_norm-p99.csv' title 'TUPAQ' ls 3 with linespoint, \
+'abd-3-0-r_norm-p99.csv' title 'ABD' ls 4 with linespoint, \
+'abd-4-0-r_norm-p99.csv' title 'ABD-Reg' ls 5 with linespoint

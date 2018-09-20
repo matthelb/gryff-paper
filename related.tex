@@ -5,7 +5,7 @@
 We review related work in geo-replicated storage systems and combining consensus with
 shared registers.
 
-\paragraph{Strongly consistent replication.} Paxos~\cite{paxos}, Viewstamped Replication~\cite{vr},
+\paragraph{Strongly consistent replication.} Paxos~\cite{paxos}, VR~\cite{vr},
 Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius},
 EPaxos~\cite{epaxos}, Raft~\cite{raft}, and Flexible Paxos~\cite{flexiblepaxos} are consensus protocols
 that are used to implement strongly consistent replicated storage systems by ensuring the Agreement property
@@ -17,35 +17,35 @@ difficult in asynchronous environments. \mb{recovering from their failures \text
 clients far from the sequence/leader} \sys{} guarantees strong consistency in the wide-area for read, write,
 and rmw operations and  only incurs expensive coordination overhead when it needs to: for rmws.
 
-ABD~\cite{abd} provides strong consistency for read and write operations with guaranteed termination in
+ABD~\cite{abd} provides strong consistency for reads and writes with guaranteed termination in
 asynchronous settings. Subsequent work has established the conditions under which atomic register
 protocols can provide fast -- i.e. complete in one round of communication -- read~\cite{fastreads} or
-write~\cite{fastwrites} operations. \sys{} builds on the advantages of these protocols for read and
-write operations and incorporates rmw operations for when application developers need stronger
+write~\cite{fastwrites} operations. \sys{} builds on the advantages of these protocols for reads and
+writes and incorporates rmws for when application developers need stronger
 synchronization primitives.
 
-\paragraph{Weaker semantics for lower latency.} Other geo-replicated storage systems eschew strong consistency in favor
-of weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts} provides per-timeline
+\paragraph{Weaker semantics for lower latency.} Other geo-replicated systems eschew strong consistency for
+weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts} provides per-timeline
 sequential consistency, OCCULT~\cite{occult}, COPS~\cite{cops}, and GentleRain~\cite{gentlerain}
 provide causal consistency. ABD-Reg~\cite{vukolicquorums} provides regularity.
-Moreover, some systems provide hybrid consistency models: Pileus~\cite{pileus}, Gemini~\cite{redblue},
+Moreover, some systems provide hybrid consistency: Pileus~\cite{pileus}, Gemini~\cite{redblue},
 and ICG~\cite{incrementalconsistency} allow some operations to be strongly consistent and other operations to be
 weakly consistent. In contrast, all operations in \sys{} are strongly consistent and thus simplify building
 correct applications.
 
 \paragraph{Consensus and shared registers.}
 Active Quorum Systems (AQS)~\cite{aqs}, to our knowledge, was the first attempt to combine consensus with shared
-registers. The main technique in AQS for ordering rmw operations is to direct all rmws through a primary replica
+registers. The main technique in AQS for ordering rmws is to direct all rmws through a primary replica
 for serialization. \sys{} allows any replica to act as a coordinator for a rmw, which reduces the number of wide-area
-message delays needed for executing rmws for clients not colocated with the primary. AQS also makes weaker assumptions
+message delays needed for executing rmws for clients not co-located with the primary. AQS also makes weaker assumptions
 about the nature of failures in the system by allowing clients and servers to exhibit Byzantine behavior. Finally,
-\sys{} is implemented and evalauted.
+\sys{} is implemented and evaluated.
 
-Cassandra~\cite{cassandra} provides read and write operations with tunable consistency,
+Cassandra~\cite{cassandra} provides reads and writes with tunable consistency,
 but implements a compare-and-swap primitive for applications that occasionally need
-stronger synchrgonization. Unlike \sys{}, Cassandra's read and write operations are
+stronger synchronization. Unlike \sys{}, Cassandra's reads and writes are
 not strongly consistent and its compare-and-swap primitive provides no guarantees when
-used on data that is also accessed by read and write operations.
+used on data that is also accessed by reads and writes.
 
 The interaction between consensus and shared registers has been explored elsewhere.
 DynaStore~\cite{dynastore} challenges the notion that consensus is necessary for reconfigurable

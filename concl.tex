@@ -2,7 +2,10 @@
 \section{Conclusion}
 \vspace{-1ex}
 \label{sec:concl}
-\sys{} unifies Paxos and quorums to provide the low, bounded latency of quorum protocols with the stronger synchronization primitives enabled by Paxos.
-\sys{}'s novel cytokinetic timestamps allow it to correctly insert read-modify-write operations into the implicit log formed by the quorum operations.
-\sys{}'s protocols provide regular sequential consistency, a new consistency model that provides application correctness, eliminates all important user-visible anomalies, and allows \sys{} to provide fast reads that complete after a single round of messages to the nearest quorum of servers.
-Our evaluation demonstrates that \sys{} always provides lower tail latency for reads than state-of-the-art protocols with an advantage that increases as workloads become more skewed and the number of replicas increases.
+\sys{} unifies consensus and shared registers to provide the low, bounded latency of shared registers with the stronger
+synchronization primitives enabled by consensus. \sys{}'s novel timestamping mechanism allow it to correctly insert
+read-modify-write operations into the implicit log formed by shared register operations. \sys{}'s protocols provide
+regular sequential consistency, a new consistency model that provides application correctness and timeliness guarantees
+while allowing fast reads that complete in a single round of messages to the nearest quorum of servers. Our evaluation
+demonstrates that \sys{} always provides lower tail latency for reads than state-of-the-art protocols with an advantage
+that increases as workloads become more skewed and update heavy and the number of replicas increases.
