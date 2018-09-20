@@ -137,7 +137,8 @@
 %%%  PDF setup
 %%%
 \ifthenelse{\equal{\COLOR}{yes}}{%
-  \usepackage[colorlinks]{hyperref}%         % for online version
+  \usepackage{hyperref}%         % for online version
+  %\usepackage[colorlinks]{hyperref}%         % for online version
 }{%
   \usepackage[pdfborder={0 0 0}]{hyperref}%  % for paper (B&W) version
 }
@@ -279,7 +280,7 @@ bookmarksopen = {true}
 \definecolor{gray}{RGB}{100, 100, 100}
 \definecolor{tgreen}{RGB}{9, 99, 9}
 \newcommand{\wl}[1]{\note{worange}{W: #1}}
-\newcommand{\wlnew}[1]{\note{worange}{W: #1}}
+\newcommand{\wlnew}[1]{\note{worange}{W NEW: #1}}
 \newcommand{\wllater}[1]{} % comments to be discussed after submission
 \newcommand{\wltext}[2]{\note{red}{\st{#1}}\commentcolor{worange}{#2}}
 \newcommand{\mb}[1]{\note{mblue}{M: #1}}

@@ -21,7 +21,26 @@ the protocols that we compare against. The magnitude of the difference is more s
 conflicting workloads and when more replicas are used. The tradeoff for this guaranteed read performance
 is higher write and rmw latencies relative to some of the protocols. Despite this tradeoff, \sys{} improves the
 median overall latency of end-to-end requests that are composed of several read, write, and rmw operations.
-\wl{Perhaps weave back in numbers if we have time.}
+
+\wlnew{This should include some takeaway numbers for reviewers/readers to remember and include in their paper summaries/reviews.}
+
+\wlnew{One way to save space would be to replace these 3 paragraph
+  sized things with 1 paragraph that combines all of them.  Here is an
+  example I wrote for a different submission: ``This section
+  demonstrates \sys{} advances of the state-of-the-art for sequencers
+  and quantifies the overheads of its design.  First, it validates
+  that \sys{} provides a holeless sequence despite network drops,
+  sequencer failure, and dependency tracker failure
+  (\S\ref{subsec:recovery}). Second, it demonstrates that \sys{} can
+  continue to scale throughput (\S\ref{subsec:scalability}).  Third,
+  it demonstrates that the throughput currently achieved by \sys{}
+  exceeds that of all previous sequencers using similar networks for
+  communication (\S\ref{subsec:throughput-latency}).  These
+  advancements come with the cost of higher latency
+  (\S\ref{subsec:throughput-latency}) and the use of more machines
+  than a monolithic sequencer.''}
+
+
 
 %% \mb{These percentages were grabbed from $N=3$, 25\% conflicts. Not sure how to summarize the other
 %%     experiemnts ($N=5$, 2\%, 10\% conflicts)}
@@ -54,9 +73,12 @@ While it has drawbacks for geo-replicated storage~(\S\ref{sec:background}), its 
 practitioners means that we can evaluate how well \sys{} improves upon standard practice. In all experiments,
 we place the MultiPaxos leader in CA.
 
-EPaxos~\cite{epaxos} has seen less adoption, but is state-of-the-art for geo-replicated storage. All of our experiments use the
+EPaxos~\cite{epaxos} %has seen less adoption, but \wl{unnecessary}
+is the state-of-the-art for geo-replicated storage. All of our experiments use the
 thrifty optimization for EPaxos, which reduces its fast path quorum size and allows operations to always commit
 on the fast path for $n=3$ replicas.
+
+\wlnew{If we always report on Epaxos-thrifty results, I think the graphs should just say ``EPaxos''. And if you ran things without the thrifty optimization and it was always worse, you could mention that here too, like (We also run experiments without the thrifty optimization, but EPaxos's performance was always worse so we do not show those results.)}
 
 ABD~\cite{abd} and ABD-Reg allow us to quantify the performance benefits and costs of regular sequential
 consistency as compared to other shared register protocols.
@@ -64,9 +86,11 @@ consistency as compared to other shared register protocols.
 We implemented TUPAQ in Go using the framework from EPaxos to facilitate apples-to-apples comparisons between protocols.
 We also implemented ABD and ABD-Reg in the same framework.
 
-\wl{You should have a subsection here that talks about your baselines for comparison. Often you can also put implementation here too.  You want to describe what the baselines are and why you compare to them.}
-\mb{I feel like I need to write Section 2 (Paxos vs Quorum Protocols) to provide some background for why we're using these
-base lines}
+\wlnew{You should mention you use EPaxos's Multipaxos implementation}
+
+%% \wl{You should have a subsection here that talks about your baselines for comparison. Often you can also put implementation here too.  You want to describe what the baselines are and why you compare to them.}
+%% \mb{I feel like I need to write Section 2 (Paxos vs Quorum Protocols) to provide some background for why we're using these
+%% base lines}
 
 \subsection{Experimental Setup}
 \begin{figure}
@@ -84,9 +108,7 @@ base lines}
 \label{tab:latencies}
 \vspace{-2ex}\end{figure}
 
-\wl{I prefer to wrap everything in a figure (instead of say table) so the numbers of things like that don't jump around like crazy.}
-
-\paragraph{Testbed} We run all of our experiments on the Emulab Testbed
+\paragraph{Testbed} We run all of our experiments on the Emulab Testbed~\cite{emulab}
 using pc3000 hardware types for server and client nodes. These node
 types have 1 Dual-Core $3\,\textrm{GHz}$ CPU, $2\,\textrm{GB}$ RAM, and $1\,\textrm{Gbps}$ links to all other nodes.
 For three replica experiments, we emulate replicas in California (CA), Virginia (VA),
@@ -103,8 +125,6 @@ the reproducibility of our experiments. All of our system code and experimental
 scripts, as well as instructions for running experiments, are available on Github. (Link omitted to preserve anonymity.)
 %online at \url{https://github.com/mburke13/tupaq}.
 
-\wl{You can't include that link in a double-blind submission :(}
-
 \paragraph{Clients} For all experiments, we use 32 clients co-located with each replica. This number
 of clients provides enough load on the evaluated protocols to observe the effects of concurrent
 operations from many clients, but only moderately saturates the system. We avoid full saturation
@@ -114,7 +134,7 @@ limitations at various levels in our stack. Clients perform operations in a clos
 \paragraph{Measurement} Each benchmark experiment runs for 30 seconds, with results from
 the first 7 seconds and last 7 seconds excluded to avoid artifacts from start-up
 and cool-down. The latency for an individual operation is measured as the time between
-when a client invokes the operation and when it receives enough response messages from
+when a client invokes the operation and when it receives enough responses from
 the servers to complete.
 %% SAVE SPACE
 %% In all of our CDF graphs, we show the normalized latency
@@ -138,6 +158,8 @@ are highly skewed if and only if their conflict percentage is high.
 \subsection{Benchmarks}
 We benchmark \sys{} and the baselines on a variety of workloads in order to understand the latency
 of individual operations in each system.
+
+\wlnew{I dont like subsubsections, I think you should make each of these subsubsections its own subsection}
 
 \subsubsection{Read/Write with Varying Conflicts}
 \label{sec:varying-conflicts}
@@ -174,6 +196,8 @@ read-heavy. Two of the aforementioned core workloads (B and C) are over 95\% rea
 the USR workload from Facebook's TAO storage system is over 99.8\% read operations~\cite{facebooktao}.
 Figure~\ref{fig:read-write} shows the results for 2\%, 10\%, and 25\% conflicts with $n = 3$ replicas.
 
+\wlnew{Should mentionfig shows READ latency.}
+
 \paragraph{Always one round reads for \sys{}}
 \sys{} and ABD-Reg always complete read operations in the round trip time to the nearest
 wide-area replica. For clients in CA, the nearest replica is VA and for clients in VA, the nearest is
@@ -181,7 +205,7 @@ CA, so 66\% of all read operations for these protocols complete in the round tri
 VA ($72\,$ms). For clients in IR, the nearest replica is VA, so 33\% of all read operations for these
 protocols complete in the round trip time between IR and VA ($88\,$ms).
 
-\paragraph{ABD's tail affected by conflicts} ABD can complete a read in one round when all responses received
+\paragraph{ABD's tail is affected by conflicts} ABD can complete a read in one round when all responses received
 in the first round contain the same value and tag. When reads execute concurrently with writes, two rounds
 may be needed to ensure linearizability. This effect is most apparent in the log-scale plots of the tail of
 the distributions for 10\% and 25\% conflicts.
@@ -241,6 +265,9 @@ percentile latency is $240\,$ms in contrast with $125\,$ms for TUPAQ. This is be
 more than one replica other than the leader, so operations that conflict with concurrent write operations may be
 ordered differently by the replicas in the fast path quorum, necessitating a second round.
 
+\wlnew{``This is because any fath path'' sentence doesn't make sense.}
+
+\wlnew{Agreed cut it!}
 \mb{the following paragraph seems redundant with a previous paragraph in this section. unless we should keep it to summarize
 what we learned from this section?}
 \mbtext{
@@ -275,8 +302,16 @@ And, in contrast with ABD-Reg, TUPAQ does not admit incorrect executions and doe
 %%   \label{fig:read-write-5}
 %% \end{figure*}
 
+\wlnew{Thoughts on graphs:\\
+  1) If they would still look similar, can you put 0.999 as a y-tic?\\
+  2) I think all graphs should start from the same min latency of 60ms for uniformity (e.g., write graphs, tail at scale graphs, ...)\\
+3) You can probably save some space by reducing the vertical size of all of the graphs, I bet they would still be readable at 75\% their current height.}
+
+
 \subsubsection{Read/Write with Varying Write Ratio}
 \label{sec:varying-writes}
+
+\wlnew{To save space and for a uniform look you can make the graphs here and the tail at scale graph the same size as the other graphs that are 1/3 of a page (instead of 1/2).}
 
 \begin{figure}[t]
   \begin{subfigure}[b]{\columnwidth}
@@ -297,7 +332,7 @@ While \sys{} performs well in read-heavy workloads, write performance is still i
 tail-at-scale request latency. We quantify the write performance of \sys{} and the baselines by running another
 read/write workload with a fixed conflict percentage and varying the write ratio. We choose a medium conflict
 percentage of 10\% and vary the write ratio from 1\% to 99\%. Figure~\ref{fig:varying-write} shows the 99th
-percentile latency for read and write operations with $n=3$ replicas. Note that 1\% write ratio in Figure~\ref{fig:varying-write-reads}
+percentile latency for read and write operations with $n=3$ replicas. Note that the 1\% write ratio in Figure~\ref{fig:varying-write-reads}
 corresponds to the 99th percentile latency from Figure~\ref{fig:read-write-med-conflict}.
 
 \paragraph{\sys{}, ABD-Reg, MultiPaxos unaffected by writes} The write ratio does not affect \sys{} and
@@ -306,20 +341,20 @@ of concurrent writes. Similarly, MultiPaxos commits reads and writes through the
 immediately execute reads once they are committed because the leader has knowledge of all previously committed
 writes. \sys{} and ABD-Reg dominate MultiPaxos for p99 read (Figure~\ref{fig:varying-write-reads}) latency because
 even for clients in the region furthest from other regions (IR), reads complete in a single round trip to the nearest
-wide-area replica (VA), which takes $88$ms. On the other hand, MultiPaxos clients in IR must send their requests to CA ($44$ms),
-wait for the leader to commit ($72$ms), and wait for the response ($44$ms). The difference is less pronounced for
+wide-area replica (VA), which takes $88$\,ms. On the other hand, MultiPaxos clients in IR must send their requests to CA ($44$\,ms),
+wait for the leader to commit ($72$\,ms), and wait for the response ($44$\,ms). The difference is less pronounced for
 write operations (Figure~\ref{fig:varying-write-writes}) because \sys{} and ABD-Reg need two round trips to VA; this is still
 shorter than a round trip from IR to CA plus a round trip from CA to VA.
 
 \paragraph{ABD reads slow down} As the write ratio increases, there are more chances
 for read operations to have conflicting concurrent writes. In ABD, this forces more reads to perform the value
-propagation phase to maintain linearizability, so p99 read latency quickly increases to more than one round trip with write ratio.
+propagation phase to maintain linearizability, so p99 read latency quickly increases to more than one round trip with a higher write ratio.
 We implemented ABD opportunistically, so that it terminates read operations before the value propagation phase completes if it receives
 additional responses to the read phase that indicate the read value already exists on a quorum. For example, a response
 from CA may arrive at a client in IR during the value propagation phase, since the client already received responses from IR and VA.
 If the response from CA contains the same value as the value returned by VA and this is the value that the read operation will return,
 the client can complete the operation before the end of the second phase. In Figure~\ref{fig:varying-write-reads}, the p99 read
-operation latency is determined by the round trip time from IR to CA ($150$ms) when this happens for write ratios
+operation latency is determined by the round trip time from IR to CA ($150$\,ms) when this happens for write ratios
 between 10\% and 90\%. 
 
 \paragraph{EPaxos reads slow down, writes still fast} Reads in EPaxos suffer for the same reason. The higher the write ratio, the
@@ -354,7 +389,9 @@ in appendix and write up results here}
   \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% rmw workload with 25\% conflicts
   for $n=3$ replicas.}
   \label{fig:read-write-rmw}
-\vspace{-2ex}\end{figure*}
+  \vspace{-2ex}\end{figure*}
+
+\wlnew{Kill that window in the caption to save space!}
 
 We incorporated rmws into \sys{}'s shared register protocol because applications infrequently require stronger
 synchronization primitives. We evaluate the effect that these infrequent operations have on the performance of \sys{}
@@ -362,9 +399,11 @@ and the baselines with 99\%/0.9\%/0.1\% read/write/rmw workload at 25\% conflict
 conflict choice here? for tail at scale, I will justify a high conflict with the Challenges to Adopting paper because
 it provides empirical evidence that the workloads we're interested in have lots of operations to a small set of objects. it
 feels stronger if we justify that later as opposed to doing it now and then later saying ``for the same reason as the reason
-in 7.3.3''}.
+in 7.3.3''}.\wlnew{Agreed this is fine.}
 Because ABD does not support rmws, we exclude it from these experiments. Figure~\ref{fig:read-write-rmw} shows the resulting
 latency distributions for each operation type with $n=3$ replicas.
+
+\wlnew{Some paragraphs have ., some don't, unify their style!}
 
 \paragraph{RMW does not affect reads.} Figure~\ref{fig:read-write-rmw-reads} shows
 the distribution of latencies for reads in this workload. These distributions match
@@ -405,6 +444,8 @@ of the new information from these graphs (like how MultiPaxos beats \sys{} for C
 %EPaxos also does not incur the execution
 %delay, but it still can require two rounds of communication to the nearest replica if operations arrive in different orders
 %at replicas in the same fast quorum.
+
+\wlnew{I agree this is pretty repetitive and I think reads will quickly lose the high-level thread. So making it less repetitive is a good goal for today if you need to save space. If you don't need the space its not as high pri.}
 
 \paragraph{RMWs require more coordination.} Figure~\ref{fig:read-write-rmw-rmws} shows the results
 for rmw operations. \sys{}'s  rmw protocol requires three round
