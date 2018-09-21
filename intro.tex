@@ -101,7 +101,7 @@ or simplicity relies on stronger synchronization primitives, \sys{} also provide
 \sys{} provides fast reads by exploiting a new trade-off between linearizability~\cite{linearizability}
 and sequential consistency~\cite{lamportseq}: \emph{regular sequential consistency}. Regular sequential consistency is the
 intersection of two existing consistency models, regularity~\cite{lamportreg} and sequential consistency.
-Sequential consistency maintains application correctness, allows clients to observe arbitrarily stale values.
+Sequential consistency maintains application correctness, but allows clients to observe arbitrarily stale values.
 On the other hand, regularity, unlike linearizability, allows all read operations to be fast,
 but admits executions that are not sequential. The intersection of these two models into regular
 sequential consistency allows \sys{} to provide fast reads, maintain application correctness,

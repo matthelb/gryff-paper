@@ -215,7 +215,7 @@ describing the read, write, and rmw protocols.
 
 \subsection{Properties}
 \sys{} implements a collection of shared objects (\S\ref{subsec:model}) with regular sequential
-consistency.
+consistency (Definition~\ref{def:reg-seq-informal}.
 
 As in ABD and Paxos, \sys{} communicates with quorums. Any quorum system that provides
 the quorum intersection property is sufficient, but the majority quorum system achieves maximum
@@ -260,7 +260,7 @@ Figure~\ref{fig:state} shows the state maintained by clients and servers in \sys
 maintain a $dep$ tuple denoting an update that the client has observed, but cannot
 confirm exists on a quorum. For each object, a server maintains a
 value and a tag, representing the current value for the object and the tag
-associated with the update that wrote the value. In addition, for each object a server
+associated with the update that wrote the value. In addition, for each object, a server
 maintains a ballot $b_{promised}$ and an accepted proposal $accepted$ that are
 used in the rmw protocol to ensure that each rmw is assigned a unique
 tag.

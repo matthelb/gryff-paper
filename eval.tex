@@ -215,7 +215,7 @@ may be needed to ensure linearizability. This effect is most apparent in the log
 the distributions for 10\% and 25\% conflicts.
 
 \paragraph{Execution dependencies delay EPaxos.}
-EPaxos always commits in the same round trip time for $n=3$. However, a read cannot complete until a 
+EPaxos always commits in one round trip for $n=3$. However, a read cannot complete until a 
 replica executes it and replicas can only execute an operation after receiving and executing all of the operation's
 dependencies. This has a significant impact on latency when a locally committed operation has dependencies on
 operations that have not yet arrived at the local replica from wide-area replicas.
@@ -264,7 +264,7 @@ for clients in CA, VA, and IR respectively.
 \paragraph{Five replica read/write workloads.}
 We run the same workload with $n=5$ and show the resulting graph in Appendix~\ref{appendix:eval}. \sys{}, ABD-Reg, ABD,
 and Multi-Paxos exhibit behavior similar to the $n=3$ case. However, EPaxos can no longer always commit in a single
-round trip to the nearest three replicas and so has higher tail latency. For instance, with 2\% conflicts its 99th
+round trip to the nearest quorum and so has higher tail latency. For instance, with 2\% conflicts its 99th
 percentile latency is $240\,$ms in contrast with $125\,$ms for TUPAQ. This is because with $n=5$ replicas, there may
 be multiple replicas in the fast path quorum that observe different orderings of conflicting concurrent operations.
 
@@ -341,7 +341,7 @@ percentile latency for reads and writes with $n=3$ replicas. Note that the 1\% w
 corresponds to the p99 latency from Figure~\ref{fig:read-write-med-conflict}.
 
 \paragraph{\sys{}, ABD-Reg, MultiPaxos writes.} The write ratio does not affect \sys{} and
-ABD-Reg because neither their read nor writes protocols contain slower paths that can trigger as a result
+ABD-Reg because neither their read nor write protocol contain slower paths that can trigger as a result
 of concurrent writes. Similarly, MultiPaxos commits reads and writes through the same path and can always
 immediately execute reads once they are committed because the leader has knowledge of all previously committed
 writes. \sys{} and ABD-Reg dominate MultiPaxos for p99 read (Figure~\ref{fig:varying-write-reads}) latency because
@@ -352,7 +352,7 @@ writes (Figure~\ref{fig:varying-write-writes}) because \sys{} and ABD-Reg client
 VA ($176$ms).
 
 \paragraph{ABD reads slow down.} As the write ratio increases, there are more chances
-for reads to have conflicting concurrent writes. This impacts ABD's p99 read latency,
+for reads to have conflicting concurrent writes. This impacts ABD's p99 read latency (Figure~\ref{fig:varying-write-reads}),
 as described in \S\ref{sec:varying-conflicts} for Figures~\ref{fig:read-write-med-conflict}~and~\ref{fig:read-write-high-conflict}.
 
 % SAVE SPACE

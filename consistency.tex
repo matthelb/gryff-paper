@@ -31,7 +31,7 @@ Sequential consistency, however, is not sufficiently strong for applications tha
 timeliness guarantees in order to be perceived as correct by the application users. We consider,
 as an example of this insufficiency, a user account system for an online shopping service, \emph{Shopazon}.
 Shopazon stores users' credit card information, but requires users to enter
-their passwords on checkout. Suppose Shopazon discovers dump of passwords on
+their passwords on checkout. Suppose Shopazon discovers a dump of passwords on
 the Internet from a hacking of an unrelated company. Shopazon notifies their users of
 this public database and advises them to change their passwords.
 
@@ -95,6 +95,7 @@ linearizability imposes by only requiring operations that update state (e.g., wr
 to be ordered in their real-time order~\cite{lamportreg}. This weakening allows an implementation
 of a regular register to have fast reads~\cite{vukolicquorums}.
 \begin{definition}[Regularity]
+  \label{def:reg-seq-informal}
   The result of any execution is the same as if the operations of all the processors were executed in
   some sequential order, and if an operation $op_1$ that updates state completes before an
   operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.

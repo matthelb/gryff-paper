@@ -37,11 +37,11 @@ to send their command to the leader.
 
 Other protocols seek to address these issues with MultiPaxos, but again shift the difficulty to other
 performance inefficiencies. EPaxos~\cite{epaxos} allows any replica to decide the position of a command
-in a single round of communication when there are no concurrent commands that modify the same state (i.e.,
+in a single round of communication when there are no concurrent commands that target the same state (i.e.,
 that are \emph{conflicting}). However, unless conflicting concurrent commands are observed in the same
 order at all replicas involved with both decisions, the process will take two rounds.
 And even when a command commits in one round, if it must read state in order to return to the client,
-it may need to block for a wide-area network delay so that conflicting commands that precede it and
+it may need to block so that conflicting commands that precede it and
 have not yet arrived at the local replica can be received and executed.
 
 \paragraph{The promise of shared registers} Whereas consensus protocols face fundamental limitations

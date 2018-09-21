@@ -3,9 +3,9 @@
 \vspace{-1ex}
 \label{sec:concl}
 \sys{} unifies consensus and shared registers to provide the low, bounded latency of shared registers with the stronger
-synchronization primitives enabled by consensus. \sys{}'s novel timestamping mechanism allow it to correctly insert
+synchronization primitives enabled by consensus. \sys{}'s novel timestamping mechanism allows it to correctly insert
 read-modify-write operations into the implicit log formed by shared register operations. \sys{}'s protocols provide
 regular sequential consistency, a new consistency model that provides application correctness and timeliness guarantees
 while allowing fast reads that complete in a single round of messages to the nearest quorum of servers. Our evaluation
 demonstrates that \sys{} always provides lower tail latency for reads than state-of-the-art protocols with an advantage
-that increases as workloads become more skewed and update heavy and the number of replicas increases.
+that increases as workloads become more skewed and update heavy and as the number of replicas increases.
