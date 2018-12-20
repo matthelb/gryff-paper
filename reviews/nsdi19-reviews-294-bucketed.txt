@@ -1,0 +1,112 @@
+=== Compliments :) ===
+B: "interesting combination of shared registers and consensus protocols"
+
+C: "Good presentation that is easy to follow"
+
+C: "I like reading this paper. It provides a comprehensive review of existing
+techniques, including consensus protocols and shared registers, as well as a
+detailed comparison of different consistency models of sequential consistency,
+linearizability, and regularity."
+
+
+=== Comparison/Relationship to AQS ===
+A: "For 11 pages of text, the authors offer the impression that they are the
+first to consider unifying the lines of work that offer linearizability via
+shared registers with those that use consensus. Finally, on the last page, they
+point out that prior work on active quorum systems proposed the same. The
+differences mentioned there do not seem that significant that this prior work
+can be treated as a footnote. At the least, the authors should consider this
+previous approach in their evaluation."
+ 
+C: "Previous work on combining consensus and shared registers needs more
+comparison than what the paper currently has."
+
+
+=== Justification for Regular Sequential ===
+A: "A big reason that the authors are able to reduce tail latency while
+supporting read-modify-write semantics is their relaxation of the consistency
+model. The paper currently offers little justification for why this relaxation
+is reasonable. The authors should describe a few example application scenarios
+in which regular sequential consistency would be enough, and not having
+linearizability is acceptable."
+
+A: "More importantly, it would be useful to show that unifying shared register
+and consensus approaches is feasible only by weakening consistency.
+Specifically, instead of combining ABD-Reg with Paxos, why not merge ABD with
+Paxos using the same approach and thereby offer linearizability?"
+
+B: "The paper proposes a new consistency model that is stronger than sequential
+consistency but not as strong as linearizability.  It wasn't clear as to what
+are the implications of the weaker semantics and how much harder it is for the
+programmer to use the weaker consistency semantics."
+
+C: "In summary, I feel that a better designed evaluation plan will make this
+paper stronger and hence provides a more concrete foundation for developers to
+decide whether to adopt this new consistency model."
+
+
+=== Unsatisfying Performance in Evaluation ===
+A: "...it is unfair to compare the performance of replication approaches that
+differ in the consistency semantics they offer."
+
+B: "The performance improvements are for the tail latency for certain workloads
+that are read heavy.  This is understandable since the primary advantage of the
+proposed scheme is that it eliminates the second round of messages required for
+read operations by weakening the consistency semantics.  On the other hand, for
+writes and rmws, the performance of the protocol is much worse than E-Paxos. As
+a consequence, the value of the system boils down to whether what workloads are
+expected.  This muddles the performance improvements story significantly."
+
+C: "Write/rmw performance is a bit disappointing"
+
+C: "The write and rmw performance is a bit disappointing in Figure 9. The
+performance is 2x-4x worse than EPaxos and Multi-Paxos, which is concerning. And
+this is in the case of 0.9% write and 0.1% rmw. Although the system is designed
+for read heavy workload, a deeper understanding on the limit of the system (in
+this case, more writes/rmws) is important to developers."
+
+
+=== More Detailed Evaluation ===
+A: "Moreover, the evaluation should explicitly examine the loss in consistency
+that one has to cope with when using TUPAQ in order to avail of its performance
+benefits, i.e., how often does TUPAQ return stale values for reads, when other
+consensus-based approaches such as EPaxos and Multi-Paxos do not?"
+
+C: "The current evaluation almost focuses exclusively on performance, but less
+on functional correctness or understanding. For example, it would be idea to
+understand how rmwc, the counter for rmw, grows in this workload, which is
+supposed to be an important part of the system. We also lacks concrete
+understanding of *why* the performance is like that. For example, which steps
+are time consuming in TUPAQ's rmw operations? How many round trips do other
+protocols needs? How topology/WAN latency affects its performance?"
+
+
+=== Clarity of Presentation ===
+A: "The amount of space devoted in the paper to describing background material
+could be significantly reduced by explaining the same much more succinctly.
+Right now, the authors begin to describe how TUPAQ works only starting from page
+5."
+
+B: "The paper would be better off if it can provide the performance model of
+TUPAQ in comparison to Multi-Paxos and E-Paxos in terms of number of rounds of
+communication for different kinds of operations and possibly for equi-distant
+wide-area nodes.  It was hard to reason about the numRTTs from the graphs."
+
+
+=== Read Lease Confusion ===
+A: "In the evaluation, when using Multi-Paxos, the authors mention that the
+leader needs to talk to any replica when serving a read. I don't understand why
+this is the case. Since all writes go through the leader and the leader is aware
+of which writes have been committed, why can't the leader serve reads based on
+its local state? Beyond the RTT from the client to the leader, why the need to
+incur an additional RTT from the leader to one of the replicas?"
+
+
+=== Miscellaneous ===
+B: "How does the system work in a sharded key-value store?  It would require
+dependencies to be propagated from one shard to another."
+
+B: "How would the system work as a building block to a transaction processing
+system?"
+
+

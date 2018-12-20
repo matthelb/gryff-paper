@@ -1,0 +1,155 @@
+NSDI '19 Fall Paper #294 Reviews and Comments
+===========================================================================
+Paper #294 TUPAQ Unifies Consensus and Shared Registers for a Shorter Tail
+
+
+Review #294A
+===========================================================================
+
+Overall merit
+-------------
+3. Weak reject (more likely below the bar than above it)
+
+Reviewer expertise
+------------------
+4. Knowledgeable
+
+Paper summary
+-------------
+On the one hand, replication protocols which enable consensus can support operations such as read-modify-write, but require more round-trips to execute reads and writes. On the other hand, replication protocols that enable shared register semantics suffice to offer linearizability when only reads and writes need to be supported, and in turn bound the number of round trips of communication necessary even in the worst case.
+
+To support read-modify-write semantics while reducing tail latency, TUPAQ adopts a weaker consistency model than linearizability -- regular sequential -- and enables this consistency semantics by combining the ABD and Paxos replication protocols. The authors demonstrate the benefits via an experimental evaluation which mimics a deployment across five AWS data centers.
+
+Strengths
+---------
+This paper explores the space of how to weaken consistency in exchange for better performance.
+
+Areas for improvement
+---------------------
+Better comparison with active quorum systems.
+
+Justify the utility of the regular sequential consistency model.
+
+Comments for author
+-------------------
+For 11 pages of text, the authors offer the impression that they are the first to consider unifying the lines of work that offer linearizability via shared registers with those that use consensus. Finally, on the last page, they point out that prior work on active quorum systems proposed the same. The differences mentioned there do not seem that significant that this prior work can be treated as a footnote. At the least, the authors should consider this previous approach in their evaluation.
+
+A big reason that the authors are able to reduce tail latency while supporting read-modify-write semantics is their relaxation of the consistency model. The paper currently offers little justification for why this relaxation is reasonable. The authors should describe a few example application scenarios in which regular sequential consistency would be enough, and not having linearizability is acceptable. Moreover, the evaluation should explicitly examine the loss in consistency that one has to cope with when using TUPAQ in order to avail of its performance benefits, i.e., how often does TUPAQ return stale values for reads, when other consensus-based approaches such as EPaxos and Multi-Paxos do not? Otherwise, it is unfair to compare the performance of replication approaches that differ in the consistency semantics they offer.
+
+More importantly, it would be useful to show that unifying shared register and consensus approaches is feasible only by weakening consistency. Specifically, instead of combining ABD-Reg with Paxos, why not merge ABD with Paxos using the same approach and thereby offer linearizability?
+
+In the evaluation, when using Multi-Paxos, the authors mention that the leader needs to talk to any replica when serving a read. I don't understand why this is the case. Since all writes go through the leader and the leader is aware of which writes have been committed, why can't the leader serve reads based on its local state? Beyond the RTT from the client to the leader, why the need to incur an additional RTT from the leader to one of the replicas?
+
+The amount of space devoted in the paper to describing background material could be significantly reduced by explaining the same much more succinctly. Right now, the authors begin to describe how TUPAQ works only starting from page 5.
+
+
+
+Review #294B
+===========================================================================
+
+Overall merit
+-------------
+3. Weak reject (more likely below the bar than above it)
+
+Reviewer expertise
+------------------
+4. Knowledgeable
+
+Paper summary
+-------------
+TUPAQ is a system that unifies consensus with shared registers by
+employing a more efficient protocol for read/writes and using the
+stronger Paxos protocol for read-modify-write operations.
+Essentially, TUPAQ integrates consensus protocol for support
+read-mod-writes with a lightweight protocol that supports
+reads/writes.  It is compared with other protocols such as MultiPaxos,
+EPaxos, and EBD, and the evaluations show that TUPAQ can achieve lower
+tail latency and a lower median latency.
+
+Strengths
+---------
++ interesting combination of shared registers and consensus protocols
+
++ achieves lower tail latency for some workloads
+
+Areas for improvement
+---------------------
+- hard to understand what are the implications of the weaker consistency protocol
+
+- performance improvements are workload dependent
+
+Comments for author
+-------------------
+I enjoyed reading the paper and there were many things to like about
+the paper as it combines the shared register abstraction with that of
+consensus protocol.  However, I'm not sure that the paper's final
+contribution is strong given the following concerns.
+
+- The paper proposes a new consistency model that is stronger than
+  sequential consistency but not as strong as linearizability.  It
+  wasn't clear as to what are the implications of the weaker semantics
+  and how much harder it is for the programmer to use the weaker
+  consistency semantics.
+
+- The performance improvements are for the tail latency for certain
+  workloads that are read heavy.  This is understandable since the
+  primary advantage of the proposed scheme is that it eliminates the
+  second round of messages required for read operations by weakening
+  the consistency semantics.  On the other hand, for writes and rmws,
+  the performance of the protocol is much worse than E-Paxos.  As a
+  consequence, the value of the system boils down to whether what
+  workloads are expected.  This muddles the performance improvements
+  story significantly.
+
+There are also a few other minor concerns, comments:
+
+- The paper would be better off if it can provide the performance
+  model of TUPAQ in comparison to Multi-Paxos and E-Paxos in terms of
+  number of rounds of communication for different kinds of
+  operations and possibly for equi-distant wide-area nodes.  It was
+  hard to reason about the numRTTs from the graphs.
+
+- How does the system work in a sharded key-value store?  It would
+  require dependencies to be propagated from one shard to another.
+
+- How would the system work as a building block to a transaction
+  processing system?
+
+
+
+Review #294C
+===========================================================================
+
+Overall merit
+-------------
+4. Weak accept (more likely above the bar than below it)
+
+Reviewer expertise
+------------------
+2. Minor familiarity
+
+Paper summary
+-------------
+TUPAQ is a system that provides regularity and sequential consistency. The main benefit compared to consensus protocols is that it can reduce the tail latency by only requiring linearity among writes and read-modify-writes. TUPAQ builds on top of ABD-Reg, adding dependency and a rmw counter to each message. The authors evaluated TUPAQ with other protocols in emulation in a Go framework, showing the reduced latency as promised.
+
+Strengths
+---------
+- Good presentation that is easy to follow
+
+Areas for improvement
+---------------------
+- Write/rmw performance is a bit disappointing
+- Evaluation can be more convincing/useful
+
+Comments for author
+-------------------
+I like reading this paper. It provides a comprehensive review of existing techniques, including consensus protocols and shared registers, as well as a detailed comparison of different consistency models of sequential consistency, linearizability, and regularity.
+
+However, I do have have some concerns about the core part of the paper
+
+* Previous work on combining consensus and shared registers needs more comparison than what the paper currently has. Some of the results in evaluation is unsurprising due to the relaxed consistency requirement and a combination of consensus and shared registers. The end of Section 8 discusses some existing work but only superficially.
+* The write and rmw performance is a bit disappointing in Figure 9. The performance is 2x-4x worse than EPaxos and Multi-Paxos, which is concerning. And this is in the case of 0.9% write and 0.1% rmw. Although the system is designed for read heavy workload, a deeper understanding on the limit of the system (in this case, more writes/rmws) is important to developers.
+* The current evaluation almost focuses exclusively on performance, but less on functional correctness or understanding. For example, it would be idea to understand how rmwc, the counter for rmw, grows in this workload, which is supposed to be an important part of the system. We also lacks concrete understanding of *why* the performance is like that. For example, which steps are time consuming in TUPAQ's rmw operations? How many round trips do other protocols needs? How topology/WAN latency affects its performance?
+
+In summary, I feel that a better designed evaluation plan will make this paper stronger and hence provides a more concrete foundation for developers to decide whether to adopt this new consistency model.
+
