@@ -34,6 +34,14 @@ interested in doing. On a smaller note, TUPAQ's current form also targets a
 different (and new) consistency model (which is something Reviewer A
 happened to ignore when writing the 'scathing' few lines of text quoted above). 
 
+Wyatt: As a systems builder, I would argue that an even bigger
+difference is that you've actually *implemented* a system. I think
+that we should talk about and think about this work in depth so we can
+write a "first" claim in the introduction that is as strong as
+possible, but also makes it clear someone sort of thought about this
+before but did not bother to implement it.  Also, isn't there
+leader-first approach different/worse than TUPAQ's decentralized
+approach?
 
 === Justification for Regular Sequential ===
 A: "A big reason that the authors are able to reduce tail latency while
@@ -66,6 +74,17 @@ asking for justification for why developers would use regular sequential instead
 of linearizability. I don't know how much more space we can devote to explaining
 this difference.
 
+Wyatt: One option would be to have 2 versions of the system, TUPAQ-lin
+and TUPAQ-rs. This would somewhat defang the criticism of regular
+sequential and would also make it easier for us to say something like
+"we conjecture/believe that regular sequential is as useful as
+linearizability for programmers".
+
+Another option, that i think would be useful regardless is to have 3
+examples where you think you want linearizability but regular
+sequential is sufficient that you can go through in a few sentences in
+the text.
+
 
 === Unsatisfying Performance in Evaluation ===
 A: "...it is unfair to compare the performance of replication approaches that
@@ -96,6 +115,8 @@ performance. With that said, I think one of the strongest improvements we could
 make to the project at this point is to achieve the same performance as EPaxos
 for writes and/or RMWs.
 
+Wyatt: Agreed
+
 === More Detailed Evaluation ===
 A: "Moreover, the evaluation should explicitly examine the loss in consistency
 that one has to cope with when using TUPAQ in order to avail of its performance
@@ -119,6 +140,7 @@ Reviewer C makes a good point that we don't clearly explain where the extra late
 comes from for writes and rmws. The latency is almost entirely from wide-area
 round trips, so I don't think it's necessary to breakdown the performance as suggested.
 
+Wyatt: Agreed
 
 === Clarity of Presentation ===
 A: "The amount of space devoted in the paper to describing background material
@@ -138,6 +160,14 @@ wants more examples or explanation for why regular sequential is useful. I agree
 that a table breaking down the performance of the protocols we discuss in the paper
 could be great if we have space.
 
+Wyatt: wrt to table: you should add that somewhere, its something that
+definitely helps our understanding, and if its in the long version of
+the paper its easier to keep it.
+
+Wyatt: A paper structure with the TUPAQ design before regular
+sequential discussion would get to the "meat" sooner and would also
+help mark out that that discussion is part of our contribution!
+
 === Read Lease Confusion ===
 A: "In the evaluation, when using Multi-Paxos, the authors mention that the
 leader needs to talk to any replica when serving a read. I don't understand why
@@ -151,6 +181,8 @@ but reading from the leader is not as simple as Reviewer A suggests. As far
 as I cant tell from the literature, leases require strong assumptions about
 clock synchronization, which basically means that leases cannot be safely
 implemented in our failure model.
+
+Wyatt: Let's discuss.
 
 === Miscellaneous ===
 B: "How does the system work in a sharded key-value store?  It would require
