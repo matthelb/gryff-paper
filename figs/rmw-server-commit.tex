@@ -1,7 +1,7 @@
 \DontPrintSemicolon
-$\textsc{Apply}((o,v,\tau))$ \label{lst:line:rmw-server-commit-apply}\;
-\If{$\tau > accepted[o].\tau$}{
+$\textsc{Apply}(o,v,\tau)$ \label{lst:line:rmw-server-commit-apply}\;
+\If{$\tau \geq accepted[o].\tau$}{
   $accepted[o] \gets \bot$
 }
 \textbf{reply} $(\text{ACK})$
-\caption{Server $S::\textsc{CommitRecv}(o,v,\tau)$}
+\caption{On receive $(\text{COMMIT},o,v,\tau)$ from $c_{id}$}

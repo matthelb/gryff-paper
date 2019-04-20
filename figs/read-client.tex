@@ -1,8 +1,11 @@
 \DontPrintSemicolon
-\textbf{send} $(\text{READ},k,dep)$ to all $s \in S$\;
-\textbf{wait} until receive $(\text{READ-RESP},v_s, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
+\textbf{send} $(\text{READ-1},o)$ to all $s \in S$\;
+\textbf{wait} until receive $(\text{READ-1-RESP},v_s,\tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
 $\tau_{max} \gets \max_{s\in Q} \tau_s$\;
 $v \gets v_s: \tau_s = \tau_{max}$\; \label{lst:line:read-max-ts}
-$dep \gets (k, v, \tau_{max})$\;
+\If{$\exists s \in Q: \tau_s \neq \tau_{max}$}{
+  \textbf{send} $(\text{READ-2},o,v,\tau_{max})$ to all $s \in S$\;
+  \textbf{wait} until receive $(\text{READ-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\;
+}
 \Return $v$
-\caption{Client $C::\textsc{Read}(o)$}
+\caption{Coordinator::$\textsc{Read}(o)$}

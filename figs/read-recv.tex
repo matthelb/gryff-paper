@@ -1,6 +1,3 @@
 \DontPrintSemicolon
-\If{$dep \neq \bot$}{
-  $\textsc{Apply}{dep}$
-}
-\textbf{send} $(\text{READ-RESP}, v[k], \tau[k])$ to $c_{id}$
-\caption{Server $S::\textsc{ReadRecv}(o,dep)$}
+\textbf{send} $(\text{READ-1-RESP}, v[o], \tau[o])$ to $c_{id}$
+\caption{On receive $(\text{READ-1},o)$ from $c_{id}$}

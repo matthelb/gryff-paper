@@ -1,9 +1,6 @@
 \DontPrintSemicolon
-\If{$dep \neq \bot$}{
-  $\textsc{Apply}(dep)$
-}
 \If{$b > b_{promised}[o]$} {
   $b_{promised}[o] \gets b$
 }
 \textbf{reply} $(\text{PROMISE},b_{promised}[o],accepted[o],v[o],\tau[o])$
-\caption{Server $S::\textsc{PrepareRecv}(o,b,dep)$}
+\caption{On receive $(\text{PREPARE},o,b)$ from $c_{id}$}
