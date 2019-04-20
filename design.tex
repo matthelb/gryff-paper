@@ -1,12 +1,5 @@
 \section{Ordering Strong and Weak Operations}
 
-\wlnew{main thing: extract high-level key insight of both ABD-RegSeq and
-incorporating RMWs, and then mention them in the intro, in these sections,
-and (maybe in the conclusion.)}
-
-Before describing \sys{} we define the system model and specification. Then, we
-provide a brief overview of ABD~\cite{abd}.
-
 \subsection{Model}
 \label{subsec:model}
 We consider a set of processors $P$ that communicate with each other over \emph{reliable}
@@ -30,155 +23,118 @@ shared objects. A \emph{quorum system} $\mathbb{Q} \subseteq \mathcal{P}(S)$ ove
 set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of servers in a particular
 quorum system and the size of such a set.
+\mb{Intent of this section:\\
+- Why it's challenging to unify consensus operations with read/write operations?\\
+- How ABD orders write operations\\
+- TUPAQ's secret sauce for consistently ordering rmws with reads/writes without
+impacting the shared register efficiency of reads/writes\\
+}
 
-\wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
+\subsection{Challenges}
+In order to understand how to unify consensus with shared registers, it is
+important to first understand why an impossibility gap exists.
+Ordering operations to some shared piece of state is constrained by (i) the
+consistency model and (ii) the semantics of the operations. Many consistency models,
+including linearizability, do not differentiate between types of operations when
+imposing their constraints. Thus, the underlying reason for the impossibility gap
+when considering linearizability is the difference in semantics for different
+operations.
 
-\subsection{ABD Primer}
-\label{sec:abd-primer}
-
-ABD provides the abstraction of a single shared object with read/write semantics. Each server $s$ stores
-the current value $v_s$ and current tag $\tau_s$ of the object. A tag $\tau = (ts, cid)$ is composed
-of a logical timestamp $ts$ and the id of the client $cid$ that wrote the value with which
-the tag is associated. Tags are compared lexicographically: $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor
-(ts_1 = ts_2 \land cid_1 < cid_2)$. Clients must be assigned unique ids.
-
-\wlnew{I dislike subsubsection, I prefer slash paragraphs}\mb{done}
-
-\paragraph{Write Protocol}
-The write protocol has two phases: a tag selection phase and a value propagation phase.
-A client with id $cid$ begins a write by sending tag selection messages to each server.
-A server $s$ responds to such a message with $\tau_s$. When the client receives responses from
-a quorum $Q \in \mathbb{Q}$, it determines the maximum tag $\tau_{max} = (ts_{max}, cid_{max}) =
-\max_{s \in Q} \tau_s$ contained in these responses and selects the tag $\tau$ of the value $v$ to be written
-as $\tau = (ts_{max} + 1, cid)$. The client then begins the second phase by sending value propagation messages
-containing $(v,\tau)$ to each server. When a server receives such a message,
-it overwrites its current value $v_s$ with $v$ if the tag of the new value
-$\tau$ is larger than its current tag $\tau_s$ and sends an acknowledgement to the client. When the
-client receives responses from a quorum $Q' \in \mathbb{Q}$, it completes the operation.
-
-If two clients concurrently attempt to write to the shared object, they may choose the same timestamp
-for their write values. The client id portion of the tag is necessary for breaking these ties;
-because each client has a unique id, the order of the two writes will be consistent
-at all servers that receive messages for the value propagation phases of both writes.
-
-\paragraph{Read Protocol}
-The read protocol resembles the write protocol, as it has two phases: a read phase
-and a value propagation phase. A client begins a read by sending read messages to each server. A server $s$
-responds to a read message with its current value $v_s$ and its current tag $\tau_s$. When the client
-receives responses from a quorum $Q \in \mathbb{Q}$, it determines the maximum tag
-$\tau_{max} = \max_{s \in Q} \tau_s$ contained in these responses and selects the value $v$ corresponding to
-$\tau_{max}$ as the value to be read. The client then begins the second phase by sending value
-propagation messages containing $(v,\tau_{max})$. The rest is
-identical to the second phase of the write protocol.
-
-\wlnew{Maybe have more slash paragraphs with more informative names, like ``ABD provides linearizability'', ``Opportunistic omit second phase of reads'', ``ABD-Regular (ABD-Reg)''}\mb{done}
-
-\wlnew{Second sentences in this discussion is awkward and hard to parse.  It would be a little easier if you change ``that'' to ``the fact that'' but you can still do better :)}\mb{done for now, but will come back if time}
-
-\paragraph{Linearizability with ABD}
-ABD relies on the quorum intersection property to ensure linearizability. When two operations $op_1$ and
-$op_2$ are ordered in real time such that the response of $op_1$ is before the invocation of $op_2$,
-the quorum intersection property and the fact that each phase waits for a quorum of responses implies that at least
-one server $s$ involved in the propagation phase of $op_1$ is involved in the first phase of $op_2$.
-Thus, the tag returned from $s$ to the
-client during the first phase of $op_2$ will necessarily reflect the tag propagated by $op_1$ (or some larger tag).
-
-Observe that the second phase of the read protocol can be omitted if all of the tags in
-the quorum of responses to the read messages are the same. In this case, the value that the client
-chooses to read already exists at a quorum, so propagating the value in a second phase
-would be redundant.
-
-\wlnew{I think you should give ABD-reg it's own slash paragraph (or subsubsection :( ) so readers can find where you define it and explain how it works.}\mb{done}
-\wlnew{Also likely worth mentioning the difference between opportunistically omitting the 2nd phase vs always omitting the 2nd phase and its implications for tail latency}\mb{done}
-
-\paragraph{Regularity with ABD-Reg}
-The second phase is only necessary to ensure linearizability. A variant of ABD that ensures
-regularity (ABD-Reg) can always omit the second phase of the read protocol
-because regularity does not require reads to be ordered relative to each other
-in their real time order. Though ABD can complete reads in one phase in the best case,
-its tail latency is impacted by cases where it must perform two phases, such as when
-a write is concurrent with a read. ABD-Reg avoids this increase in tail latency by
-always completing in one phase, even in the worst case. 
-
-\section{\sys{} Design Overview}
-\sys{} is designed to provide low tail latency for large-scale globally distributed applications
-without sacrificing the benefits of strong consistency and strong synchronization primitives.
-To do so, \sys{} uses a protocol based on ABD-Reg (\S\ref{sec:abd-primer}) for reads and writes, but strengthens
-consistency using a dependency tracking mechanism (\S\ref{sec:design-reg-seq}). For strong
-synchronization, \sys{} incorporates rmws with a Paxos-like protocol using a novel timestamping
-mechanism (\S\ref{sec:design-timestamping}).
-
-\subsection{From Regular to Regular Sequential}
-\label{sec:design-reg-seq}
-
-\sys{} enforces regular sequential consistency on top of ABD-Reg with a \emph{dependency tracking}
-mechanism. When a client observes a value via a read, it records the value as a dependency and is
-required to propagate the dependency to a quorum on its next operation.
-When a server receives a message that contains a dependency, it first applies
-the dependency to its local state before processing the message.
+Shared register write operations have weak semantics in that there are no additional
+ordering constraints to which they must adhere beyond the constraints of the consistency
+model. More specifically, writes completely overwrite the previous state
+with a new state that has no dependence on previous operations. This allows concurrent
+writes to be ordered arbitrarily in a manner that is most convenient or efficient.
 
 \begin{figure}
-  \centering
-  \includegraphics[width=2in]{figs/not-sequential-crop.pdf}
-  \caption{Not sequentially consistent.}
-  \label{fig:not-sequential}
+  \begin{subfigure}{0.45\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{figs/write-order-crop.pdf}
+    \caption{Ordering constraints\\for concurrent writes.}
+    \label{fig:write-order}
+  \end{subfigure}
+  \begin{subfigure}{0.45\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop.pdf}
+    \caption{Ordering constraints for concurrent rmws.}
+    \label{fig:rmw-order}
+  \end{subfigure}
+  \caption{Solid arrows are ordering constraints imposed by linearizability.
+  Dashed arrows are ordering constraints imposed by operation semantics.}
 \end{figure}
-To see why this mechanism is necessary, consider the execution of ABD-Reg in
-Figure~\ref{fig:not-sequential}. Client $c_2$ observes an ongoing write to $x$
-by $c_1$. Because the write is ongoing, regularity does not require
-a later read from $c_3$ for $x$ to see the same value as
-seen by $c_2$. This is, however, required for sequential consistency when $c_3$
-has observed a value for $y$ that was written by $c_2$ after $c_2$ observed
-the new value for $x$.
 
-\wlnew{Is the fig legible in black and white?}\mb{done}
-\wlnew{Consider flipping timespace diagram sideways and having everything line up properly :)}\mb{i like the vertical spacetime diagram}
+Figure~\ref{fig:write-order} depicts the constraints on the order of write operations
+when two clients ($c_2$ and $c_3$) write to the same object concurrently. Both $w_2$
+and $w_3$ must be ordered after $w_1$ because of the real-time ordering constraint
+imposed by linearizability. However, both $w_1 \rightarrow w_2 \rightarrow w_3$ and
+$w_1 \rightarrow w_3 \rightarrow w_2$ are valid orders. This is because the semantics
+of write operations dictate that the final state of the object depends only on the
+last write in the sequence, and not on any particular order of the preceding writes.
 
-With the mechanism, client $c_2$ records the new value for $x$ as a dependency after
-its read completes. The subsequent write to $y$ propagates the new value of $x$
-to a quorum in the tag selection phase before the new value for $y$ is observable at
-any server. In general, this mechanism ensures that clients only see a value if the
-values preceding the observed value in the processor orders have been
-propagated to a quorum.
+The ABD protocol~\cite{abd} is a shared register protocol that leverages this observation
+to effortlessly resolve the ordering of concurrent write operations. To do so, it
+uses a quorum system to execute operations across a set $S$ of $n$ servers.
+A \emph{quorum system} $\mathbb{Q} \subseteq \mathcal{P}(S)$ over $S$ is a
+set of subsets of $S$, or quorums, with the \emph{quorum intersection property}:
+for all $Q_1,Q_2 \in \mathbb{Q}$, $Q_1 \cap Q_2 \neq \emptyset$. The most commonly
+used quorum system, and the one which we will use for the rest of this paper, is
+the majority quorum system: each quorum is a set of $\lceil\frac{n}{2}\rceil$ servers.
 
-The client only ever needs to track at most one dependency because it knows that after
-it completes an operation, the operation's dependency has been applied by a quorum.
-An operation can have no dependency when the preceding operation on the client is
-a write or rmw. In addition, if a client observes the value that it returns for a read
-on a quorum, then it need not propagate the value as a dependency for the subsequent
-operation. In either case, the client knows that the potential dependency already exists
-on a quorum.
-\wlnew{I think it's worth highlighting that there is at most 1
-  dependency propagated with each operation and explaining why its
-  just 1 and then explaining why it can be 0.}\mb{done}
+ABD assigns a write a tag $\tau = (ts, cid)$ where $ts$ is a logical timestamp
+and $cid$ is the id of the client that executed the write. In order to choose
+a logical timestamp, ABD first reads from a quorum of servers
+the largest timestamp that each server has observed. The write is then assigned
+a timestamp that is greater than any of the timestamps returned in the quorum. The
+write along with $\tau$ is finally propagated to a second, possibly
+the same, quorum of servers. The quorum intersection property ensures that any
+two writes that are ordered in real-time (i.e., that are not concurrent) will be
+assigned logical timestamps consistent with their real-time order. This is because
+the quorum of servers that return timestamps in the first phase of the latter write
+must include at least one server from the quorum of servers that propagated the
+timestamp of the former write. Consequently, the latter write will be assigned
+a timestamp larger than the former write.
 
-\wlnew{The discussion here, and in 6, and in the intro should be
-  unified around the insights and description of the protocol. Like
-  ``we build on a variant of the ABD protocol that provides regularity
-  with a dependency tracking mechanism that upgrades the consistency
-  to regular sequential. This dependency tracking mechanism propagates
-  at most one dependency with each operation.''  This is a cool
-  contribution!}
+Two writes that are concurrent may be assigned the same timestamp, but ABD leverages
+the observation that the semantics of writes allow them to be arbitrarily ordered to
+resolve the ordering without any additional steps or phases in its write protocol.
+Instead, it simply prescribes that $cid$ be used to break logical timestamp ties.
+Thus, $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor ts_1 = ts_2 \land cid_1 < cid_2$.
+In the execution from Figure~\ref{fig:write-order},
+if ABD assigns $w_2$ and $w_3$ the same logical timestamp, $w_2$ would be ordered
+before $w_3$ because the id of the client that executed $w_2$ is less than the id of
+the client that executed $w_3$.
 
-\subsection{Incorporating Read-Modify-Writes}
-\label{sec:design-timestamping}
+On the other hand, rmws have stronger semantics in that, in addition to the ordering
+constraints imposed by linearizability, rmws must be ordered directly
+after the write (or rmw) that they read and modify. This is due to the fact that
+the value that is written by the rmw is a function of the value that it reads.
 
-The difficulty posed by rmws is that the modified value must be atomically written with
-respect to the value that is read by the operation. That is, once an rmw selects its
-\emph{base update}~--~the write or rmw that wrote the value read and modified by the rmw -- 
-no concurrent update may be ordered between the base update and the rmw.
+Figure~\ref{fig:rmw-order} depicts an execution similar to that of Figure~\ref{fig:write-order},
+except instead of concurrent write operations, $c_2$ and $c_3$ execute concurrent rmws.
+Consider the case where $rmw_1$ observes the value written by $w$. This adds an additional
+constraint to any valid total ordering of the three operations, shown as a dashed
+line pointing from $rmw_1$ to $rmw_2$. The constraint resembles an anti-dependency edge
+from serializable concurrency control~\cite{bernstein} in that it ensures no other
+write or rmw will appear in a total order between $w$ and $rmw_1$.
 
-\wlnew{side-steps is a weak phrasing, I'd prefer ``addresses'' or ``overcomes''}\mb{done,
-but i like side-stepped (I need a more technical word that has the same connotation)}
+Observe that $rmw_2$ cannot be allowed to read the value
+written by $w$ if $rmw_1$ first reads this value. Were this to occur, a dashed constraint
+from $rmw_2$ to $rmw_1$ would exist and there would be no way to totally order all three
+operations. Herlihy's theoretical result~\cite{herlihywaitfree} on the relative strength
+of different types of operations to shared objects implies that the problem of ensuring that
+this constraint is properly established is equivalent to solving consensus among the
+processes executing the rmw.
 
-\wlnew{I think there is a *key insight* that is missing that should go
-  here! Something about how this is the write way to put registers and
-  Paxos together.  Perhaps that while rmw must be tightly tied to the
-  previous operation, writes need not be? Is there something the proof
-  taught you that might help here?}
+\subsection{\sys{}'s Secret Sauce}
+Many existing systems~\cite{paxos,vr,epaxos,mencius,fastpaxos,gpaxos,flexiblepaxos}
+support read, write, and rmw operations by not distinguishing between the strength
+of the operations and instead use a consensus protocol to achieve linearizable operation
+orderings. \sys{} explicitly avoids the overheads of consensus (\S\ref{sec:background})
+for read and write operations while supporting rmw operations with a novel timestamping
+mechanism that encodes the dashed constraint for rmws without affecting reads and writes.
 
-\sys{} overcomes this challenge by choosing a tag for the rmw that indivisibly binds it
-to its base update so that no other update can be ordered between the base update and
+\sys{} chooses a tag for a rmw that indivisibly binds it to its base update so that
+no other update can be ordered between the base update and
 the rmw. This is accomplished with a third element in each tag: an rmw counter $rmwc$.
 The $rmwc$ is lower order than the client id $cid$ such that $\tau_1 < \tau_2 \iff
 ts_1 < ts_2 \lor (ts_1 = ts_2 \land cid_1 < cid_2) \lor (ts_1 = ts_2 \land cid_1 = cid_2
@@ -186,8 +142,6 @@ ts_1 < ts_2 \lor (ts_1 = ts_2 \land cid_1 < cid_2) \lor (ts_1 = ts_2 \land cid_1
 has been established for the rmw, the rmw chooses its tag $\tau$ to be $(ts_u, cid_u, rmwc_u + 1)$.
 Since the $rmwc$ is exactly one larger than the base update (and the other fields are equal),
 no tag can exist between $\tau_u$ and $\tau$.
-
-\wlnew{The cytokinetic ts figure is hard to read when printed (the arrows are too light).}\mb{done}
 
 \begin{figure}
   \centering
@@ -199,16 +153,19 @@ no tag can exist between $\tau_u$ and $\tau$.
 Writes, as in ABD, increment the highest order field in the tag; they also reset the $rmwc$ count to 0.
 As a result, even when a write operation is concurrent with an rmw, its tag will necessarily
 order the operation either before the base update of the rmw or after the rmw. This ordering is
-demonstrated in Figure~\ref{fig:cytokinetic}. A dot at location $(x,y)$ in the graph represents an update
-with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$. RMWs are located directly to the right of
-their base updates while writes proceed downward. The ordering of all updates based on the ordering
-of their tags (shown with arrows) consequently respects the semantics of rmws.
+demonstrated in Figure~\ref{fig:cytokinetic}. A dot at location $(x,y)$ in the graph
+represents an update with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$.
+RMWs are located directly to the right of their base updates while writes proceed downward.
+The ordering of all updates based on the ordering of their tags (shown with arrows)
+consequently respects the semantics of rmws.
 
 This mechanism allows writes to execute concurrently with rmws without
 blocking each other from completion. However, two concurrent rmws may attempt to use the
-same base update, which should not be possible in a sequential system. To prevent this
-situation, \sys{}'s Paxos-like prepare and propose phases ensure that only
-a single rmw can select any particular tag. We discuss this in more detail in \S\ref{sec:rmw}.
+same base update, which should not be possible in a linearizable system. To prevent this
+situation, \sys{}'s Paxos-like prepare and propose phases ensure that each write or rmw
+is the base update for at most a single rmw. We discuss this in more detail in \S\ref{sec:rmw}.
+
+\wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
 \section{\sys{} Protocol}
 We describe the formal properties of \sys{} and the state maintained by clients and servers before
