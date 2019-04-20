@@ -76,8 +76,7 @@ Each operation has an \emph{invocation} and \emph{response}.
 %with respect to some instant in time if its response is after the instant or if its response
 %never occurs.
 A read or read-modify-write operation has a value associated
-with its response event that represents the value of the shared object prior to
-applying the read-modify-write.
+with its response event that represents the returned value of the shared object.
 
 Shared objects can be accessed by a set $P$ of processes $\{p_1, ..., p_n\}$ simultaneously,
 allowing operations to overlap with each other. We, however, assume that each process
@@ -189,30 +188,53 @@ properties:
 \item{$\forall Q_1, Q_2 \in \mathbb{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
 \end{itemize}
 
-\subsubsection{Consistency}
+\subsection{Consistency}
 A \emph{consistency condition} is specified by a particular set of schedules.
+We next formalize existing consistency conditions before formally defining
+our new consistency condition.
 
-\begin{definition}[Linearizability]
-  A schedule $\sigma$ satisfies \emph{Linearizability} if there exists a
+\begin{definition}[Sequential Consistency]
+  A schedule $\sigma$ satisfies \emph{Sequential Consistency} if there exists a
   legal total order $\tau$ of $\ops{\sigma}$ such that $\forall op_1,op_2\in
-  \ops{\sigma}\ldotp op_1 <_\sigma op_2 \implies op_1 <_\tau op_2$.
+  \ops{\sigma|i}\ldotp op_1 <_\sigma op_2 \implies op_1 <_\tau op_2$ for
+  $1\leq i\leq n$.
 \end{definition}
 
+\begin{definition}[Regularity]
+  \label{def:regularity}
+  A schedule $\sigma$ satisfies \emph{Regularity} if there exists a legal
+  total order $\tau$ of $\ops{\sigma}$ such that:
+  \begin{itemize}
+    \item{$\forall u_1,u_2 \in \updates{\sigma}\ldotp u_1 <_\sigma u_2 \implies
+      u_1 <_\tau u_2$.}
+    \item{$\forall u \in \updates{\sigma}\forall o \in \observes{\sigma}\ldotp u <_\sigma
+      o \implies u <_\tau o$.}
+  \end{itemize}
+\end{definition}
+
+Our new condition combines the process ordering of Sequential Consistency
+with the real-time ordering of update-update pairs and update-observe pairs of
+Regularity.
+\begin{definition}[Regular Sequential Consistency]
+  A schedule $\sigma$ satisfies \emph{Regular Sequential Consistency} if there
+  exists a legal total order $\tau$ of $\ops{\sigma}$ such that:
+  \begin{itemize}
+    \item{$\forall u_1,u_2 \in \updates{\sigma}\ldotp u_1 <_\sigma u_2 \implies
+      u_1 <_\tau u_2$.}
+    \item{$\forall u \in \updates{\sigma}\forall o \in \observes{\sigma}\ldotp u <_\sigma
+      o \implies u <_\tau o$.}
+    \item{$\forall op_1,op_2\in \ops{\sigma|i}\ldotp op_1 <_\sigma op_2 \implies op_1
+      <_\tau op_2$ for $1\leq i\leq n$.}
+  \end{itemize}
+\end{definition}
+
+Given a particular consistency condition, we can now state our main correctness condition
+for the system:
 \begin{definition}
   The system \emph{implements a collection of shared objects with consistency condition $C$} if,
   for every execution of the system, the projection onto the set of invocations and responses for
   the collection of shared objects is a schedule that is in (i.e., satisfies) $C$.
 \end{definition}
-
-\begin{definition}
-  A consistency condition $C$ is \emph{local} whenever a schedule $\sigma$
-  satisfies $C$ if and only if the projection of $\sigma$ on each shared
-  object $o \in O$ satisfies $C$. 
-\end{definition}
-
-\begin{theorem}{\cite{linearizability}}
-  Linearizability is local.
-\end{theorem}
 
 \subsection{Correctness}
 We begin with some definitions that are useful for analyzing the system.
@@ -222,22 +244,8 @@ We begin with some definitions that are useful for analyzing the system.
   \updates{\sigma}$} if the value returned in the response of $op_{obs}$ was written by $u$.
 \end{definition}
 
-\begin{definition}
-  \label{definition:tag}
-  Consider a schedule $\sigma$. For an update $u\in \updates{\sigma}$,
-  $\tau_u = (ts_u,id_u,rmwc_u)$ is the \emph{tag} assigned to $u$:
-  \begin{itemize}
-    \item{If $u\in \writes{\sigma}$, $\tau_u$ is the tag determined on
-      line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}.}
-    \item{If $u\in \rmws{\sigma}$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
-      of algorithm~\ref{alg:rmw-recv-appendix} for the proposal that is accepted and committed.}
-  \end{itemize}
-\end{definition}
-
-Consider any execution of the system; let $\sigma$ be its schedule. Because
-linearizability is a local, we will prove that the projection of $\sigma$ onto
-a single shared object $o \in O$ is linearizable. First, we construct a partial
-order $<_o$ on $\ops{\sigma/o}$ as follows:
+Consider any execution of the system; let $\sigma$ be its schedule. For each object $o\in O$
+we construct a partial order $<_o$ on $\ops{\sigma/o}$ as follows:
 \begin{itemize}
 \item{$\forall u_1,u_2\in\updates{\sigma/o}\ldotp\tau_{u_1}<\tau_{u_2}\implies u_1<_o u_2$.}
 \item{$\forall r\in \reads{\sigma/o}$ such that $r$ observes an update $u \in \updates{\sigma/o}$,
@@ -275,6 +283,18 @@ be:
 \item{The $\text{WRITE-2}$ round if $u$ is a write.}%slow write.}
 \item{The $\text{COMMIT}$ round if $u$ is an rmw.}
 \end{itemize}
+
+\begin{definition}
+  \label{definition:tag}
+  Consider a schedule $\sigma$. For an update $u\in \updates{\sigma}$,
+  $\tau_u = (ts_u,id_u,rmwc_u)$ is the \emph{tag} assigned to $u$:
+  \begin{itemize}
+    \item{If $u\in \writes{\sigma}$, $\tau_u$ is the tag determined on
+      line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}.}
+    \item{If $u\in \rmws{\sigma}$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
+      of algorithm~\ref{alg:rmw-recv-appendix} for the proposal that is accepted and committed.}
+  \end{itemize}
+\end{definition}
 
 \mb{we might need to prove/show that each completed update is assigned exactly one tag}
 
@@ -393,6 +413,154 @@ be:
     \paragraph{Case 2:} ($o\in rmws(\sigma)$) This case is identical to Case 2 of lemma~\ref{lemma:rt-ww-constraint}.
   \end{proof}
 \end{lemma}
+The preceding lemmas show that a total order that respects the partial order of $<_o$
+satisfies the constraints of definition~\ref{def:regularity}.
+
+The system uses properties of quorum systems and dependency propagation to ensure consistency.
+In any system where operations are required to communicate with a quorum of a quorum system
+of servers, the fact that any two quorums will intersect in at least one server ensures that
+once an operation completes, subsequent operations will necessarily communicate with at least
+one server that has seen the effect of a previously completed operation.
+
+However, we can be more precise with detailed knowledge of our system. Updates have
+a \emph{propagation point}, designating the first point in real time at which an
+update has been propagated to a quorum of servers. Generally the propagation point
+for writes and read-modify-writes  will be the point at which a quorum of servers have
+received messages from the second round and commit round, respectively. The dependency
+propagation mechanism can also affect the propagation point of an update when a
+process $p_i$ reads an update that has not yet been propagated to a quorum of servers; the
+subsequent operation on $p_i$ will propagate the update to a quorum of servers in its first
+round. More formally:
+\begin{definition}{(Propagation Point)}
+  The \emph{propagation point} of an operation $op$ is:
+  \begin{itemize}
+    \item{the point in real time at which the second round of messages first reaches a quorum
+      of servers or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of servers, whichever is first,
+      if $op\in\writes{\sigma}$}
+    \item{the point in real time at which the commit round of messages first reaches a quorum
+      of servers or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of servers, whichever is first,
+      , if $op\in\rmws{\sigma}$}
+    \item{the propagation point of the update $u$ that $op$ observes, if $op\in\reads{\sigma}$}
+  \end{itemize}
+\end{definition}
+We denote the propagation point of an operation $op$ as $pp(op)$.
+
+In addition, operations have a \emph{decision point}, designating the earliest point at which an
+update to $o$ could decide its tag (and thus its place in the $<_o$ partial order) or a read
+could decide the update that it returns.
+\begin{definition}{(Decision Point)}
+  The \emph{decision point} of an operation $op$ is the point in real time at which the first
+  round of messages reaches a quorum of servers.
+\end{definition}
+We denote the decision point of an operation $op$ as $dp(op)$. The decision point of an
+operation to $o$ is always between its invocation and response, such that $inv(op) <
+dp(op) < resp(op)$. The system and the definition of $<_o$ ensure that, given two
+operations $op, op'\in\ops{\sigma/o}$ such that $op<_o op'$, $dp(op) < pp(op')$.
+
+\begin{lemma}{(Zig-Zag Lemma)}
+  \label{lemma:zig-zag}
+  Consider a sequence of $m\geq2$ operations $op_1,...,op_m$ such that successive pairs alternate between
+  belonging to $<_{\sigma|i}$ for some $i$ and $<_o$ for some $o\in O$ and that the last pair $(op_{m-1},op_m)$
+  belongs to $<_{\sigma|i}$ for some $i$. Then $dp(op_1) < dp(op_m)$.
+  \begin{proof}
+    There are two cases by the definition of the sequence. We first prove the case that $op_1 <_{o_1} op_2$
+    and then use the result to prove the second case.
+    \paragraph{Case 1} ($op_1 <_{o_1} op_2$)
+    By definition of the sequence, $m$ must be odd and $op_{2k-1} <_{o_k} op_{2k} <_{\sigma|i_k} op_{2k+1}$
+    for all $1\leq k\leq (m-1)/2$.
+    
+    We prove the thesis by induction. Consider as a
+    base case $op_1 <_{o_1} op_2 <_{\sigma|j_1} op_3$. \mb{the following needs to be more precise} The relation $op_1 <_{o_1} op_2$ implies
+    that $dp(op_1) < pp(op_2)$ and the relation $op_2 <_{\sigma|i_1} op_3$ implies that
+    $pp(op_2) \leq dp(op_3)$. Therefore, $dp(op_1) < dp(op_3)$.
+
+    Now let $j=(m-1)/2$ and assume that $dp(op_1) < dp(op_{2(j-1)+1})$.
+    See that $op_{2(j-1)+1} = op_{2j-1}$ and $op_{2j+1} = op_m$. Then by the definition of the sequence,
+    $op_{2j-1} <_{o_{j-1}} op_{2j} <_{\sigma|i_j} op_{2j+1}$. The structure follows
+    that of the base case: $op_{2j-1} <_{o_{j-1}} op_{2j} \implies dp(op_{2j-1})
+    < pp(op_{2j})$ and $op_{2j} <_{\sigma|i_j} op_{2j+1} \implies pp(op_{2j})
+    \leq dp(op_{2j+1})$. Therefore $dp(op_1) < dp(op_{2(j-1)+1}) = dp(op_{2j-1})
+    < dp(op_{2j+1}) = dp(op_m)$.
+
+    \paragraph{Case 2} ($op_1 <_{\sigma|i_1} op_2$)
+    By the definition of decision point and $<_{\sigma|i_1}$, $dp(op_1) < dp(op_2)$. If $m=2$, then
+    the thesis is proven. Otherwise, consider the sequence of operations $op_2,...,op_m$. Case 1
+    proves that $dp(op_2) < dp(op_m)$. This implies that $dp(op_1) < dp(op_2) < dp(op_m)$.
+  \end{proof}
+\end{lemma}
+
+We also define a partial order $<_{\sigma_{REG}}$ that is a subset of the partial order $<_\sigma$.
+\begin{itemize}
+  \item{$\forall u_1,u_2\in\updates{\sigma}\ldotp u_1<_\sigma u_2\implies u_1<_{\sigma_{REG}}u_2$}
+  \item{$\forall u\in\updates{\sigma}\forall o\in\observes{\sigma}\ldotp u<_\sigma o\implies
+    u<_{\sigma_{REG}}o$}
+\end{itemize}
+
+Next we define a partial order $<_{RSC}$ using previously defined partial orders.
+Namely, $<_{RSC}$ is the transitive closure of the union of:
+\begin{itemize}
+  \item{$\forall o\in O\ldotp<_o$ -- the per-object ordering of operations by tag}
+  \item{$<_{\sigma_{REG}}$ -- the real-time ordering of update-update and update-observe operation
+    pairs}
+  \item{$\forall i, 1\leq i\leq n\ldotp<_{\sigma|i}$ -- the process ordering of operations for each
+    process}
+\end{itemize}
+
+We can now state an important lemma that will allow us to prove the system correct.
+\begin{lemma}
+  The partial order $<_{RSC}$ is acyclic.
+  \begin{proof}
+    Assume for a contradiction that there exists a cycle. Consider a shortest such cycle $c$
+    of $m$ operations $op_1,op_2,...,op_m$. First, we prove some useful properties of the
+    cycle.
+    \begin{enumerate}
+      \item{\emph{there cannot be two consecutive $<_{\sigma|i}$ edges in the cycle}: assume
+        there are two consecutive $<_{\sigma|i}$ edges $op_j <_{\sigma|i} op_{j+1} <_{\sigma|i} op_{j+2}$.
+        By the definition of $<_{\sigma|i}$, there must exist an edge $op_j <_{\sigma|i} op_{j+2}$
+        which forms a shorter cycle $op_j,op_{j+2},...,op_j$. This contradicts our choice of $c$ as
+        a shortest cycle.}
+      \item{\emph{there cannot be two consecutive $<_o$ edges in the cycle}: assume
+        there are two consecutive $<_o$ edges $op_j <_o op_{j+1} <_o op_{j+2}$. By
+        the definition of $<_o$, there must exist an edge $op_j <_o op_{j+2}$ which
+        forms a shorter cycle $op_j,op_{j+2},...,op_j$. This contradicts our choice of $c$ as a
+        shortest cycle.}
+      \item{\emph{there is at most one $<_{\sigma_{REG}}$ edge in the cycle}: assume
+        there are at least two $<_{\sigma_{REG}}$ edges in the cycle. Let them be
+        $op_i <_{\sigma_{REG}} op_j$ and $op_k <_{\sigma_{REG}} op_\ell$. Without loss
+        of generality, let $i<j\leq k<\ell$ (modulo $m$). By the definition of
+        $<_{\sigma_{REG}}$, $\resp{op_i} < \inv{op_j}$ and $\resp{op_k} < \inv{op_\ell}$.
+        It must be the case that $\inv{op_\ell} < \resp{op_i}$, otherwise the edge
+        $op_i <_{\sigma_{REG}} op_\ell$ would exist and a shorter cycle $op_i, op_\ell, ..., op_i$
+        would exist, contradicting our choice of $c$ as a shortest cycle. Similarly, it must
+        be the case that $\inv{op_j} < \resp{op_k}$, since the contrary would imply the existence
+        of a shorter cycle. However, these inequalities imply that $\resp{op_i} < \inv{op_j}
+        < \resp{op_k} < \inv{op_\ell} < \resp{op_i}$, which is a contradiction.}
+    \end{enumerate}
+    
+    By property (3) there are two cases:
+    \paragraph{Case 1} (there are 0 $<_{\sigma_{REG}}$ edges in the cycle) Without loss
+    of generality, re-index the cycle $op_1,op_2,...,op_m,op_1$ such that $op_1 <_{o_1} op_2$.
+    By properties (1) and (2), see that the sequence $op_1,...,op_m,op_1$ must alternate between
+    $<_o$ and $<_{\sigma|i}$ relations. Further, it must be the case that $op_m <_{\sigma|i} op_1$
+    for some process $p_i$. By the definition of decision point and $<_{\sigma|i}$, this implies that
+    $dp(op_m) < dp(op_1)$. However, by lemma~\ref{lemma:zig-zag}, $dp(op_1) < dp(op_m)$, which is a contradiction.
+    \paragraph{Case 2} (there is 1 $<_{\sigma_{REG}}$ edge in the cycle) Without loss of
+    generality, re-index the cycle $op_1,op_2,...,op_m,op_1$ such that $op_1 <_{\sigma_{REG}} op_2$.
+    By the definition of $<_{\sigma_{REG}}$, $op_1\in\updates{\sigma}$.
+    \paragraph{Case 2a} ($op_m <_{\sigma|i} op_1$) From the re-indexing of the cycle and by the assumption
+    of this case, the sequence of operations from $op_2,...,op_m,op_1$ alternates between $<_{\sigma|i}$ and $<_o$ relations,
+    starting with either $op_2 <_{\sigma|i} op_3$ or $op_2 <_o op_3$ and ending with $op_m <_{\sigma|i} op_1$.
+    By lemma~\ref{lemma:zig-zag}, $dp(op_2) < dp(op_1)$. However, by definition of $<_{\sigma_{REG}}$ and decision point,
+    $dp(op_1) < dp(op_2)$, which is a contradiction.
+    \paragraph{Case 2b} ($op_m <_o op_1$) From the re-indexing of the cycle and by the assumption of this case,
+    the sequence of operations from $op_2,...,op_m$ alternates between $<_{\sigma|i}$ and $<_o$, starting with either
+    $op_2 <_{\sigma|i} op_3$ or $op_2 <_o op_3$ and ending with $op_{m-1} <_{\sigma|i} op_m$. By lemma~\ref{lemma:zig-zag},
+    $dp(op_2) < dp(op_m)$. \mb{the following needs a more precise argument}Because $op_1 \in \updates{\sigma}$, $pp(op_1) < dp(op_2)$. By definition of $<_o$,
+    $dp(op_m) < pp(op_1)$. This implies that $pp(op_1) < dp(op_2) < dp(op_m) < pp(op_1)$, which is a contradiction.
+  \end{proof}
+\end{lemma}
 
 \begin{lemma}
   \label{lemma:legal}
@@ -425,7 +593,7 @@ be:
 \end{lemma}
 
 \begin{theorem}
-  The system implements a collection of shared objects with Linearizability.
+  The system implements a collection of shared objects with regular sequential consistency.
   \begin{proof}
     Consider a schedule $\sigma$ produced by an execution of the system. Let $\tau$ be
     a topological sort of $<_{RSC}$. By lemma~\ref{lemma:legal}, $\tau$ is a legal
@@ -435,12 +603,11 @@ be:
         and the construction of $\tau$ as a topological sort, $u_1 <_\sigma u_2 \implies u_1 <_\tau u_2$}
       \item{Consider an update $u \in \updates{\sigma}$ and an operation $o \in \observes{\sigma}$. By
         definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $u <_\sigma o
-        \implies u <_\tau o$. Similarly, $o <_\sigma u \implies o <_\tau u$.}
-      \item{Consider two observe operations $o_1,o_2 \in \observes{\sigma}$. By
-        definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $o_1 <_\sigma o_2
-        \implies o_1 <_\tau o_2$.}
+        \implies u <_\tau o$.}
+      \item{Consider a process $p_i$ and two operations $op_1,op_2 \in \ops{\sigma|i}$. By
+        definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $op_1 <_\sigma op_2
+        \implies op_1 <_\tau op_2$.}
     \end{itemize}
-    This implies that $\forall op_1,op_2\in\ops{\sigma}\ldotp op_1 <_\sigma op_2 \implies op_1 <_\tau op_2$.
   \end{proof}
 \end{theorem}
 
