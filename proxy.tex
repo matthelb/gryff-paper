@@ -50,3 +50,51 @@ uses to always provide one wide-area round trip writes when $n=3$. In both cases
 coordinating server and the other server in the quorum can adopt the state provided by the
 opposing server so that the quorum always contains the same state at the end of the first
 round.
+
+\paragraph{Handling Failures}
+Since coordinators no longer share their fate with clients, a client may forward its
+operation to another server if it times out waiting for a response from a server to
+which it previously forward its operation. 
+
+Read operations need no special handling since they are idempotent. A backup coordinator
+may reexecute the read regardless of when the failed coordinator failed.
+
+Write operations require a simple modification to ensure that a write is not partially
+executed with some tag $\tau$ and then later reexecuted with a larger tag $\tau'>\tau$.
+Before a server coordinator sends out $Write2$ messages for the second round, it must
+forward the tag $\tau$ that it assigned to the write operation to the invoking client
+and wait for an acknowledgment. Then there are two cases: (i) the client times out
+before receiving $\tau$ and (ii) the client times out after receiving $\tau$. In the
+former case, the client can forward its write operation to a new coordinator without
+any additional information, as the failed coordinator must have failed before it
+sent out any write messages containing $\tau$. In effect, this allows the new coordinator
+to choose the actual tag that will be assigned to the write. In the latter case, the
+client must forward its write operation to a new coordinator with $\tau$. The new
+coordinator then starts coordinating from the beginning of the second phase by
+using $\tau$.
+
+RMW operations also require a modification to ensure that they are not executed
+multiple times by different coordinators.
+$Prepare$ and $Propose$
+messages must include an additional field that is a unique request id generated
+by the client invoking the rmw. Before a server clears its accepted proposal when
+receiving a $Commit$, it must map the accepted proposal to the corresponding unique
+request id generated for the rmw to which the accepted proposal pertains.
+If the rmw was not yet accepted at 
+a quorum of servers when the failed coordinator failed, it is safe for a backup
+coordinator to reexecute the rmw and propose it at a different tag. Otherwise,
+the backup coordinator is guaranteed to observe the accepted proposal at more
+than zero servers. If any of the servers contain the accepted proposal in the
+recovery data structure, the backup coordinator needs to redo the commit
+phase before returning the result to the client. Otherwise, the backup
+coordinator will redo the propose phase with the accepted proposal. In either
+case, the rmw will only be assigned a single tag.
+
+Note that the recovery data structure requires additional memory at each server
+proportional to the number of clients. This is unavoidable to ensure exactly-once
+semantics \mb{too strong? i don't have a proof, but i can cite a well known
+paper that does the same thing}, but the approach is asymptotically equivalent
+to other systems that provide the same semantics~\cite{rifl}. As with other
+systems, the recovery data structure can be garbage collected when clients
+issue operations following the rmw, as this indicates to the servers that
+the client has acknowledged the completion of the rmw.
