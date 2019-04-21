@@ -169,25 +169,67 @@ like to separate the benchmarks from the tail-at-scale experiments}
 \newlength{\graphwidth}
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Read operations.}
+    \label{fig:read-write-rmw-reads}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Write operations.}
+    \label{fig:read-write-rmw-writes}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{rmw operations.}
+    \label{fig:read-write-rmw-rmws}
+  \end{subfigure}
+  \caption{Latency distributions for 49.5\% read/49.5\% write/1.0\% rmw workload with 25\% conflicts
+  for $n=3$ replicas.}
+  \label{fig:read-write-rmw}
+\end{figure*}
+\begin{figure*}[t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Read operations.}
+    \label{fig:read-write-rmw-reads-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Write operations.}
+    \label{fig:read-write-rmw-writes-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{rmw operations.}
+    \label{fig:read-write-rmw-rmws-5-repl}
+  \end{subfigure}
+  \caption{Latency distributions for 49.5\% read/49.5\% write/1.0\% rmw workload with 25\% conflicts
+  for $n=5$ replicas.}
+  \label{fig:read-write-rmw-5-repl}
+\end{figure*}
+
+
+\begin{figure*}[t]
+  \begin{subfigure}[b]{0.33\linewidth}
     \global\graphwidth=\linewidth
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-3/interf-2/vconflicts-repl-3-interf-2.png}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-3/interf-2/vconflicts-repl-3-interf-2-log.png}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/vconflicts/repl-3/interf-2/aggregate-r-norm-0.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.pdf}
     \caption{2\% conflicts.}
     \label{fig:read-write-low-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-3/interf-10/vconflicts-repl-3-interf-10.png}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-3/interf-10/vconflicts-repl-3-interf-10-log.png}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/vconflicts/repl-3/interf-10/aggregate-r-norm-0.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.pdf}
     \caption{10\% conflicts.}
     \label{fig:read-write-med-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-3/interf-25/vconflicts-repl-3-interf-25.png}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-3/interf-25/vconflicts-repl-3-interf-25-log.png}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/vconflicts/repl-3/interf-25/aggregate-r-norm-0.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.pdf}
     \caption{25\% conflicts.}
     \label{fig:read-write-high-conflict}
   \end{subfigure}
-  \caption{Read latency distribution for 99\% read/1\% write workload on 3 replicas with varying conflicts.}
+  \caption{Read latency distribution for 94.5\% read/4.5\% write/1\% workload on 3 replicas with varying conflicts.}
   \label{fig:read-write}
 \vspace{-2ex}\end{figure*}
 

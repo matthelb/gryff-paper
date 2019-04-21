@@ -1,0 +1,23 @@
+set datafile separator ','
+set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xtics 60,60,240
+set ytics 0,0.2,1
+set xrange [60:240]
+set yrange [0:1]
+set xlabel 'Latency (ms)'
+set ylabel 'Fraction of Reads'
+set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
+set output 'figs/eval/sosp/vconflicts/repl-3/interf-2/aggregate-r-norm-0.pdf'
+set style line 1 linetype 1 linewidth 4
+set style line 2 linetype 1 linecolor "green" linewidth 4
+set style line 3 linetype 1 linecolor "blue" linewidth 4
+set style line 4 linetype 4 linewidth 4
+set style line 5 linetype 5 linewidth 4
+set style line 6 linetype 8 linewidth 4
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-03-04/out/plots/aggregate-r-norm.csv' title "TUPAQ-RS" ls 1 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-06-33/out/plots/aggregate-r-norm.csv' title "TUPAQ-Lin" ls 2 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-10-03/out/plots/aggregate-r-norm.csv' title "EPaxos" ls 3 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-03-01/2019-04-19-21-13-31/out/plots/aggregate-r-norm.csv' title "MultiPaxos" ls 4 with lines
