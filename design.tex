@@ -1,4 +1,11 @@
 \section{Ordering Strong and Weak Operations}
+\mb{Intent of this section:\\
+- Why it's challenging to unify consensus operations with read/write operations?\\
+- How ABD orders write operations\\
+- TUPAQ's secret sauce for consistently ordering rmws with reads/writes without
+impacting the shared register efficiency of reads/writes\\
+}
+
 \subsection{Model}
 \label{subsec:model}
 We consider a set of processors $P$ that communicate with each other over \emph{reliable}
@@ -22,12 +29,6 @@ shared objects. A \emph{quorum system} $\mathbb{Q} \subseteq \mathcal{P}(S)$ ove
 set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of servers in a particular
 quorum system and the size of such a set.
-\mb{Intent of this section:\\
-- Why it's challenging to unify consensus operations with read/write operations?\\
-- How ABD orders write operations\\
-- TUPAQ's secret sauce for consistently ordering rmws with reads/writes without
-impacting the shared register efficiency of reads/writes\\
-}
 
 \subsection{Challenges}
 In order to understand how to unify consensus with shared registers, it is
@@ -71,20 +72,13 @@ of write operations dictate that the final state of the object depends only on t
 last write in the sequence, and not on any particular order of the preceding writes.
 
 The ABD protocol~\cite{abd} is a shared register protocol that leverages this observation
-to effortlessly resolve the ordering of concurrent write operations. To do so, it
-uses a quorum system to execute operations across a set $S$ of $n$ servers.
-A \emph{quorum system} $\mathbb{Q} \subseteq \mathcal{P}(S)$ over $S$ is a
-set of subsets of $S$, or quorums, with the \emph{quorum intersection property}:
-for all $Q_1,Q_2 \in \mathbb{Q}$, $Q_1 \cap Q_2 \neq \emptyset$. The most commonly
-used quorum system, and the one which we will use for the rest of this paper, is
-the majority quorum system: each quorum is a set of $\lceil\frac{n}{2}\rceil$ servers.
-
-ABD assigns a write a tag $\tau = (ts, cid)$ where $ts$ is a logical timestamp
-and $cid$ is the id of the client that executed the write. In order to choose
-a logical timestamp, ABD first reads from a quorum of servers
-the largest timestamp that each server has observed. The write is then assigned
-a timestamp that is greater than any of the timestamps returned in the quorum. The
-write along with $\tau$ is finally propagated to a second, possibly
+to effortlessly resolve the ordering of concurrent write operations. ABD assigns a write
+a tag $\tau = (ts, cid)$ where $ts$ is a logical timestamp and $cid$ is the id of the
+client that executed the write. In order to choose
+a logical timestamp, utilizes the quorum intersection property by first reading from
+a quorum of servers the largest timestamp that each server has observed. The write
+is then assigned a timestamp that is greater than any of the timestamps returned
+in the quorum. The write along with $\tau$ is finally propagated to a second, possibly
 the same, quorum of servers. The quorum intersection property ensures that any
 two writes that are ordered in real-time (i.e., that are not concurrent) will be
 assigned logical timestamps consistent with their real-time order. This is because
