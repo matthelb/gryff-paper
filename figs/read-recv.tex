@@ -1,3 +1,5 @@
 \DontPrintSemicolon
+\SetArgSty{}
+\When{receive $(\text{READ-1},o)$}{
 \textbf{send} $(\text{READ-1-RESP}, v[o], \tau[o])$ to $c_{id}$
-\caption{On receive $(\text{READ-1},o)$ from $c_{id}$}
+}

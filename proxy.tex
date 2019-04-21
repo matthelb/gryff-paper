@@ -1,0 +1,52 @@
+\section{Proxying Operations}
+\sys{}'s read, write, and rmw coordinator protocols can be executed directly by clients. Doing
+so provides a number of benefits:
+\begin{itemize}
+  \item{Coordinators share their fate with clients. If a coordinator fails in the middle of executing
+    an operation, we require no special error handling to retry the operation with another coordinator
+    because the client invoking the operation has also (permanently) failed.}
+  \item{No additional roundtrip is needed to forward an operation to a server and to forward
+    the result back to the invoking client. In low-latency settings, such as intra-datacenter
+    replication, this additional roundtrip is equally as costly as the roundtrips required
+    for the coordinator protocols.}
+  \item{Servers act purely as passive participants in each of the read, write and rmw protocols.
+    This means that each server processes fewer messages than if servers were proxying and coordinating
+    client operations.}
+\end{itemize}
+
+The coordinator protocols can also be executed by the servers by requiring clients to forward their
+operations to a fixed (typically the closest) server. Proxying also provides a number of benefits:
+\begin{itemize}
+  \item{Servers need only maintain persistent connections between themselves and, in the normal case,
+    the clients from which they will be forwarded requests. This avoids the overhead of having hundreds
+    of open connections to every client in the system.}
+  \item{Ballot numbers can be chosen more intelligently since, outside of network partitions,
+    servers receive the most up-to-date ballot information in Prepare and Accept messages for
+    each rmw that is executed. Without proxying rmws at servers, client coordinators may often
+    fail to receive enough Promises in the first Prepare round due to rmws that have been executed
+    by other coordinators since the client coordinator last executed a rmw.}
+\end{itemize}
+In addition to the aforementioned benefits, with proxying there is a simple modification that we
+can make to the read protocol that will increase the number of times reads can complete after a
+single round trip. When a server $s$ receives a $Read(o)$ request from a client, it can include
+in its $Read1$ messages its current value $v[o]$ and current tag $\tau[o]$ for $o$. Upon receiving
+a $Read1$ message with this additional information, a server $s'$ can $\textsc{Apply}$ the value
+and tag for $o$ before returning its current value and tag. This has the effect of ensuring that
+every server which receives the $Read1$ messages from $s$ will have a tag (and the associated value)
+at least as large as the current tag (resp. value) at $s$. Finally, when $s$ receives $Read1Resp$
+messages from a quorum of servers, it can $\textsc{Apply}$ the maximum tag $\tau_{max}$ and
+associated value $v_{max}$ to itself before determining whether or not a second round is needed.
+
+When the coordinating server $s$ has seen the most up-to-date value and tag for $o$, the read
+is guaranteed to be fast because the tag and value is propagated to a quorum of servers with
+the $Read1$ messages. Even when $s$ has not seen the most up-to-date value, the read can be
+fast when the first $\lceil\frac{n}{2}\rceil-1$ responses that $s$ receives contain the same
+tag and value because $s$ adopts this tag and value before the second round decision point.
+
+Interestingly, this modification allows \sys{} to always provide one wide-area round trip
+reads when $n=3$ since the coordinating server and any single other server comprise a quorum.
+This optimization is, in some sense, the dual of the optimization that EPaxos~\cite{epaxos}
+uses to always provide one wide-area round trip writes when $n=3$. In both cases, the
+coordinating server and the other server in the quorum can adopt the state provided by the
+opposing server so that the quorum always contains the same state at the end of the first
+round.
