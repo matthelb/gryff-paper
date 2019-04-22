@@ -10,4 +10,6 @@ gnuplot figs/eval/sosp/vconflicts/repl-3/interf-10/aggregate-r-norm-0.gpi
 gnuplot figs/eval/sosp/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.gpi 
 gnuplot figs/eval/sosp/vconflicts/repl-3/interf-25/aggregate-r-norm-0.gpi 
 gnuplot figs/eval/sosp/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.gpi 
-
+gnuplot figs/eval/sosp/tail-at-scale/repl-3/tail.gpi
+gnuplot figs/eval/sosp/vwrites/repl-3/interf-2/reads.gpi
+gnuplot figs/eval/sosp/vwrites/repl-3/interf-2/writes.gpi

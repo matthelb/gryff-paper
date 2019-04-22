@@ -11,13 +11,8 @@ set xlabel 'Latency (ms)'
 set ylabel 'Fraction of Writes'
 set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf'
-set style line 1 linetype 1 linewidth 4
-set style line 2 linetype 1 linecolor "green" linewidth 4
-set style line 3 linetype 1 linecolor "blue" linewidth 4
-set style line 4 linetype 4 linewidth 4
-set style line 5 linetype 5 linewidth 4
-set style line 6 linetype 8 linewidth 4
-plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-19-33-24/2019-04-19-20-33-19/2019-04-19-20-33-19/2019-04-19-20-33-23/out/plots/aggregate-w-norm.csv' title "TUPAQ-RS" ls 1 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-19-33-24/2019-04-19-20-33-19/2019-04-19-20-33-19/2019-04-19-20-36-52/out/plots/aggregate-w-norm.csv' title "TUPAQ-Lin" ls 2 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-19-33-24/2019-04-19-20-33-19/2019-04-19-20-33-19/2019-04-19-20-40-21/out/plots/aggregate-w-norm.csv' title "EPaxos" ls 3 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-19-19-33-24/2019-04-19-19-33-24/2019-04-19-20-33-19/2019-04-19-20-33-19/2019-04-19-20-43-50/out/plots/aggregate-w-norm.csv' title "MultiPaxos" ls 4 with lines
+load 'figs/eval/sosp/styles.gpi'
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-19-00-55/out/plots/aggregate-w-norm.csv' title "TUPAQ-Lin" ls 1 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-18-57-25/out/plots/aggregate-w-norm.csv' title "TUPAQ-RS" ls 2 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-19-04-28/out/plots/aggregate-w-norm.csv' title "EPaxos" ls 3 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-19-07-57/out/plots/aggregate-w-norm.csv' title "MultiPaxos" ls 4 with linespoints

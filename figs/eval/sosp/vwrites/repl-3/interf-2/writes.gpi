@@ -1,0 +1,15 @@
+set datafile separator ','
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xlabel 'Write Ratio'
+set ylabel 'P99 Read Latency (ms)'
+set yrange [60:300]
+set ytics 60,60,300
+set terminal pdf size 8,6 enhanced dashed font 'DejaVu Sans,32'
+set output 'figs/eval/sosp/vwrites/repl-3/interf-2/writes.pdf'
+load 'figs/eval/sosp/styles.gpi'
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-22-08-46-44/2019-04-22-08-46-44/plots/writes.csv' using ($1/1000):2 title 'TUPAQ-RS' ls 1 with linespoint, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-22-08-46-44/2019-04-22-09-19-47/plots/writes.csv' using ($1/1000):2 title 'TUPAQ-Lin' ls 2 with linespoint, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-22-08-46-44/2019-04-22-09-51-21/plots/writes.csv' using ($1/1000):2 title 'EPaxos' ls 3 with linespoint, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-22-08-46-44/2019-04-22-10-23-03/plots/writes.csv' using ($1/1000):2 title 'MultiPaxos' ls 4 with linespoint
