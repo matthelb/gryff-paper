@@ -1,8 +1,8 @@
 \DontPrintSemicolon
-\textbf{send} $(\text{WRITE-1},o)$ to all $s \in S$\;
-\textbf{wait} until receive $(\text{WRITE-1-RESP}, \tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:write-client-1-wait}
+\textbf{send} $Write1(o)$ to all $s \in S$\;
+\textbf{wait} until receive $Write1Reply(\tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:write-client-1-wait}
 $\tau_{max} \gets \max_{s \in Q} \tau_s$\; \label{lst:line:write-max-ts}
 $\tau \gets (ts_{max}+1,id,0)$\; \label{lst:line:write-tag}
-\textbf{send} $(\text{WRITE-2},o,v,\tau)$ to all $s \in S$\; \label{lst:line:write-max-no-ts}
-\textbf{wait} until receive $(\text{WRITE-2-RESP})$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:write-client-2-wait}
+\textbf{send} $Write2(o,v,\tau)$ to all $s \in S$\; \label{lst:line:write-max-no-ts}
+\textbf{wait} until receive $Write2Reply$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:write-client-2-wait}
 \caption{Coordinator::$\textsc{Write}(o,v)$}

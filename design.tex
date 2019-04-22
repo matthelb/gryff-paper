@@ -8,12 +8,11 @@ impacting the shared register efficiency of reads/writes\\
 
 \subsection{Model}
 \label{subsec:model}
-We consider a set of processors $P$ that communicate with each other over \emph{reliable}
-message-passing channels such that every message sent is received exactly once. Both
-communication and local processing is \emph{asynchronous}: messages may be delivered after
-an arbitrarily long delay and processors may be delayed arbitrarily long between computational
-steps. Processors may fail by \emph{crashing} such that they no longer respond to messages
-from other processors and stop performing local computations.
+We consider a set of processors $P$ that communicate with each other over unreliable
+channels. Both communication and processing is asynchronous: messages may be
+delivered after an arbitrarily long delay and processors may be delayed arbitrarily
+long between computational steps. Processors may fail by crashing such that they
+no longer respond to messages from other processors and cease local processing.
 
 The processors cooperate to implement a collection of shared objects $O$ where each object
 $o \in O$ exposes the following interface to applications:
@@ -24,11 +23,12 @@ $o \in O$ exposes the following interface to applications:
   object $o$, updates $o$ to $f(v)$, and returns $v$}
 \end{itemize}
 
-A subset of processors $S \subseteq P$ are servers that store the values of the collection of 
-shared objects. A \emph{quorum system} $\mathbb{Q} \subseteq \mathcal{P}(S)$ over $S$ is a
-set of subsets of $S$ with the \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
-$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of servers in a particular
-quorum system and the size of such a set.
+A subset of processors $S \subseteq P$ are participants that store the values
+of the collection of  shared objects. A \emph{quorum system} $\mathbb{Q}
+\subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
+\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
+$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
+participants in a particular quorum system and the size of such a set.
 
 \subsection{Challenges}
 In order to understand how to unify consensus with shared registers, it is
@@ -162,25 +162,35 @@ is the base update for at most a single rmw. We discuss this in more detail in \
 \wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
 \section{\sys{} Protocol}
-\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with linearizable
-consistency. \sys{}'s operations use the majority quorum system to ensure consistency.
-If there are $n = |S| = 2f + 1$ servers, then each quorum contains exactly
-$f+1$ servers. Reads and writes can make progress when at most
-$f$ servers have failed. RMWs can also tolerate $f$ failures, although liveness is not guaranteed
-in the presence of concurrent rmws. Like Paxos, progress can be guaranteed by assuming the 
-existence of the $\Omega$ failure detector~\cite{omegafailure} or by assuming
-the system is partially synchronous~\cite{dls}. Reads can terminate after one round of
-communication, but can take two rounds when a concurrent write to the same object
-interleaves with the read. Writes always terminate after two rounds. RMWs terminate after
-three rounds in the normal case.
+\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with
+linearizability\cite{linearizability}. Consistency and fault tolerance are
+ensured by requiring that operations communicate with quorums from the
+majority quorum system: given that there are $n = 2f + 1$ servers, each
+quorum contains exactly $f+1$ servers. Reads and writes are always
+guaranteed to terminate despite up to $f$ server failures. RMWs can make
+progress when fewer than $f$ servers have failed, although termination is not
+guaranteed when concurrent rmws attempt to modify the same object~\cite{flp}.
+As with consensus protocols, progress for rmws can be guaranteed by
+assuming the existence of the $\Omega$ failure detector~\cite{omegafailure} or
+by assuming the system is partially synchronous~\cite{dls}.
 
 \subsection{Overview}
-Clients in \sys{} are assigned unique ids on startup. Servers maintain a
-value and a tag for each object, representing the current value for the object and the tag
-associated with the update that wrote the value. In addition, for each object, a server
-maintains a ballot $b_{promised}$ and an accepted proposal $accepted$ that are
-used in the rmw protocol to ensure that each rmw is assigned a unique
-tag.
+There are two roles for processors in \sys{}: coordinators and participants.
+Coordinators execute the read, write, and rmw protocols by gathering and
+propagating information from and to quorums of participants. The quorum
+intersection property ensures linearizability and the propagation of results of
+operations to quorums ensures completed operations are visible on correct
+participants. \mb{at some point I need to merge the idea of servers with
+participants, since for any practical purposes, the set of participants is
+the same as the set of servers}
+
+Each coordinator is assigned a unique $id$ on startup. For each object
+$o \in O$, each participant maintain a value $v[o]$ and a tag $\tau[o]$
+representing the current value for the object and the tag associated with the
+update that wrote the value, respectively. In addition, for each object, a server
+maintains a ballot $b_{promised}[o]$ and an accepted proposal $accepted[o]$ that
+are used in the rmw protocol to prevent two rmws from reading and modifying the same
+value.
 
 \subsection{Read \& Write Protocols}
 \begin{algorithm}[t]
@@ -191,18 +201,59 @@ tag.
   \input{figs/write-client}
   \label{alg:write-coordinator}
 \end{algorithm}
-\begin{algorithm}[t]
-  \input{figs/read-recv}
-  \input{figs/read-2-recv}
-  \input{figs/write-1-recv}
-  \input{figs/write-2-recv}
-  \caption{On receiving message from $c_{id}$}
-  \label{alg:read-write-participant}
-\end{algorithm}[t]
-The read and write protocols are based on ABD~\cite{abd}, but use the timestamping mechanism
-described in \S\ref{subsec:secret} to consistently order read and write operations among rmw
-operations. Figures~\ref{alg:read-coordinator} and~\ref{alg:write-coordinator} show pseudocode
-for coordinators of read and write operations respectively.
+
+The read and write protocols incorporate {\timestamp}s (\S\ref{subsec:secret})
+so that rmw operation semantics are respected while still using a highly
+efficient shared register protocol. Figures~\ref{alg:read-coordinator}
+and~\ref{alg:write-coordinator} show pseudocode for coordinators of reads and
+writes, respectively.
+
+\paragraph{Reads} There are at most two phases. In the first phase, the
+coordinator sends \textit{Read1} messages to all of the participants to determine the
+current tag for $o$. When a participant receives
+a $Read1$ message, it responds with its current tag and its current
+value for $o$. The coordinator waits to receive a \textit{Read1Reply} from a
+quorum of participants. It determines the value to return by computing the
+maximum tag out of the tags returned by participants in the quorum and choosing
+the value associated with that tag.
+
+To guarantee linearizability, the coordinator must ensure that the chosen value
+and tag exist on a quorum of participants before it completes. If every participant
+in the quorum from the first phase returned the same tag and value, the condition
+is already satisfied and the coordinator can complete the read. Otherwise, the
+coordinator must complete the second phase by sending \textit{Read2} messages with the
+chosen value and tag to all participants and waiting for a quorum of participants
+to reply.
+
+Read operations often only take a single phase to complete, which benefits
+tail latency. Sections~\ref{sec:proxy} and~\ref{sec:consistency} describe
+two separate modifications that allow reads to always complete in a single
+phase.
+
+\paragraph{Writes} There are two phases and that resemble the structure of the
+phases in the read protocol. Instead of for choosing a value to return, the
+coordinator of a write uses the maximum tag returned in the first phase as the
+base for a new tag that it will associate with the value it is writing. The
+timestamp field for the new tag is one greater than the timestamp field in the
+maximum tag. The coordinator id field is the id of the current coordinator. The
+rmwc field is set to zero.
+
+The coordinator must then propagate the new tag and value to a quorum of participants.
+Since the tag and value are new, it must always ensure this condition by completing
+a second phase that sends \textit{Write2} messages with the new value and tag to all
+participants and waits for a quorum of participants to reply.
+
+% Participant protocol for read, write, and rmw operations is too simple to
+% require an algorithm. Each message handler essentially returns a value from
+% a map lookup or performs a conditional write.
+%\begin{algorithm}[t]
+%  \input{figs/read-recv}
+%  \input{figs/read-2-recv}
+%  \input{figs/write-1-recv}
+%  \input{figs/write-2-recv}
+%  \caption{On receiving message from $c_{id}$}
+%  \label{alg:read-write-participant}
+%\end{algorithm}[t]
 
 \subsection{Read-Modify-Write Protocol}
 \label{sec:rmw}
@@ -212,20 +263,20 @@ for coordinators of read and write operations respectively.
   \label{alg:rmw-coordinate}
 \end{algorithm}
 
-\begin{algorithm}[ht]
-  \input{figs/rmw-server-prepare}
-  \label{alg:rmw-server-prepare}
-\end{algorithm}
+%\begin{algorithm}[ht]
+%  \input{figs/rmw-server-prepare}
+%  \label{alg:rmw-server-prepare}
+%\end{algorithm}
 
-\begin{algorithm}[ht]
-  \input{figs/rmw-server-propose}
-  \label{alg:rmw-server-propose}
-\end{algorithm}
+%\begin{algorithm}[ht]
+%  \input{figs/rmw-server-propose}
+%  \label{alg:rmw-server-propose}
+%\end{algorithm}
 
-\begin{algorithm}[ht]
-  \input{figs/rmw-server-commit}
-  \label{alg:rmw-server-commit}
-\end{algorithm}
+%\begin{algorithm}[ht]
+%  \input{figs/rmw-server-commit}
+%  \label{alg:rmw-server-commit}
+%\end{algorithm}
 
 A client invokes an rmw by sending an \textit{RMW} message to a server containing the
 targeted object $o$, the modifying function $f(\cdot)$, and $dep$. When a server $s$ receives
