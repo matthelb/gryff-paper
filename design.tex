@@ -207,34 +207,44 @@ only effects the performance of concurrent rmws.
 \section{\sys{} Protocol}
 \label{sec:proto}
 \sys{} implements a collection of shared objects (\S\ref{subsec:model}) with
-linearizability\cite{linearizability}. Consistency and fault tolerance are
-ensured by requiring that operations communicate with quorums from the
-majority quorum system: given that there are $n = 2f + 1$ servers, each
-quorum contains exactly $f+1$ servers. Reads and writes are always
-guaranteed to terminate despite up to $f$ server failures. RMWs can make
-progress when fewer than $f$ servers have failed, although termination is not
-guaranteed when concurrent rmws attempt to modify the same object~\cite{flp}.
-As with consensus protocols, progress for rmws can be guaranteed by
-assuming the existence of the $\Omega$ failure detector~\cite{omegafailure} or
-by assuming the system is partially synchronous~\cite{dls}.
+linearizability\cite{linearizability}. Operations make use of the majority
+quorum system such that if $n = 2f + 1$, then each quorum contains exactly $f+1$
+participants. Reads and writes are always guaranteed to terminate despite up
+to $f$ participant failures. RMWs can make progress when fewer than $f$ participants
+have failed, although termination is not guaranteed when concurrent rmws attempt
+to modify the same object~\cite{flp}. As with consensus protocols, progress for
+rmws can be guaranteed by assuming the existence of the $\Omega$ failure
+detector~\cite{omegafailure} or by assuming the system is partially
+synchronous~\cite{dls}.
 
 \subsection{Overview}
-There are two roles for processors in \sys{}: coordinators and participants.
-Coordinators execute the read, write, and rmw protocols by gathering and
-propagating information from and to quorums of participants. The quorum
-intersection property ensures linearizability and the propagation of results of
-operations to quorums ensures completed operations are visible on correct
-participants. \mb{at some point I need to merge the idea of servers with
-participants, since for any practical purposes, the set of participants is
-the same as the set of servers}
+There are two logical roles for processors in \sys{}: coordinators and participants.
+A coordinator executes the read, write, and rmw protocols by gathering information
+from a quorum of participants and then potentially propagating new information
+to a quorum before completing. The quorum intersection property and the \timestamp{}
+assignment process ensure linearizability.
 
 Each coordinator is assigned a unique $id$ on startup. For each object
-$o \in O$, each participant maintain a value $v[o]$ and a tag $\tau[o]$
-representing the current value for the object and the tag associated with the
+$o \in O$, each participant maintain a value $v[o]$ and a \timestamp{} $t[o]$
+representing the current value for the object and the \timestamp{} associated with the
 update that wrote the value, respectively. In addition, for each object, a server
 maintains a ballot $b_{promised}[o]$ and an accepted proposal $accepted[o]$ that
 are used in the rmw protocol to prevent two rmws from reading and modifying the same
 value.
+
+%In each of the three protocols, participants receive messages with \timestamp{}s
+%and their associated values for a given object $o$. Upon receiving these messages, the participants
+%overwrite their current value and \timestamp{} for $o$ with the received value
+%and \timestamp{} if the received \timestamp{} is larger than the current \timestamp{}.
+%This ensures that the current \timestamp{} $t[o]$ at each participant monotonically
+%increases over the course of the execution.
+
+In each of the three protocols, we say that a participant \emph{applies} a
+value $v$ and \timestamp{} $t$ for an object $o$ if it overwrites
+its current value $v[o]$ and \timestamp{} $t[o]$ with $v$ and $t$ conditioned
+on $t$ being larger than $t[o]$. When values and \timestamp{}s are applied via
+this process, the \timestamp{} stored for each object at each participant
+monotonically increases over the course of the execution.
 
 \subsection{Read \& Write Protocols}
 \begin{algorithm}[t]
@@ -247,44 +257,47 @@ value.
 \end{algorithm}
 
 The read and write protocols incorporate {\timestamp}s (\S\ref{subsec:secret})
-so that rmw operation semantics are respected while still using a highly
-efficient shared register protocol. Figures~\ref{alg:read-coordinator}
+so that reads and writes can execute concurrently with rmws while respecting
+the semantics of each operation type. Figures~\ref{alg:read-coordinator}
 and~\ref{alg:write-coordinator} show pseudocode for coordinators of reads and
 writes, respectively.
 
-\paragraph{Reads} There are at most two phases. In the first phase, the
+\paragraph{Read Phase 1} There are at most two phases. In the first phase, the
 coordinator sends \textit{Read1} messages to all of the participants to determine the
-current tag for $o$. When a participant receives
-a $Read1$ message, it responds with its current tag and its current
+current \timestamp{} for $o$. When a participant receives
+a $Read1$ message, it responds with its current \timestamp{} and its current
 value for $o$. The coordinator waits to receive a \textit{Read1Reply} from a
 quorum of participants. It determines the value to return by computing the
-maximum tag out of the tags returned by participants in the quorum and choosing
-the value associated with that tag.
+maximum \timestamp{} out of the \timestamp{}s returned by participants in the quorum and choosing
+the value associated with that \timestamp{}.
 
-To guarantee linearizability, the coordinator must ensure that the chosen value
-and tag exist on a quorum of participants before it completes. If every participant
-in the quorum from the first phase returned the same tag and value, the condition
-is already satisfied and the coordinator can complete the read. Otherwise, the
-coordinator must complete the second phase by sending \textit{Read2} messages with the
-chosen value and tag to all participants and waiting for a quorum of participants
-to reply.
+\paragraph{Read Phase 2} To ensure that operations invoked after the read completes are ordered after
+the read, the coordinator must know that the chosen value
+and \timestamp{} exist on a quorum of participants before it completes.
+If every participant in the quorum from the first phase returned the same
+\timestamp{} and value, the condition is already satisfied and the coordinator
+can complete the read (Line~\ref{lst:line:read-2-cond} of Algorithm~\ref{alg:read-coordinator}).
+Otherwise, the coordinator must complete the second phase
+by sending \textit{Read2} messages with the chosen value and \timestamp{} to all
+participants and waiting for a quorum of participants to reply. A participant
+receiving a \textit{Read2} message will reply once it has applied the value
+and \timestamp{}.
 
 Read operations often only take a single phase to complete, which benefits
 tail latency. Sections~\ref{sec:proxy} and~\ref{sec:consistency} describe
 two separate modifications that allow reads to always complete in a single
 phase.
 
-\paragraph{Writes} There are two phases and that resemble the structure of the
-phases in the read protocol. Instead of for choosing a value to return, the
-coordinator of a write uses the maximum tag returned in the first phase as the
-base for a new tag that it will associate with the value it is writing. The
-timestamp field for the new tag is one greater than the timestamp field in the
-maximum tag. The coordinator id field is the id of the current coordinator. The
-rmwc field is set to zero.
+\paragraph{Write Phase 1 \& 2} The two phases for writes resemble the structure of the
+phases in the read protocol. Instead of choosing a value to return, the
+coordinator of a write uses the logical timestamp of the maximum \timestamp{}
+returned in the first phase as the base for the new \timestamp{} that it will
+associate with the value to be written
+(Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}).
 
-The coordinator must then propagate the new tag and value to a quorum of participants.
-Since the tag and value are new, it must always ensure this condition by completing
-a second phase that sends \textit{Write2} messages with the new value and tag to all
+The coordinator must then propagate the new \timestamp{} and value to a quorum of participants.
+Since the \timestamp{} and value are new, it must always ensure this condition by completing
+a second phase that sends \textit{Write2} messages with the new value and \timestamp{} to all
 participants and waits for a quorum of participants to reply.
 
 % Participant protocol for read, write, and rmw operations is too simple to
