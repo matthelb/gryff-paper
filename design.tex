@@ -1,4 +1,6 @@
 \section{Ordering Strong and Weak Operations}
+We overview the system model and discuss the challenge in unifying consensus
+with shared registers. Then we describe how \sys{} addresses these challenges.
 \mb{Intent of this section:\\
 - Why it's challenging to unify consensus operations with read/write operations?\\
 - How ABD orders write operations\\
@@ -8,160 +10,202 @@ impacting the shared register efficiency of reads/writes\\
 
 \subsection{Model}
 \label{subsec:model}
-We consider a set of processors $P$ that communicate with each other over unreliable
+The system is composed of a set of processors $P$ that communicate with each other over unreliable
 channels. Both communication and processing is asynchronous: messages may be
 delivered after an arbitrarily long delay and processors may be delayed arbitrarily
 long between computational steps. Processors may fail by crashing such that they
 no longer respond to messages from other processors and cease local processing.
 
-The processors cooperate to implement a collection of shared objects $O$ where each object
+The processors cooperate to implement a \emph{collection of shared objects} $O$ where each object
 $o \in O$ exposes the following interface to applications:
 \begin{itemize}
-\item{$\mathit{read}(o)$: returns the value of the object $o$}
-\item{$\mathit{write}(o,v)$: updates the value of the object $o$ to $v$}
-\item{$\operatorname{\mathit{read-modify-write}}(o,f(\cdot))$: atomically reads the value $v$ of the
-  object $o$, updates $o$ to $f(v)$, and returns $v$}
+\item{$\textsc{Read}(o)$: returns the value of the object $o$}
+\item{$\textsc{Write}(o,v)$: updates the value of the object $o$ to $v$}
+\item{$\operatorname{\textsc{RMW}}(o,f(\cdot))$: atomically reads the value $v$ of the
+  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
 
-A subset of processors $S \subseteq P$ are participants that store the values
-of the collection of  shared objects. A \emph{quorum system} $\mathbb{Q}
+A subset of processors $S \subseteq P$ are participants that store the values of
+the objects in the collection. A \emph{quorum system} $\mathbb{Q}
 \subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
 \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 participants in a particular quorum system and the size of such a set.
 
-\subsection{Challenges}
-In order to understand how to unify consensus with shared registers, it is
-important to first understand why an impossibility gap exists.
-Ordering operations to some shared piece of state is constrained by (i) the
-consistency model and (ii) the semantics of the operations. Many consistency models,
-including linearizability, do not differentiate between types of operations when
-imposing their constraints. Thus, the underlying reason for the impossibility gap
-when considering linearizability is the difference in semantics for different
-operations.
-
-Shared register write operations have weak semantics in that there are no additional
-ordering constraints to which they must adhere beyond the constraints of the consistency
-model. More specifically, writes completely overwrite the previous state
-with a new state that has no dependence on previous operations. This allows concurrent
-writes to be ordered arbitrarily in a manner that is most convenient or efficient.
-
+\subsection{The Unification Challenge}
 \begin{figure}
   \begin{subfigure}{0.45\linewidth}
     \centering
     \includegraphics[width=0.85\linewidth]{figs/write-order-crop.pdf}
-    \caption{Ordering constraints\\for concurrent writes.}
+    \caption{$w_2$ and $w_3$ may be\\arbitrarily ordered.}
     \label{fig:write-order}
   \end{subfigure}
   \begin{subfigure}{0.45\linewidth}
     \centering
     \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop.pdf}
-    \caption{Ordering constraints for concurrent rmws.}
+    \caption{if $rmw$ reads $w_1$, it must be ordered before $w_2$.}
     \label{fig:rmw-order}
   \end{subfigure}
   \caption{Solid arrows are ordering constraints imposed by linearizability.
   Dashed arrows are ordering constraints imposed by operation semantics.}
+  \label{fig:order}
 \end{figure}
 
-Figure~\ref{fig:write-order} depicts the constraints on the order of write operations
-when two clients ($c_2$ and $c_3$) write to the same object concurrently. Both $w_2$
-and $w_3$ must be ordered after $w_1$ because of the real-time ordering constraint
-imposed by linearizability. However, both $w_1 \rightarrow w_2 \rightarrow w_3$ and
-$w_1 \rightarrow w_3 \rightarrow w_2$ are valid orders. This is because the semantics
-of write operations dictate that the final state of the object depends only on the
-last write in the sequence, and not on any particular order of the preceding writes.
+The abstraction of a collection of shared objects captures an intuitive programming
+model that is used in real-world systems~\cite{redis,ramcloud}. Most operations
+read or write data, as in key-value stores, but rmws support stronger primitives
+to synchronize concurrent accesses to data. For example, a conditional write can
+be implemented with a rmw by using a function $f(\cdot)$ that returns the new
+value to be written only if some condition is met.
 
-The ABD protocol~\cite{abd} is a shared register protocol that leverages this observation
-to effortlessly resolve the ordering of concurrent write operations. ABD assigns a write
-a tag $\tau = (ts, cid)$ where $ts$ is a logical timestamp and $cid$ is the id of the
-client that executed the write. In order to choose
-a logical timestamp, utilizes the quorum intersection property by first reading from
-a quorum of servers the largest timestamp that each server has observed. The write
-is then assigned a timestamp that is greater than any of the timestamps returned
-in the quorum. The write along with $\tau$ is finally propagated to a second, possibly
-the same, quorum of servers. The quorum intersection property ensures that any
-two writes that are ordered in real-time (i.e., that are not concurrent) will be
-assigned logical timestamps consistent with their real-time order. This is because
-the quorum of servers that return timestamps in the first phase of the latter write
-must include at least one server from the quorum of servers that propagated the
-timestamp of the former write. Consequently, the latter write will be assigned
-a timestamp larger than the former write.
+A linearizable implementation of a collection of shared objects must order operations
+to objects in a manner that satisfies the real-time requirement of linearizability~\cite{linearizability}
+and the semantics of the operations. The source of the efficiency gap between
+implementations of read/write operations and rmw operations is the difference
+in the semantics of these operations.
 
-Two writes that are concurrent may be assigned the same timestamp, but ABD leverages
-the observation that the semantics of writes allow them to be arbitrarily ordered to
-resolve the ordering without any additional steps or phases in its write protocol.
-Instead, it simply prescribes that $cid$ be used to break logical timestamp ties.
-Thus, $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor ts_1 = ts_2 \land cid_1 < cid_2$.
-In the execution from Figure~\ref{fig:write-order},
-if ABD assigns $w_2$ and $w_3$ the same logical timestamp, $w_2$ would be ordered
-before $w_3$ because the id of the client that executed $w_2$ is less than the id of
-the client that executed $w_3$.
+\paragraph{Writes have few constraints.}
+Figure~\ref{fig:order} demonstrates this phenomenon. Consider the execution in
+Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to
+the same object concurrently. Linearizability stipulates that $w_2$ and $w_3$
+be ordered after $w_1$ because they were invoked after $w_1$ completed in
+real-time. However, both $w_1 \rightarrow w_2 \rightarrow w_3$ and
+$w_1 \rightarrow w_3 \rightarrow w_2$ are valid orders. Since a write operation
+merely overwrites the previous value of an object with a new value, the preceding
+write in the chosen total order is irrelevant to the effect of the write.
 
-On the other hand, rmws have stronger semantics in that, in addition to the ordering
-constraints imposed by linearizability, rmws must be ordered directly
-after the write (or rmw) that they read and modify. This is due to the fact that
-the value that is written by the rmw is a function of the value that it reads.
+ABD~\cite{abd}, the canonical shared register protocol, leverages write semantics
+to implement linearizable read and write operations. In the protocol,
+each operation is assigned a tag $\tau = (ts, id)$ where $ts$ is a logical
+timestamp and $id$ is the identifier of the coordinator of the operation. Operations
+are ordered based on the lexicographical order of their tags, so $op_1$ with tag $\tau_1 = (ts_1, id_1)$ comes
+before $op_2$ with tag $\tau_2 = (ts_2, id_2)$ if $ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$. If two writes are assigned tags with the
+same logical timestamps, their ordering is arbitrarily determined by the identifiers
+of their coordinators. Such an efficient strategy is only possible because write operation
+semantics are unaffected by preceding operations.
 
-Figure~\ref{fig:rmw-order} depicts an execution similar to that of Figure~\ref{fig:write-order},
-except instead of concurrent write operations, $c_2$ and $c_3$ execute concurrent rmws.
-Consider the case where $rmw_1$ observes the value written by $w$. This adds an additional
-constraint to any valid total ordering of the three operations, shown as a dashed
-line pointing from $rmw_1$ to $rmw_2$. The constraint resembles an anti-dependency edge
-from serializable concurrency control~\cite{bernstein} in that it ensures no other
-write or rmw will appear in a total order between $w$ and $rmw_1$.
+\paragraph{Stronger semantics require more constraints.} Figure~\ref{fig:rmw-order}
+shows an execution involving a rmw. In this
+execution $c_2$ writes to an object while $c_3$ concurrently executes a rmw
+on the same object. If we assume that $rmw$ reads $w_1$, then in addition to the
+ordering constraints imposed by linearizability, an additional constraint is
+required to ensure that no other write or rmw is ordered in between $w_1$ and $rmw$.
+This constraint is stipulated by the semantics of rmws: the
+value that is written back to the object is a function of the value that was
+read. Thus, only $w_1 \rightarrow rmw \rightarrow w_2$ is a valid order.
 
-Observe that $rmw_2$ cannot be allowed to read the value
-written by $w$ if $rmw_1$ first reads this value. Were this to occur, a dashed constraint
-from $rmw_2$ to $rmw_1$ would exist and there would be no way to totally order all three
-operations. Herlihy's theoretical result~\cite{herlihywaitfree} on the relative strength
-of different types of operations to shared objects implies that the problem of ensuring that
-this constraint is properly established is equivalent to solving consensus among the
-processes executing the rmw.
+Consensus protocols are capable of capturing the additional constraint of
+Figure~\ref{fig:rmw-order} because they make the constraints explicit with
+a shared command log~\cite{paxos,vr,raft} or equivalent data structure (e.g.,
+directed graph of commands~\cite{epaxos}). However, explicitly materializing
+these constraints creates unnecessary ordering restrictions when executing semantically
+weaker operations, like reads and writes, with the same protocols. In contrast, shared register
+protocols precisely capture the constraints of Figure~\ref{fig:write-order}, but
+are unable to capture the constraints of Figure~\ref{fig:rmw-order} because they
+are computationally harder to establish~\cite{herlihywaitfree}.
 
-\subsection{\sys{}'s Secret Sauce}
+Therefore, the challenge in unifying consensus with shared registers to implement
+a collection of shared objects is to correctly capture the constraints imposed
+by rmw semantics from Figure~\ref{fig:rmw-order} without adding unnecessary
+constraints to the ordering of read or write operations, as in Figure~\ref{fig:write-order}.
+
+%The ABD protocol~\cite{abd} is a shared register protocol that leverages this observation
+%to effortlessly resolve the ordering of concurrent write operations. ABD assigns a write
+%a tag $\tau = (ts, cid)$ where $ts$ is a logical timestamp and $cid$ is the id of the
+%client that executed the write. In order to choose
+%a logical timestamp, utilizes the quorum intersection property by first reading from
+%a quorum of servers the largest timestamp that each server has observed. The write
+%is then assigned a timestamp that is greater than any of the timestamps returned
+%in the quorum. The write along with $\tau$ is finally propagated to a second, possibly
+%the same, quorum of servers. The quorum intersection property ensures that any
+%two writes that are ordered in real-time (i.e., that are not concurrent) will be
+%assigned logical timestamps consistent with their real-time order. This is because
+%the quorum of servers that return timestamps in the first phase of the latter write
+%must include at least one server from the quorum of servers that propagated the
+%timestamp of the former write. Consequently, the latter write will be assigned
+%a timestamp larger than the former write.
+
+%Two writes that are concurrent may be assigned the same timestamp, but ABD leverages
+%the observation that the semantics of writes allow them to be arbitrarily ordered to
+%resolve the ordering without any additional steps or phases in its write protocol.
+%Instead, it simply prescribes that $cid$ be used to break logical timestamp ties.
+%Thus, $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor ts_1 = ts_2 \land cid_1 < cid_2$.
+%In the execution from Figure~\ref{fig:write-order},
+%if ABD assigns $w_2$ and $w_3$ the same logical timestamp, $w_2$ would be ordered
+%before $w_3$ because the id of the client that executed $w_2$ is less than the id of
+%the client that executed $w_3$.
+
+\subsection{\sys{}'s Ordering Mechanism}
 \label{subsec:secret}
-Many existing systems~\cite{paxos,vr,epaxos,mencius,fastpaxos,gpaxos,flexiblepaxos}
-support read, write, and rmw operations by not distinguishing between the strength
-of the operations and instead use a consensus protocol to achieve linearizable operation
-orderings. \sys{} explicitly avoids the overheads of consensus (\S\ref{sec:background})
-for read and write operations while supporting rmw operations with a novel timestamping
-mechanism that encodes the dashed constraint for rmws without affecting reads and writes.
+\sys{} addresses this challenge by assigning each operation a \emph{\timestamp{}}
+that precisely captures the operation's ordering constraints while allowing rmws
+to resolve contention via a separate process. In Section~\ref{sec:proto}, we
+explain in depth how \sys{} determines the correct constraints for operations. For
+now, we assume that operation coordinators can determine the correct preceding
+operation in order to demonstrate how \timestamp{}s function.
 
-\sys{} chooses a tag for a rmw that indivisibly binds it to its base update so that
-no other update can be ordered between the base update and
-the rmw. This is accomplished with a third element in each tag: an rmw counter $rmwc$.
-The $rmwc$ is lower order than the client id $cid$ such that $\tau_1 < \tau_2 \iff
-ts_1 < ts_2 \lor (ts_1 = ts_2 \land cid_1 < cid_2) \lor (ts_1 = ts_2 \land cid_1 = cid_2
-\land rmwc_1 < rmwc_2)$. Once a base update $u$ with tag $\tau_u = (ts_u, cid_u, rmwc_u)$
-has been established for the rmw, the rmw chooses its tag $\tau$ to be $(ts_u, cid_u, rmwc_u + 1)$.
-Since the $rmwc$ is exactly one larger than the base update (and the other fields are equal),
-no tag can exist between $\tau_u$ and $\tau$.
+A \timestamp{} is a tuple with three fields: a logical timestamp $ts$, a coordinator
+identifier $id$, and a rmw counter $rmwc$. The fields encode ordering
+constraints between operations via a lexicographical comparison. That is, an
+operation $op_1$ with \timestamp{} $t_1 = (ts_1, id_1, rmwc_1)$ is ordered
+before an operation $op_2$ with \timestamp{} $t_2 = (ts_2, id_2, rmwc_2)$ if
+$ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$ or $ts_1 = ts_2$ and $id_1 = id_2$
+and $rmwc_1 < rmwc_2$.
 
-\begin{figure}
-  \centering
-  \includegraphics[width=1.7in]{figs/cytokinetic_timestamps-crop.pdf}
-  \caption{Read-modify-write operations are ordered after their base updates by cloning the logical timestamp
-  and client id of their base update and incrementing the rmwc.}
-  \label{fig:cytokinetic}
-\end{figure}
-Writes, as in ABD, increment the highest order field in the tag; they also reset the $rmwc$ count to 0.
-As a result, even when a write operation is concurrent with an rmw, its tag will necessarily
-order the operation either before the base update of the rmw or after the rmw. This ordering is
-demonstrated in Figure~\ref{fig:cytokinetic}. A dot at location $(x,y)$ in the graph
-represents an update with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$.
-RMWs are located directly to the right of their base updates while writes proceed downward.
-The ordering of all updates based on the ordering of their tags (shown with arrows)
-consequently respects the semantics of rmws.
+\sys{} avoids capturing unnecessary constraints for writes by requiring the
+coordinator of a write $w$ to choose a \timestamp{} $t_w = (ts_{precede} + 1, id, 0)$
+for $w$ where $ts_{precede}$ is the logical timestamp of the \timestamp{} of the
+preceding operation and $id$ is the identifier of the coordinator. As in ABD~\cite{abd},
+multiple write operations may have the same logical timestamp, but in such cases,
+the writes must be concurrent and thus, the coordinator ids must be different.
+The coordinator ids act as tiebreakers to arbitrarily determine an ordering for
+concurrent writes. This tiebreaking process can be done efficiently, as it
+requires no communication between processors.
 
-This mechanism allows writes to execute concurrently with rmws without
-blocking each other from completion. However, two concurrent rmws may attempt to use the
-same base update, which should not be possible in a linearizable system. To prevent this
-situation, \sys{}'s Paxos-like prepare and propose phases ensure that each write or rmw
-is the base update for at most a single rmw. We discuss this in more detail in \S\ref{sec:rmw}.
+The coordinator of a $rmw$ chooses a \timestamp{} $t_{rmw} = (ts_{precede}, id_{precede}, rmwc_{precede}+1)$
+for $rmw$ where $ts_{precede}$, $id_{precede}$, and $rmwc_{precede}$ are from the
+\timestamp{} of the preceding operation. By incrementing the lowest order field
+of the \timestamp{} by one, it is guaranteed that no other operation can
+be ordered in between $rmw$ and the preceding operation because no \timestamp{}
+can exist between the \timestamp{} of the preceding operation and $t_{rmw}$.
+
+Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
+is assigned \timestamp~$(1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_2$
+will assign $rmw$ \timestamp~$(1,1,1)$. Concurrently, $c_3$ will assign $w_2$
+\timestamp~$(2,2,0)$. The lexicographical ordering of the \timestamp{}s of these
+three operations matches the desired ordering of the operations based on the
+linearizability constraints and the semantic constraints.
+
+\titlecap{\timestamp{}s} correctly order read, write, and rmw operations as long
+as a separate mechanism exists to ensure that two rmws are not assigned the same
+\timestamp{}. The key to \sys{}'s efficient reads and writes is that this
+\timestamp{} uniqueness mechanism is off the path of reads and writes and consequently
+only effects the performance of concurrent rmws.
+
+%\begin{figure}
+%  \centering
+%  \includegraphics[width=1.7in]{figs/cytokinetic_timestamps-crop.pdf}
+%  \caption{Read-modify-write operations are ordered after their base updates by cloning the logical timestamp
+%  and client id of their base update and incrementing the rmwc.}
+%  \label{fig:cytokinetic}
+%\end{figure}
+%This ordering is
+%demonstrated in Figure~\ref{fig:cytokinetic}. A dot at location $(x,y)$ in the graph
+%represents an update with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$.
+%RMWs are located directly to the right of their base updates while writes proceed downward.
+%The ordering of all updates based on the ordering of their tags (shown with arrows)
+%consequently respects the semantics of rmws.
+
+%This mechanism allows writes to execute concurrently with rmws without
+%blocking each other from completion. However, two concurrent rmws may attempt to use the
+%same base update, which should not be possible in a linearizable system. To prevent this
+%situation, \sys{}'s Paxos-like prepare and propose phases ensure that each write or rmw
+%is the base update for at most a single rmw. We discuss this in more detail in \S\ref{sec:rmw}.
 
 \wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
 \section{\sys{} Protocol}
+\label{sec:proto}
 \sys{} implements a collection of shared objects (\S\ref{subsec:model}) with
 linearizability\cite{linearizability}. Consistency and fault tolerance are
 ensured by requiring that operations communicate with quorums from the
