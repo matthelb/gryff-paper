@@ -1,12 +1,7 @@
 \section{Ordering Strong and Weak Operations}
+\label{sec:ordering}
 We overview the system model and discuss the challenge in unifying consensus
-with shared registers. Then we describe how \sys{} addresses these challenges.
-\mb{Intent of this section:\\
-- Why it's challenging to unify consensus operations with read/write operations?\\
-- How ABD orders write operations\\
-- TUPAQ's secret sauce for consistently ordering rmws with reads/writes without
-impacting the shared register efficiency of reads/writes\\
-}
+with shared registers. Then we describe how \sys{} addresses this challenge.
 
 \subsection{Model}
 \label{subsec:model}
@@ -24,6 +19,13 @@ $o \in O$ exposes the following interface to applications:
 \item{$\operatorname{\textsc{RMW}}(o,f(\cdot))$: atomically reads the value $v$ of the
   object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
+
+\noindent The abstraction of a collection of shared objects captures an intuitive programming
+model that is used in real-world systems~\cite{redis,ramcloud}. Most operations
+read or write data, as in key-value stores, but rmws support stronger primitives
+to synchronize concurrent accesses to data. For example, a conditional write can
+be implemented with a rmw by using a function $f(\cdot)$ that returns the new
+value to be written only if some condition is met.
 
 A subset of processors $S \subseteq P$ are participants that store the values of
 the objects in the collection. A \emph{quorum system} $\mathbb{Q}
@@ -51,16 +53,9 @@ participants in a particular quorum system and the size of such a set.
   \label{fig:order}
 \end{figure}
 
-The abstraction of a collection of shared objects captures an intuitive programming
-model that is used in real-world systems~\cite{redis,ramcloud}. Most operations
-read or write data, as in key-value stores, but rmws support stronger primitives
-to synchronize concurrent accesses to data. For example, a conditional write can
-be implemented with a rmw by using a function $f(\cdot)$ that returns the new
-value to be written only if some condition is met.
-
 A linearizable implementation of a collection of shared objects must order operations
 to objects in a manner that satisfies the real-time requirement of linearizability~\cite{linearizability}
-and the semantics of the operations. The source of the efficiency gap between
+and their semantics. The source of the efficiency gap between
 implementations of read/write operations and rmw operations is the difference
 in the semantics of these operations.
 
@@ -69,13 +64,13 @@ Figure~\ref{fig:order} demonstrates this phenomenon. Consider the execution in
 Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to
 the same object concurrently. Linearizability stipulates that $w_2$ and $w_3$
 be ordered after $w_1$ because they were invoked after $w_1$ completed in
-real-time. However, both $w_1 \rightarrow w_2 \rightarrow w_3$ and
+real-time. Still, both $w_1 \rightarrow w_2 \rightarrow w_3$ and
 $w_1 \rightarrow w_3 \rightarrow w_2$ are valid orders. Since a write operation
 merely overwrites the previous value of an object with a new value, the preceding
 write in the chosen total order is irrelevant to the effect of the write.
 
 ABD~\cite{abd}, the canonical shared register protocol, leverages write semantics
-to implement linearizable read and write operations. In the protocol,
+to implement linearizable reads and writes. In the protocol,
 each operation is assigned a tag $t = (ts, id)$ where $ts$ is a logical
 timestamp and $id$ is the identifier of the coordinator of the operation. Operations
 are ordered based on the lexicographical order of their tags, so $op_1$ with tag $t_1 = (ts_1, id_1)$ comes
@@ -97,33 +92,17 @@ read. Thus, only $w_1 \rightarrow rmw \rightarrow w_2$ is a valid order.
 Consensus protocols are capable of capturing the additional constraint of
 Figure~\ref{fig:rmw-order} because they make the constraints explicit with
 a shared command log~\cite{paxos,vr,raft} or equivalent data structure (e.g.,
-directed graph of commands~\cite{epaxos}). However, explicitly materializing
-these constraints creates unnecessary ordering restrictions when executing semantically
+directed graph~\cite{epaxos}). However, explicitly materializing
+these constraints creates unnecessary ordering restrictions when executing
 weaker operations, like reads and writes, with the same protocols. In contrast, shared register
 protocols precisely capture the constraints of Figure~\ref{fig:write-order}, but
-are unable to capture the constraints of Figure~\ref{fig:rmw-order} because they
-are computationally harder to establish~\cite{herlihywaitfree}.
+are unable to capture the constraints of Figure~\ref{fig:rmw-order} because of the
+gap between shared registers and primitives that can solve consensus~\cite{herlihywaitfree}.
 
 Therefore, the challenge in unifying consensus with shared registers to implement
 a collection of shared objects is to correctly capture the constraints imposed
 by rmw semantics from Figure~\ref{fig:rmw-order} without adding unnecessary
-constraints to the ordering of read or write operations, as in Figure~\ref{fig:write-order}.
-
-%The ABD protocol~\cite{abd} is a shared register protocol that leverages this observation
-%to effortlessly resolve the ordering of concurrent write operations. ABD assigns a write
-%a tag $t = (ts, cid)$ where $ts$ is a logical timestamp and $cid$ is the id of the
-%client that executed the write. In order to choose
-%a logical timestamp, utilizes the quorum intersection property by first reading from
-%a quorum of servers the largest timestamp that each server has observed. The write
-%is then assigned a timestamp that is greater than any of the timestamps returned
-%in the quorum. The write along with $t$ is finally propagated to a second, possibly
-%the same, quorum of servers. The quorum intersection property ensures that any
-%two writes that are ordered in real-time (i.e., that are not concurrent) will be
-%assigned logical timestamps consistent with their real-time order. This is because
-%the quorum of servers that return timestamps in the first phase of the latter write
-%must include at least one server from the quorum of servers that propagated the
-%timestamp of the former write. Consequently, the latter write will be assigned
-%a timestamp larger than the former write.
+constraints to the ordering of reads or writes, as in Figure~\ref{fig:write-order}.
 
 %Two writes that are concurrent may be assigned the same timestamp, but ABD leverages
 %the observation that the semantics of writes allow them to be arbitrarily ordered to
@@ -157,7 +136,7 @@ coordinator of a write $w$ to choose a \timestamp{} $t_w = (ts_{precede} + 1, id
 for $w$ where $ts_{precede}$ is the logical timestamp of the \timestamp{} of the
 preceding operation and $id$ is the identifier of the coordinator. As in ABD~\cite{abd},
 multiple write operations may have the same logical timestamp, but in such cases,
-the writes must be concurrent and thus, the coordinator ids must be different.
+the writes are concurrent and thus, the coordinator ids are different.
 The coordinator ids act as tiebreakers to arbitrarily determine an ordering for
 concurrent writes. This tiebreaking process can be done efficiently, as it
 requires no communication between processors.
@@ -167,7 +146,7 @@ for $rmw$ where $ts_{precede}$, $id_{precede}$, and $rmwc_{precede}$ are from th
 \timestamp{} of the preceding operation. By incrementing the lowest order field
 of the \timestamp{} by one, it is guaranteed that no other operation can
 be ordered in between $rmw$ and the preceding operation because no \timestamp{}
-can exist between the \timestamp{} of the preceding operation and $t_{rmw}$.
+can exist between $t_{rmw}$ and the \timestamp{} of the preceding operation.
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
 is assigned \timestamp~$(1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_2$
@@ -230,7 +209,7 @@ representing the current value for the object and the \timestamp{} associated wi
 update that wrote the value, respectively. In addition, for each object, a participant
 maintains a ballot $b_{promised}[o]$ and an accepted proposal $accepted[o]$ that
 are used in the rmw protocol to prevent two rmws from reading and modifying the same
-value. For clarity, $v[o]$ and $accepted[o]$ are initialized to $\bot$, $b_{promised}$
+value. $v[o]$ and $accepted[o]$ are initialized to $\bot$, $b_{promised}$
 is initialized to $0$, and $t[o]$ is initialized to $(0,0,0)$ for all $o \in O$.
 
 %In each of the three protocols, participants receive messages with \timestamp{}s

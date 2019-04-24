@@ -36,29 +36,30 @@ industry~\cite{spanner,megastore,cockroachdb,etcd,azure} demonstrate this trend.
 
 Traditionally, strongly consistent storage systems for geo-replicated settings are built
 using state machine replication via consensus~\cite{paxos,vr,raft,fastpaxos,
-gpaxos,mencius,epaxos,flexiblepaxos}. These protocols are specifically designed to be safe under the
+gpaxos,mencius,epaxos,flexiblepaxos}. These protocols are designed to be safe under the
 asynchronous network conditions that are common in wide-area networks. Furthermore, they
 provide the abstraction of a shared command log, which allows for the implementation of 
 arbitrary deterministic state machines. Strong synchronization primitives, such as read-modify-write
 operations (rmws), can thus be used by applications built on top of these
-systems, further easing the burden on developers.
+systems, further easing the programming burden on developers.
 
 Strong consistency for geo-replicated storage, however, comes with a tradeoff
-between strong guarantees and low latency. It is well known that strong consistency with fault
-tolerance requires communication between storage servers~\cite{cap}, and in the wide-area,
-this communication incurs a considerable latency cost even during best-case operation.
-The tradeoff is more stark for tail latency, where adverse conditions such as network delays,
-slow or failed servers, and concurrent storage requests further delay responses to clients.
+between strong guarantees and low latency. At least one communication delay between
+storage servers is necessary to maintain a legal total order of operations~\cite{pram},
+and in the wide-area, this communication incurs a considerable latency cost even
+in the best case. The tradeoff is more stark for tail latency, where adverse
+conditions such as network delays, slow or failed servers, and concurrent operations
+further delay responses to clients.
 
-Tail latency is of particular importance for large-scale web applications, where end-user
-requests for high-level application objects fan-out into hundreds of sub-requests
+Tail latency is of particular importance for large-scale web applications, where end user
+requests for high-level application objects fan out into hundreds of sub-requests
 to storage services~\cite{tailatscale}. For example, when a user
-loads a page in a social networking service, the application server typically needs to
+loads a page in a social networking service, an application server typically needs to
 invoke and wait for the completion of tens or hundreds of requests to backend storage
-servers before the server returns a page to the client. Only once the client receives the
-page can it begin loading additional assets and rendering the page. Median end-to-end latency,
-thus, depends on the maximum of tens or hundreds of object loads, which is dictated by the tail of
-the latency distribution for storage accesses.
+servers before returning the page to the client. Only once the client receives the
+page can it begin loading additional assets and rendering the page. The median
+latency experienced by the end user, thus, depends on the maximum of tens or
+hundreds of operations, which is dictated by the tail of the latency distribution.
 
 \wlnew{
 This discussion of page load time is confusing and got complaints from
@@ -69,12 +70,19 @@ it must happen before the user even starts to render!}\mb{done}
 
 Consensus protocols demonstrate this tradeoff. Fundamentally, no protocol can solve consensus
 and guarantee termination in an asynchronous system with failures~\cite{flp}. In practice,
-this results in multiple rounds of communication for some operations. Though these
-delays are infrequent, at scale they can be frequent enough to impact tail latency.
+this impossibility result manifests as performance inefficiencies, such as serializing
+operations through a designated leader or infrequently delaying operations for multiple
+wide-area round trips. In geo-replicated settings at scale, these inefficienices
+impact tail latency.
 
-Fortunately, consensus is not necessary to provide strongly consistent read and write
-operations; it is merely necessary for stronger synchronization primitives. Shared register
-protocols can guarantee the termination of read and write operations in the same settings.
+Consensus, however, is not necessary for a bulk of the storage system operations
+that comprise workloads of large-scale web applications. Shared register
+protocols implement strongly consistent reads and writes with strong liveness
+guarantees, even in asynchronous systems where processors can fail by crashing~\cite{abd}.
+Given that stronger synchronization primitives both simplify the complexity of
+concurrent programs and are used infrequently~\cite{notesvanrenesse}, there is
+an opportunity to realize performance improvements in these applications by using
+consensus only when necessary in strongly consistent storage systems.
 
 \wlnew{Here's where you could call them Quorum Systems and cite that paper for the first time.}
 
@@ -82,66 +90,52 @@ protocols can guarantee the termination of read and write operations in the same
 worth citing them directly in the introduction due to their overlap with us?} 
 \wl{i'd say no because it's an unimplemented workshop paper on BFT+Quorums.}
 
-We propose a new approach to providing strongly consistent storage that reduces
-the tradeoff between strong consistency and low tail latency in geo-replicated
-systems: our approach only pays for the cost of strong synchronization operations when necessary.
-By unifying consensus with shared register protocols, we provide the correctness of strongly
-consistent storage in conjunction with the power of stronger synchronization primitives
-without high tail latency.
+We are not the first to make this observation: Active Quorum Systems~\cite{aqs}
+hypothesized that combining shared register protocols with consensus could
+lead to better performance without sacrificing strong sycnhronization.
 
-\wlnew{TUPAQ Unifies Paxos And Quorum systems?}
+Our novel insight is that consensus and shared registers can be unified
+in a way that insulates the desirable performance properties of reads and
+writes from the complexity and performance degradation associated with
+ordering stronger operations. This manner of unification is achieved with
+\emph{\timestamp{}s}: an ordering mechanism that precisely captures the
+ordering constraints imposed by linearizability~\cite{linearizability} for
+reads, writes, and rmws while only enforcing additional constraints when
+necessary for stronger synchronization semantics. \titlecap{\timestamp{}s} allow
+writes and rmws to concurrently modify the same state without serializing
+through a leader or incurring additional round trips. Reads use \timestamp{}s to
+determine consistent values without interposing on concurrent updates.
 
-\sys{} is our system that demonstrates this approach. \sys{} provides
-\emph{fast reads}, i.e. reads that always terminate after one round of communication to the nearest
-majority of servers, and bounded-latency writes. In order to support applications whose correctness
-or simplicity relies on stronger synchronization primitives, \sys{} also provides rmws.
-\wl{latency-optimal comes out of nowhere and isn't defined for a few more paragraphs.}
-\wl{its also not clear here why there is the emphasis on read operations.  i think it would make more sense if you move the discussion of focusing on read-mostly workloads with a few writes and even fewer RMWs up here.}
+\sys{} is our system that demonstrates this insight. It is the first implementation
+of a system that leverages the gap between consensus and shared registers to improve
+performance. \sys{} provides reads, writes, and rmws with fault tolerance in
+order to support workloads for large scale web applications. Its operations can
+be coordinated by storage servers in geo-replicated settings to reduce the
+frequency that its operations incur multiple wide-area round trips.
 
-\sys{} provides fast reads by exploiting a new trade-off between linearizability~\cite{linearizability}
-and sequential consistency~\cite{lamportseq}: \emph{regular sequential consistency}. Regular sequential consistency is the
-intersection of two existing consistency models, regularity~\cite{lamportreg} and sequential consistency.
-Sequential consistency maintains application correctness, but allows clients to observe arbitrarily stale values.
-On the other hand, regularity, unlike linearizability, allows all read operations to be fast,
-but admits executions that are not sequential. The intersection of these two models into regular
-sequential consistency allows \sys{} to provide fast reads, maintain application correctness,
-and ensure clients observe up-to-date values.
+In addition, we introduce a new strong consistency model, regular sequential
+consistency, that lies between linearizability and sequential consistency~\cite{lamportseq}.
+Regular sequential reads can always complete in a single round trip, which
+allows for optimal read tail latency - a property not achievable in linearizable
+systems~\cite{fastreads}. We discuss an alternate implementation of \sys{} that
+provides regular sequential consistency and include this system in our evaluation.
 
-The key insight in \sys{}'s unification of consensus and shared registers is that the timestamping
-mechanisms of shared register protocols implicitly form an
-operation log that can be leveraged to consistently order rmws without explicitly maintaining a log or serializing
-through a leader. \sys{} ensures that rmws are ordered consistently by using a novel timestamping mechanism.
-This mechanism orders update operations concurrent with an rmw before or after the rmw in the total order,
-ensuring the atomicity of the rmw.
-
-\wl{IamChristopher: I found the key insight a bit confusing to follow at first read and had to read it a couple times to understand what it was saying. I think this is the first time that you mention the timestamping mechanism, so this immediately confused me and I got more confused reading the phrase ``that allow reads and writes to be totally ordered''. I think you can remove that phrase entirely and just leave it ``They key insight is that the timestamping mechanisms of quorum protocol for an operation...'' This would be easier to understand at first glance and then you can go in and describe exactly what the timestamping mechanisms are or what they are for if that is necessary.}
-\wl{IamChristopher: What is a base state?}
-\wl{IamChristopher: Don't introduce new terminology until you are about to explain what it means. The reader gets distracted while reading the in between sentence wondering what cytokinetic timestamps are. Also, maybe explain the naming? I have no idea what cytokinetic means.}
-
- \mb{need more thorough explanation of key insight} \wl{Indeed! This may be easier to flesh out into something great once the design section is finished.  The bit I thought was cool was that you dont put quorum ops into the RMW total order, you put the RMWs in the quorum op total order.  There feels like there is a principled reason why this might be the right way to do it?}
-
-
-\wlnew{Should add citations to consistency models.}\mb{done}
-
-
-\wl{IamChristopher: I might be alone in this, but when I read "strong consistency" I always think of strict serializability or linearizability. So, when I read that TUPAQ provides strong consistency and then it actually provides regular sequential consistency (which is stronger than sequential but not as strong as lin.? Is this a new consistency model?) it seems a little off.}
-
-We have implemented \sys{} in the same framework as other strongly consistent replication
-protocols such as MultiPaxos~\cite{paxos}, EPaxos~\cite{epaxos}, and ABD~\cite{abd} and
-evaluated them on a variety of workloads. \mb{do i need to introduce ABD?} Our evaluation
-shows that \sys{} reduces the tradeoff between strong consistency and low tail latency for
-a class of workloads representative of large-scale globally-distributed applications~\cite{ycsb,facebooktao}
-by achieving much lower tail latency than existing systems. We also show that this reduction in tail latency
-translates to a lower median latency for end-to-end user requests.
+We implemented \sys{} in the same framework as EPaxos~\cite{epaxos} and
+MultiPaxos~\cite{paxos} and evaluated its performance in a geo-replicated setting.
+Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
+and low tail latency for workloads representative of large scale web applications~\cite{ycsb,spanner,facebooktao}
+by achieving much lower tail latency than existing systems. We also show that
+this reduction in tail latency translates to a lower median latency for end-to-end user requests.
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
-    \item A novel approach to combining strong synchronization operations with weaker read and write operations that only pays
-      for the cost of synchronization when needed.
-    \item A new tradeoff between linearizability and sequential consistency, regular sequential consistency,
-      that allows reads to be fast without admitting non-sequential executions.
-    \item The design, implementation, and evaluation of \sys{}, a system that exploits these new approaches to
-      reduce the tradeoff between strong consistency and low tail latency.
+  \item A novel mechanism, \timestamp{}s, that enables efficient unification of
+    consensus with shared registers. (\S\ref{sec:ordering})
+  \item The design (\S\ref{sec:proto}), implementation, and evaluation (\S\ref{sec:eval})
+    of \sys{}, a system that exploits these new approaches to
+    reduce the tradeoff between strong consistency and low tail latency.
+  \item A new tradeoff between linearizability and sequential consistency, regular sequential consistency,
+    that allows reads to be fast without admitting non-sequential executions. (\S\ref{sec:consistency})
 \end{itemize}
 
 \wlnew{Propose making 3rd bullet ``The design, implementation, and evaluation of...'' and cutting the 4th bullet. We just said we did an eval, and I now think of eval as more a necessary thing for the first 3 bullets than a contribution that stands on its own. Plus saves space.
