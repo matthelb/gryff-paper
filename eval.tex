@@ -105,7 +105,7 @@ the framework for our experiements.
 \end{tabular}
 \caption{Round trip latencies in ms between nodes in emulated geographic regions.}
 \label{tab:latencies}
-  \vspace{-2ex}
+  \vspace{-2.5ex}
 \end{figure}
 
 \paragraph{Testbed.} We run all of our experiments on the Emulab Testbed~\cite{emulab}
@@ -120,9 +120,10 @@ to outgoing packets on all nodes. Table~\ref{tab:latencies} shows the configured
 times between nodes in different regions. We choose these numbers because they are
 the typical round trip times between the corresponding Amazon EC2 availability regions.
 
-We use Emulab and emulate wide-area network latencies in order to increase
-the reproducibility of our experiments. All of our system code and experimental
-scripts, as well as instructions for running experiments, are available on Github. (Link omitted to preserve anonymity.)
+% CUT FOR SPACE
+%We use Emulab and emulate wide-area network latencies in order to increase
+%the reproducibility of our experiments. All of our system code and experimental
+%scripts, as well as instructions for running experiments, are available on Github. (Link omitted to preserve anonymity.)
 %online at \url{https://github.com/mburke13/tupaq}.
 
 \paragraph{Clients.} For all experiments, we use 32 clients co-located with each replica. This number
@@ -178,19 +179,19 @@ are highly skewed if and only if their conflict percentage is high.
   latency is between $0\,$ms and $118\,$ms lower than EPaxos and $136\,$ms lower
   than MultiPaxos}
   \label{fig:varying-conflicts}
-  \vspace{-2ex}
+  \vspace{-2.5ex}
 \end{figure*}
 
 \begin{figure}[t]
-  \begin{subfigure}[b]{\columnwidth}
+  \begin{subfigure}[b]{0.49\columnwidth}
     \centering
-    \includegraphics[width=\graphwidth]{figs/eval/sosp/vwrites/repl-3/interf-2/reads.pdf}
+    \includegraphics[width=0.74\graphwidth]{figs/eval/sosp/vwrites/repl-3/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads}
   \end{subfigure}
-  \begin{subfigure}[b]{\columnwidth}
+  \begin{subfigure}[b]{0.49\columnwidth}
     \centering
-    \includegraphics[width=\graphwidth]{figs/eval/sosp/vwrites/repl-3/interf-2/writes.pdf}
+    \includegraphics[width=0.74\graphwidth]{figs/eval/sosp/vwrites/repl-3/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes}
   \end{subfigure}
@@ -199,7 +200,7 @@ are highly skewed if and only if their conflict percentage is high.
     EPaxos' p99 write latency is $89\,$ms lower than \sys{}'s p99 write latency
     regardless of write percentage and conflicts.}
   \label{fig:varying-write}
-  \vspace{-2ex}
+  \vspace{-2.5ex}
 \end{figure}
 
 \sys{} is designed to reduce the latency cost of strong consistency for large
@@ -346,7 +347,7 @@ impacts EPaxos' p99 write latency, which becomes approximately the same as
   \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $n=3$. MultiPaxos
   writes can be faster or slower than \sys{} depending on client location and geographic setup.}
   \label{fig:read-write-rmw}
-  \vspace{-2ex}
+  \vspace{-2.5ex}
 \end{figure*}
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
@@ -366,7 +367,7 @@ impacts EPaxos' p99 write latency, which becomes approximately the same as
   \end{subfigure}
   \caption{\sys{}-RS reads are always fast, even for $n=5$. EPaxos' write latency still dominates.}
   \label{fig:read-write-rmw-5-repl}
-  \vspace{-2ex}
+  \vspace{-2.5ex}
 \end{figure*}
 
 We also quantify the latency of write and rmws in \sys{} relative
@@ -431,19 +432,22 @@ in practice because large scale web applications use rmws sparingly~\cite{ccra}.
 
 EPaxos dominates \sys{} for write latency. For $n=3$, the p50 write latency
 of \sys{} is $72\,$ms higher and the p99 write latency is $89\,$ms
-higher than the corresponding latencies of EPaxos. The p50 rmw latency of \sys{}
+higher than EPaxos. The p50 rmw latency of \sys{}
 is $89\,$ms higher and the p99 latency is $9\,$ms lower
 than the corresponding latencies of EPaxos.
 
 \subsection{Tail at Scale}
 \label{sec:tail-at-scale}
+\vspace{-0.5ex}
 \begin{figure}[t]
-  \includegraphics[width=\linewidth]{figs/eval/sosp/tail-at-scale/repl-3/tail.pdf}
+  \centering
+  \includegraphics[width=\graphwidth]{figs/eval/sosp/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves end-to-end p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
-  \vspace{-2ex}
+  \vspace{-2.5ex}
 \end{figure}
+\vspace{-0.5ex}
 
 Our benchmarks show that \sys{} improves read tail latency relative to our
 baselines, but trades off write and rmw performance for some workloads and
@@ -637,7 +641,7 @@ $n=5$ experiments}
 %%   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% rmws with 25\% conflicts
 %%   for $N=3$ replicas.}
 %%   \label{fig:tail-at-scale-3-100}
-%% \vspace{-2ex}\end{figure}
+%% \vspace{-2.5ex}\end{figure}
 
 %% \subsection{Tail at Scale}
 %% The effects of long tail latencies are not particularly noticeable at the granularity of individual operations. However,
@@ -706,7 +710,7 @@ $n=5$ experiments}
 %%   \caption{Median end user perceived latency for 99\% reads, 0.9\% writes, and 0.1\% rmws with 25\% conflicts
 %%   for $N=5$ replicas.}
 %%   \label{fig:tail-at-scale-5-100}
-%% \vspace{-2ex}\end{figure}
+%% \vspace{-2.5ex}\end{figure}
 %% We also ran the same experiment for $N=5$ replicas: figure~\ref{fig:tail-at-scale-5-100} shows these results. \sys{} and Multi-Paxos
 %% exhibit similar behavior to the $N=3$ replica case. \sys{} sees an increase in latency because it needs to gather responses
 %% from one additional replica for all operations and with the exception of clients in CA and VA, this additional

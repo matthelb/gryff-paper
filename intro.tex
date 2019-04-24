@@ -117,7 +117,7 @@ In addition, we introduce a new strong consistency model, regular sequential
 consistency, that lies between linearizability and sequential consistency~\cite{lamportseq}.
 Regular sequential reads can always complete in a single round trip, which
 allows for optimal read tail latency - a property not achievable in linearizable
-systems~\cite{fastreads}. We discuss an alternate implementation of \sys{} that
+systems~\cite{fastreads}. We discuss an alternate design of \sys{} that
 provides regular sequential consistency and include this system in our evaluation.
 
 We implemented \sys{} in the same framework as EPaxos~\cite{epaxos} and

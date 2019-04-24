@@ -1,4 +1,5 @@
 \section{Regular Sequential Consistency}
+\vspace{-1ex}
 \label{sec:consistency}
 \wl{I think you should start with motivation, i.e., want strong guarantees and low latency.}
 \wl{High-level feedback:\\
@@ -44,6 +45,7 @@ in future interactions from itself and other users.
   %week later, Bob (B) reads the value of Alice's password in the storage system in order to
   %compare it to the hash of the plain text submitted by Bob at the client.
   \label{fig:password-sc}
+  \vspace{-2ex}
 \end{figure}
 
 \paragraph{Sequential consistency is not timely.} Lamport first defined
@@ -76,12 +78,16 @@ clear that these executions conflict with users' expectations.
   \centering
   \includegraphics[width=2.5in]{figs/password-reg-crop.pdf}
   \caption{This execution is allowed by sequential consistency, regularity, and regular sequential consistency and
-  disallowed by linearizability. The ordering of reads from different clients is not counterintuitive because each
-  read in isolation would be allowed to return either the old or new value in a linearizable system.}
+  disallowed by linearizability.}
+  % CUT FOR SPACE
+  %The ordering of reads from different clients is not counterintuitive because each
+  %read in isolation would be allowed to return either the old or new value in a linearizable system.}
   %Alice (A) writes a hash of her new password to the user account storage system. Bob (B) reads the value of Alice's password concurrently
   %with Alice's write and the read returns the new value written by Alice. Carol (C) also reads the value of Alice's
   %password concurrently with Alice's write, though after Bob's read finishes, and the read returns the old value.
   \label{fig:password-reg}
+  
+  \vspace{-4ex}
 \end{figure}
 \wlnew{Similarly this should say this is allowed by regularity, and regular-sequential, but this is okay... (Want a skimming 1st-pass reader to get the gist of the argument/paper when reading captions.)}
 \mb{done}
@@ -105,13 +111,14 @@ Since Alice's write has
 not yet completed by the time either read is invoked, Alice has no expectation
 that her write be observed by the thieves. And indeed, even with linearizability,
 in absence of the read from Bob, Carol's read would be allowed to return the old
-hash.
+hash. Regularity, however, does not provide Sequential Behavior.
 
-Regularity, however, does not provide Sequential Behavior. In fact, regularity
-does not even ensure that clients observe updates in an order consistent with
-causality~\cite{lamport1978time}. A client may write a value for an object
-$y$ because it observed a value for an object $x$ while a separate client
-observes the new value for $y$ and later observes the old value for $x$.
+% CUT FOR SPACE
+%In fact, regularity
+%does not even ensure that clients observe updates in an order consistent with
+%causality~\cite{lamport1978time}. A client may write a value for an object
+%$y$ because it observed a value for an object $x$ while a separate client
+%observes the new value for $y$ and later observes the old value for $x$.
 
 \paragraph{Regular sequential is fast and sequential.} We believe that a combination
 of regularity and sequential consistency is sufficient for applications that desire

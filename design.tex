@@ -1,8 +1,9 @@
 \section{Unifying Strong \& Weak Semantics}
 \label{sec:ordering}
+\vspace{-0.5ex}
 We overview the system model and discuss the challenge in efficiently combining
 consensus with shared registers. Then we describe how \sys{} addresses this challenge.
-
+\vspace{-0.5ex}
 \subsection{Model}
 \label{subsec:model}
 The system is composed of a set of processors $P$ that communicate over unreliable
@@ -36,16 +37,17 @@ replicas in a particular quorum system and the size of such a set.
 
 \subsection{The Unification Challenge}
 \begin{figure}
-  \begin{subfigure}{0.45\linewidth}
+  \centering
+  \begin{subfigure}{0.35\linewidth}
     \centering
     \includegraphics[width=0.85\linewidth]{figs/write-order-crop.pdf}
     \caption{$w_2$ and $w_3$ may be\\arbitrarily ordered.}
     \label{fig:write-order}
   \end{subfigure}
-  \begin{subfigure}{0.45\linewidth}
+  \begin{subfigure}{0.35\linewidth}
     \centering
     \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop.pdf}
-    \caption{if $rmw$ reads $w_1$, it must be ordered before $w_2$.}
+    \caption{if $rmw$ reads $w_1$, it must be before $w_2$.}
     \label{fig:rmw-order}
   \end{subfigure}
   \caption{Solid arrows are ordering constraints imposed by linearizability.
@@ -125,11 +127,14 @@ operation in order to demonstrate how \timestamp{}s function.
 
 A \timestamp{} is a tuple with three fields: a logical timestamp $ts$, a coordinator
 identifier $id$, and a rmw counter $rmwc$. The fields encode ordering
-constraints between operations via a lexicographical comparison. That is, an
-operation $op_1$ with \timestamp{} $t_1 = (ts_1, id_1, rmwc_1)$ is ordered
-before an operation $op_2$ with \timestamp{} $t_2 = (ts_2, id_2, rmwc_2)$ if
-$ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$ or $ts_1 = ts_2$ and $id_1 = id_2$
-and $rmwc_1 < rmwc_2$.
+constraints between operations via a lexicographical comparison where $rmwc$ is
+the lowest order field.
+% CUT FOR SPACE
+%That is, an
+%operation $op_1$ with \timestamp{} $t_1 = (ts_1, id_1, rmwc_1)$ is ordered
+%before an operation $op_2$ with \timestamp{} $t_2 = (ts_2, id_2, rmwc_2)$ if
+%$ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$ or $ts_1 = ts_2$ and $id_1 = id_2$
+%and $rmwc_1 < rmwc_2$.
 
 \sys{} avoids capturing unnecessary constraints for writes by requiring the
 coordinator of a write $w$ to choose a \timestamp{} $t_w = (ts_{precede} + 1, id, 0)$
@@ -200,8 +205,8 @@ synchronous~\cite{dls}.
 There are two logical roles for processors in \sys{}: coordinators and replicas.
 A coordinator executes the read, write, and rmw protocols by gathering information
 from a quorum and then potentially propagating new information
-to a quorum before completing. The quorum intersection property and the \timestamp{}
-assignment process ensure linearizability~\cite{linearizability}
+to a quorum before completing. The quorum intersection property and \timestamp{}
+assignment ensure linearizability~\cite{linearizability}
 
 Each coordinator is assigned a unique $id$ on startup. For each object
 $o \in O$, each replica maintain a value $v[o]$ and a \timestamp{} $t[o]$
@@ -368,12 +373,10 @@ that the semantics of each operation are respected in this ordering. We sketch
 the proof of correctness below, but omit a more detailed proof due to space constraints.
 
 \begin{proof}
-Construct an order on operations based on the lexicographical
-order of their \timestamp{}s (reads are assigned the same \timestamp{} as the
-operation that they read). If multiple reads observe the same operation,
+Construct an order based on the lexicographical
+order of \timestamp{}s of operations. If multiple reads observe the same operation,
 ties can be broken arbitrarily by time of completion. This order respects the
-semantics of read and rmw operations, as these operations appear immediately
-after the operations that they read.
+semantics of read and rmw operations by construction.
 
 Now consider two operations $op_1$ and $op_2$ such that $op_1$ completes before
 $op_2$ is invoked in real-time. The quorum intersection property ensures that
@@ -383,8 +386,8 @@ will choose a \timestamp{} that is greater than the \timestamp{} returned from $
 if $op_1$ is a write or rmw and this implies that $op_1$ is before $op_2$ in
 our constructed order. Otherwise, $op_1$ is a read and the coordinator choose
 a \timestamp{} greater than or equal to the \timestamp{} returned from $s$.
-Since $op_1$ completes before $op_2$ is invoked, $op_1$ is ordered before $op_2$
-in the constructed order.
+Since $op_1$ completes before $op_2$ is invoked, $op_1$ is before $op_2$
+in the order.
 
 All that remains is to prove that no two write and rmw operations are assigned
 the same \timestamp{}. Write operations can only have the same \timestamp{} if
@@ -418,6 +421,7 @@ respectively. There are two cases:
     ballot $b_1 < b_2$, which is a contradiction.}
     \vspace{-2ex}
 \end{itemize}
+  \vspace{-2ex}
 \end{proof}
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 

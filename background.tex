@@ -25,9 +25,10 @@ On the other hand, the impossibility result typically manifests itself as ineffi
 protocols that impact their practical performance. For example, MultiPaxos~\cite{paxos}
 routes all commands through a leader that can decide the positions of the commands
 after a single round of communication. Serializing commands through a single replica
-shifts the difficulty of solving consensus off the common path to the infrequent
-cases when multiple replicas simultaneously believe themselves to be the leader.
-Yet this design also constrains normal case performance in systems replicated
+%shifts the difficulty of solving consensus off the common path to the infrequent
+%cases when multiple replicas simultaneously believe themselves to be the leader.
+%Yet this design also
+constrains normal case performance in systems replicated
 over a wide-area network: (i) the leader is a bottleneck~\cite{chubby} and (ii)
 clients not co-located with the leader incur an extra wide-area round trip
 to send their commands to the leader.
@@ -38,11 +39,13 @@ replica to decide the position of a command in a single round trip when there ar
 no concurrent commands that target the same state (i.e., that are \emph{conflicting}).
 However, unless conflicting concurrent commands are observed in the same order at
 all replicas involved with both decisions, the process will take two rounds.
-Even when a command commits in one round, if it reads state, then before the replica returns
-to the client, it needs to execute all the commands that precede it. This can cause
-delays when preceding commands have not yet arrived at the executing replica from
-other replicas.
-
+Even when a command commits in one round, if it commands that read state may
+need to wait to execute due to in-flight dependencies.
+% CUT FOR SPACE
+%then before the replica returns
+%to the client, it needs to execute all the commands that precede it. This can cause
+%delays when preceding commands have not yet arrived at the executing replica from
+%other replicas.
 \paragraph{The promise of shared registers.} Shared register protocols can replicate
 data in asynchronous systems with strong consistency and liveness. They are an attractive alternative
 to state-machine replication via consensus when  building a geo-replicated storage system
