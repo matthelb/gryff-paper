@@ -1,101 +1,133 @@
 \section{Proxying Operations}
 \label{sec:proxy}
-\sys{}'s read, write, and rmw coordinator protocols can be executed directly by clients. Doing
-so provides a number of benefits:
+\sys{}'s coordinator protocols can be executed either directly by clients or
+indirectly through participants that act as proxies for client requests. In
+geo-replicated settings, the benefits of coordinating operations via participants
+outweighs the drawbacks, so we enable this design choice for all of our experiments (\S\ref{sec:eval}).
+
+\subsection{To Proxy or Not to Proxy?}
+Proxying operations at participants has a number of drawbacks:
 \begin{itemize}
-  \item{Coordinators share their fate with clients. If a coordinator fails in the middle of executing
-    an operation, we require no special error handling to retry the operation with another coordinator
-    because the client invoking the operation has also (permanently) failed.}
-  \item{No additional roundtrip is needed to forward an operation to a server and to forward
-    the result back to the invoking client. In low-latency settings, such as intra-datacenter
-    replication, this additional roundtrip is equally as costly as the roundtrips required
+  \item{Coordinators no longer share their fate with clients, so additional fault
+    tolerance mechanisms are required to handle coordinator failures. In contrast,
+    when clients coordinate their own operations, nothing needs to be done when
+    a coordinator fails because the invoking client has also (permanently) failed.}
+  \item{An additional round trip is required in the normal case to forward an
+    operation to a participant and to forward the result back to the invoking
+    client. In low-latency settings, such as intra-datacenter replication,
+    this additional round trip is equally as costly as the round trips required
     for the coordinator protocols.}
-  \item{Servers act purely as passive participants in each of the read, write and rmw protocols.
-    This means that each server processes fewer messages than if servers were proxying and coordinating
-    client operations.}
 \end{itemize}
 
-The coordinator protocols can also be executed by the servers by requiring clients to forward their
-operations to a fixed (typically the closest) server. Proxying also provides a number of benefits:
+However, proxying also offers some benefits:
 \begin{itemize}
-  \item{Servers need only maintain persistent connections between themselves and, in the normal case,
-    the clients from which they will be forwarded requests. This avoids the overhead of having hundreds
-    of open connections to every client in the system.}
-  \item{Ballot numbers can be chosen more intelligently since, outside of network partitions,
-    servers receive the most up-to-date ballot information in Prepare and Accept messages for
-    each rmw that is executed. Without proxying rmws at servers, client coordinators may often
-    fail to receive enough Promises in the first Prepare round due to rmws that have been executed
-    by other coordinators since the client coordinator last executed a rmw.}
+  \item{Participants need only maintain persistent connections between
+    themselves and, in the normal case, the clients from which they will be
+    forwarded requests. In a geo-replicated setting, there is typically one
+    participant in each data center and the clients in that data center need only
+    have active connections to the local participant.}
+  \item{Ballot numbers for the rmw protocol can be chosen more intelligently
+    since, outside of network partitions, participants receive the most
+    up-to-date ballots in \textit{Prepare} and \textit{Accept} messages for
+    each rmw that is executed. When clients coordinate rmws, they may often
+    fail to receive enough promises in the first prepare phase due to a ballot
+    number that is too small.}
 \end{itemize}
-In addition to the aforementioned benefits, with proxying there is a simple modification that we
-can make to the read protocol that will increase the number of times reads can complete after a
-single round trip. When a server $s$ receives a $Read(o)$ request from a client, it can include
-in its $Read1$ messages its current value $v[o]$ and current tag $\tau[o]$ for $o$. Upon receiving
-a $Read1$ message with this additional information, a server $s'$ can $\textsc{Apply}$ the value
-and tag for $o$ before returning its current value and tag. This has the effect of ensuring that
-every server which receives the $Read1$ messages from $s$ will have a tag (and the associated value)
-at least as large as the current tag (resp. value) at $s$. Finally, when $s$ receives $Read1Resp$
-messages from a quorum of servers, it can $\textsc{Apply}$ the maximum tag $\tau_{max}$ and
-associated value $v_{max}$ to itself before determining whether or not a second round is needed.
 
-When the coordinating server $s$ has seen the most up-to-date value and tag for $o$, the read
-is guaranteed to be fast because the tag and value is propagated to a quorum of servers with
-the $Read1$ messages. Even when $s$ has not seen the most up-to-date value, the read can be
-fast when the first $\lceil\frac{n}{2}\rceil-1$ responses that $s$ receives contain the same
-tag and value because $s$ adopts this tag and value before the second round decision point.
+Later in this section, we describe how the first drawback can be mitigated with
+very little overhead (\S\ref{sec:proxy-faults}). The second drawback is
+inconsequential when the communication delay between participants significantly
+exceeds the communication delay between clients and at least one participant,
+as is the case in geo-replicated settings. Thus, even without making adjustments
+to the core coordinator protocols, the benefits of proxying outweigh the drawbacks.
 
-Interestingly, this modification allows \sys{} to always provide one wide-area round trip
-reads when $n=3$ since the coordinating server and any single other server comprise a quorum.
-This optimization is, in some sense, the dual of the optimization that EPaxos~\cite{epaxos}
-uses to always provide one wide-area round trip writes when $n=3$. In both cases, the
-coordinating server and the other server in the quorum can adopt the state provided by the
-opposing server so that the quorum always contains the same state at the end of the first
-round.
+\subsection{Proxying Increases Fast Read Rate}
+Perhaps the largest benefit to proxying is that simple modifications to the read
+protocol can leverage the co-location of coordinators and participants to increase
+the likelihood that reads complete in a single round trip from coordinator to
+participants.
 
-\paragraph{Handling Failures}
+\paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
+for $o$, the proxy can include in the $Read1$ messages its current value $v[o]$
+and current \timestamp{} $t[o]$. Upon receiving a $Read1$ message with this
+additional information, a participant can apply the value and \timestamp{} for
+$o$ before returning its current value and \timestamp{}. This has the effect of
+ensuring that every participant that receives the $Read1$ messages will have a
+\timestamp{} (and the associated value) at least as large as the current \timestamp{}
+at the proxy.
+
+When the proxy has observed the most up-to-date value and tag for
+$o$, the read is guaranteed to be fast because the tag and value is propagated
+to a quorum with the $Read1$ messages. When the $Read1Reply$ messages return to
+the proxy, every message in the quorum will contain the same \timestamp{}
+and the read can complete.
+
+\paragraph{Updating the coordinator's metadata.} The proxy can also apply the
+values and tags that it receives in $Read1Reply$ messages as it receives them
+and before it makes the decision whether or not to complete the read after the
+first phase. If the first $\lceil\frac{n}{2}\rceil-1$ replies that the proxy
+receives contain the same \timestamp{}, then the read can complete regardless
+of the \timestamp{} at the proxy at the time the read was first invoked.
+
+These two modifications combined ensure that reads coordinated by a proxy $s$
+only take two phases when there is a concurrent write that arrives at the
+$\lceil\frac{n}{2}\rceil-1$ nearest participants to $s$ in an order that interleaves
+with the $Read1$ messages from $s$.
+
+\paragraph{Always fast reads when $n=3$.} Interestingly, this modification allows
+\sys{} to always provide one wide-area round trip reads when $n=3$ since the proxy
+and any single other participant comprise a quorum. This optimization is, in
+some sense, the dual of the optimization that EPaxos~\cite{epaxos} uses to
+always provide one wide-area round trip writes when $n=3$. In both cases, the
+coordinator and the participant in the quorum adopt each other's state so that
+the quorum always contains the same state at the end of the first phase.
+
+\subsection{Fault Tolerance}
+\label{sec:proxy-faults}
 Since coordinators no longer share their fate with clients, a client may forward its
-operation to another server if it times out waiting for a response from a server to
-which it previously forward its operation. 
+operation to another participant if it times out waiting for a response from a
+participant to which it previously forwarded its operation. 
 
-Read operations need no special handling since they are idempotent. A backup coordinator
-may reexecute the read regardless of when the failed coordinator failed.
+\paragraph{Reads \& Writes.} Read operations need no special handling since
+they are idempotent. A backup coordinator may reexecute the read regardless of
+when the original coordinator failed or whether or not the original coordinator
+failed at all.
 
 Write operations require a simple modification to ensure that a write is not partially
-executed with some tag $\tau$ and then later reexecuted with a larger tag $\tau'>\tau$.
-Before a server coordinator sends out $Write2$ messages for the second round, it must
-forward the tag $\tau$ that it assigned to the write operation to the invoking client
-and wait for an acknowledgment. Then there are two cases: (i) the client times out
-before receiving $\tau$ and (ii) the client times out after receiving $\tau$. In the
-former case, the client can forward its write operation to a new coordinator without
+executed with some \timestamp{} $t$ and then later reexecuted with a larger \timestamp{} $t'>t$.
+Before a proxy sends out $Write2$ messages, it must forward the \timestamp{} $t$
+that it assigned to the write to the invoking client and wait for an
+acknowledgment. Then there are two cases: (i) the client times out
+before receiving $t$ and (ii) the client times out after receiving $t$. In the
+former case, the client can forward its write to a new coordinator without
 any additional information, as the failed coordinator must have failed before it
-sent out any write messages containing $\tau$. In effect, this allows the new coordinator
-to choose the actual tag that will be assigned to the write. In the latter case, the
-client must forward its write operation to a new coordinator with $\tau$. The new
-coordinator then starts coordinating from the beginning of the second phase by
-using $\tau$.
+sent out any write messages containing $t$. In effect, the new coordinator
+chooses the actual \timestamp{} that will be assigned to the write. In the
+latter case, the client must forward its write to a new coordinator with $t$.
+The new coordinator then starts from the beginning of the second
+phase by using $t$.
 
-RMW operations also require a modification to ensure that they are not executed
-multiple times by different coordinators.
-$Prepare$ and $Propose$
-messages must include an additional field that is a unique request id generated
-by the client invoking the rmw. Before a server clears its accepted proposal when
-receiving a $Commit$, it must map the accepted proposal to the corresponding unique
-request id generated for the rmw to which the accepted proposal pertains.
-If the rmw was not yet accepted at 
-a quorum of servers when the failed coordinator failed, it is safe for a backup
-coordinator to reexecute the rmw and propose it at a different tag. Otherwise,
-the backup coordinator is guaranteed to observe the accepted proposal at more
-than zero servers. If any of the servers contain the accepted proposal in the
-recovery data structure, the backup coordinator needs to redo the commit
-phase before returning the result to the client. Otherwise, the backup
-coordinator will redo the propose phase with the accepted proposal. In either
+\paragraph{RMWs require extra state.} RMW operations also require a modification
+to ensure that they are not executed multiple times by different coordinators.
+\textit{Prepare} and \textit{Propose} messages must include a unique request id
+generated by the invoking client. Before a participant resets its accepted
+proposal when receiving a \textit{Commit}, it must map the accepted proposal to
+the corresponding unique request id in a recovery map.
+
+If the rmw was not yet accepted at a quorum when the failed coordinator failed,
+it is safe for a backup coordinator to reexecute the rmw with a different
+\timestamp{}. Otherwise, the backup coordinator is guaranteed to observe the
+accepted proposal at more than zero participants. If any of the participants
+contain the accepted proposal in the recovery map, the backup
+coordinator needs to redo the commit phase before returning the result to the
+client. Otherwise, the backup coordinator will redo the propose phase with the accepted proposal. In either
 case, the rmw will only be assigned a single tag.
 
-Note that the recovery data structure requires additional memory at each server
-proportional to the number of clients. This is unavoidable to ensure exactly-once
+Note that the recovery map requires additional memory at each server proportional
+to the number of clients. This is unavoidable to ensure exactly-once
 semantics \mb{too strong? i don't have a proof, but i can cite a well known
 paper that does the same thing}, but the approach is asymptotically equivalent
-to other systems that provide the same semantics~\cite{rifl}. As with other
-systems, the recovery data structure can be garbage collected when clients
-issue operations following the rmw, as this indicates to the servers that
-the client has acknowledged the completion of the rmw.
+to other systems~\cite{rifl}. As in these other systems, the recovery map can
+be garbage collected when clients issue operations following the rmw, as this
+indicates to the servers that the client has acknowledged the completion of the
+rmw.

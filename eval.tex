@@ -88,8 +88,10 @@ path quorum contains a slow or failed replica, but this should not happen
 frequently.
 
 We implemented \sys{} in Go using the framework from EPaxos to facilitate
-apples-to-apples comparisons between protocols. The framework includes an
-implementation of MultiPaxos, which we use in our experiments.
+apples-to-apples comparisons between protocols. Our \sys{} implementation proxies
+client requests at local participants, but does not include the fault tolerance
+mechanisms for writes and rmws. The framework also includes an implementation
+of MultiPaxos, which we use in our experiments.
 
 \subsection{Experimental Setup}
 \begin{figure}
