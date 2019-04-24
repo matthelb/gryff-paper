@@ -1,10 +1,10 @@
 \DontPrintSemicolon
 \textbf{send} $Read1(o)$ to all $s \in S$\;
-\textbf{wait} until receive $Read1Reply(v_s,\tau_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
-$\tau_{max} \gets \max_{s\in Q} \tau_s$\;
-$v \gets v_s: \tau_s = \tau_{max}$\; \label{lst:line:read-max-ts}
-\If{$\exists s \in Q: \tau_s \neq \tau_{max}$}{ \label{lst:line:read-2-cond}
-  \textbf{send} $Read2(o,v,\tau_{max})$ to all $s \in S$\;
+\textbf{wait} until receive $Read1Reply(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
+$t_{max} \gets \max_{s\in Q} t_s$\;
+$v \gets v_s: t_s = t_{max}$\; \label{lst:line:read-max-ts}
+\If{$\exists s \in Q: t_s \neq t_{max}$}{ \label{lst:line:read-2-cond}
+  \textbf{send} $Read2(o,v,t_{max})$ to all $s \in S$\;
   \textbf{wait} until receive $Read2Reply$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\;
 }
 \Return $v$

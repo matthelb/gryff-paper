@@ -76,10 +76,10 @@ write in the chosen total order is irrelevant to the effect of the write.
 
 ABD~\cite{abd}, the canonical shared register protocol, leverages write semantics
 to implement linearizable read and write operations. In the protocol,
-each operation is assigned a tag $\tau = (ts, id)$ where $ts$ is a logical
+each operation is assigned a tag $t = (ts, id)$ where $ts$ is a logical
 timestamp and $id$ is the identifier of the coordinator of the operation. Operations
-are ordered based on the lexicographical order of their tags, so $op_1$ with tag $\tau_1 = (ts_1, id_1)$ comes
-before $op_2$ with tag $\tau_2 = (ts_2, id_2)$ if $ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$. If two writes are assigned tags with the
+are ordered based on the lexicographical order of their tags, so $op_1$ with tag $t_1 = (ts_1, id_1)$ comes
+before $op_2$ with tag $t_2 = (ts_2, id_2)$ if $ts_1 < ts_2$ or $ts_1 = ts_2$ and $id_1 < id_2$. If two writes are assigned tags with the
 same logical timestamps, their ordering is arbitrarily determined by the identifiers
 of their coordinators. Such an efficient strategy is only possible because write operation
 semantics are unaffected by preceding operations.
@@ -111,12 +111,12 @@ constraints to the ordering of read or write operations, as in Figure~\ref{fig:w
 
 %The ABD protocol~\cite{abd} is a shared register protocol that leverages this observation
 %to effortlessly resolve the ordering of concurrent write operations. ABD assigns a write
-%a tag $\tau = (ts, cid)$ where $ts$ is a logical timestamp and $cid$ is the id of the
+%a tag $t = (ts, cid)$ where $ts$ is a logical timestamp and $cid$ is the id of the
 %client that executed the write. In order to choose
 %a logical timestamp, utilizes the quorum intersection property by first reading from
 %a quorum of servers the largest timestamp that each server has observed. The write
 %is then assigned a timestamp that is greater than any of the timestamps returned
-%in the quorum. The write along with $\tau$ is finally propagated to a second, possibly
+%in the quorum. The write along with $t$ is finally propagated to a second, possibly
 %the same, quorum of servers. The quorum intersection property ensures that any
 %two writes that are ordered in real-time (i.e., that are not concurrent) will be
 %assigned logical timestamps consistent with their real-time order. This is because
@@ -129,7 +129,7 @@ constraints to the ordering of read or write operations, as in Figure~\ref{fig:w
 %the observation that the semantics of writes allow them to be arbitrarily ordered to
 %resolve the ordering without any additional steps or phases in its write protocol.
 %Instead, it simply prescribes that $cid$ be used to break logical timestamp ties.
-%Thus, $\tau_1 < \tau_2 \iff ts_1 < ts_2 \lor ts_1 = ts_2 \land cid_1 < cid_2$.
+%Thus, $t_1 < t_2 \iff ts_1 < ts_2 \lor ts_1 = ts_2 \land cid_1 < cid_2$.
 %In the execution from Figure~\ref{fig:write-order},
 %if ABD assigns $w_2$ and $w_3$ the same logical timestamp, $w_2$ would be ordered
 %before $w_3$ because the id of the client that executed $w_2$ is less than the id of
@@ -191,7 +191,7 @@ only effects the performance of concurrent rmws.
 %\end{figure}
 %This ordering is
 %demonstrated in Figure~\ref{fig:cytokinetic}. A dot at location $(x,y)$ in the graph
-%represents an update with tag $\tau=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$.
+%represents an update with tag $t=(ts,cid,rmwc)$ such that $y=(ts,cid)$ and $x=rmwc$.
 %RMWs are located directly to the right of their base updates while writes proceed downward.
 %The ordering of all updates based on the ordering of their tags (shown with arrows)
 %consequently respects the semantics of rmws.
@@ -227,10 +227,11 @@ assignment process ensure linearizability.
 Each coordinator is assigned a unique $id$ on startup. For each object
 $o \in O$, each participant maintain a value $v[o]$ and a \timestamp{} $t[o]$
 representing the current value for the object and the \timestamp{} associated with the
-update that wrote the value, respectively. In addition, for each object, a server
+update that wrote the value, respectively. In addition, for each object, a participant
 maintains a ballot $b_{promised}[o]$ and an accepted proposal $accepted[o]$ that
 are used in the rmw protocol to prevent two rmws from reading and modifying the same
-value.
+value. For clarity, $v[o]$ and $accepted[o]$ are initialized to $\bot$, $b_{promised}$
+is initialized to $0$, and $t[o]$ is initialized to $(0,0,0)$ for all $o \in O$.
 
 %In each of the three protocols, participants receive messages with \timestamp{}s
 %and their associated values for a given object $o$. Upon receiving these messages, the participants
@@ -262,7 +263,7 @@ the semantics of each operation type. Figures~\ref{alg:read-coordinator}
 and~\ref{alg:write-coordinator} show pseudocode for coordinators of reads and
 writes, respectively.
 
-\paragraph{Read Phase 1} There are at most two phases. In the first phase, the
+\paragraph{Read Phase 1.} There are at most two phases. In the first phase, the
 coordinator sends \textit{Read1} messages to all of the participants to determine the
 current \timestamp{} for $o$. When a participant receives
 a $Read1$ message, it responds with its current \timestamp{} and its current
@@ -271,7 +272,7 @@ quorum of participants. It determines the value to return by computing the
 maximum \timestamp{} out of the \timestamp{}s returned by participants in the quorum and choosing
 the value associated with that \timestamp{}.
 
-\paragraph{Read Phase 2} To ensure that operations invoked after the read completes are ordered after
+\paragraph{Read Phase 2.} To ensure that operations invoked after the read completes are ordered after
 the read, the coordinator must know that the chosen value
 and \timestamp{} exist on a quorum of participants before it completes.
 If every participant in the quorum from the first phase returned the same
@@ -288,7 +289,7 @@ tail latency. Sections~\ref{sec:proxy} and~\ref{sec:consistency} describe
 two separate modifications that allow reads to always complete in a single
 phase.
 
-\paragraph{Write Phase 1 \& 2} The two phases for writes resemble the structure of the
+\paragraph{Write Phases 1 \& 2.} The two phases for writes resemble the structure of the
 phases in the read protocol. Instead of choosing a value to return, the
 coordinator of a write uses the logical timestamp of the maximum \timestamp{}
 returned in the first phase as the base for the new \timestamp{} that it will
@@ -334,56 +335,115 @@ participants and waits for a quorum of participants to reply.
 %  \input{figs/rmw-server-commit}
 %  \label{alg:rmw-server-commit}
 %\end{algorithm}
-
-A client invokes an rmw by sending an \textit{RMW} message to a server containing the
-targeted object $o$, the modifying function $f(\cdot)$, and $dep$. When a server $s$ receives
-an \textit{RMW} message, it begins a three-phase coordination process to apply the rmw
-to the state of the system. Pseudocode for the coordinator is shown in Algorithm~\ref{alg:rmw-coordinate}.
+The rmw protocol is comprised of three phases: prepare, propose,
+and commit. The prepare and propose phases resemble the first and second phases
+of single decree Paxos~\cite{paxos}, so we name them as such. In the common
+case, rmws terminate after executing each of the three phases once. However,
+concurrent rmws accessing the same object can cause a coordinator to repeat the
+coordination from the prepare phase. This is done to ensure that each rmw is
+assigned a unique \timestamp{}. Pseudocode for the coordinator is shown in
+Algorithm~\ref{alg:rmw-coordinate}.
 
 \wlnew{Can you provide a high-level summary of the protocol here? I tried and i think it might be too complex, but it's roughly basic paxos + dependency application + determine base operation in 1st (prepare) phase + 3rd commit phase on path? I think that might be worth saying, but we need to explain why the 3rd commit phase is on path for us, but not for Basic Paxos (or multi-paxos).}
 
-\paragraph{Prepare} In the first phase, the coordinator sends \textit{Prepare} messages to every
-server containing $o$, $dep$, and a unique ballot number $b$ that is larger than any ballot number
-of which the coordinator is aware. When a server receives a \textit{Prepare} message (Algorithm~\ref{alg:rmw-server-prepare}),
-it applies $dep$ and promises to not accept any proposals with ballot smaller than $b$, unless it has
-already promised to do so with a higher ballot $b_{promised}[o] > b$. It then responds with
-$b_{promised}[o]$, its current value and tag for $o$, and the current proposal it has accepted
+\paragraph{Prepare Phase.} The coordinator sends \textit{Prepare} messages to every
+participant containing the targeted object $o$ and a unique ballot number $b$ that is
+larger than any ballot number that the coordinator has seen. When a participant 
+receives a \textit{Prepare} message, it promises to not accept any proposals
+with ballot smaller than $b$ unless it has already promised to do so with a
+higher ballot $b_{promised}[o] > b$. It then responds with $b_{promised}[o]$,
+its current value and \timestamp{} for $o$, and the current proposal it has accepted
 for $o$. When the coordinator receives promises from a quorum, it continues
 to the second phase.
 
-\paragraph{Propose} The coordinator determines if it can propose its own rmw or if it must
-finish an outstanding operation by examining the set of accepted proposals returned in responses during
-the prepare phase. If any server that responded already has an accepted proposal for $o$, the coordinator
-must propose the accepted proposal corresponding to the highest ballot number. Otherwise, it is free to
-propose its own rmw.
+\paragraph{Propose Phase.} The coordinator determines if it can propose its own
+rmw or if there is an outstanding unfinished rmw from another coordinator
+by examining the set of accepted proposals returned in responses during
+the prepare phase. If no participant that responded has already has an accepted
+proposal for $o$, the coordinator can form a proposal for its own rmw with the
+old value, new value, and the new \timestamp{} (Line~\ref{lst:line:rmw-tag}
+of Algorithm~\ref{alg:rmw-coordinate}). The coordinator sends this proposal
+to each participant.
 
-To construct its own proposal, the coordinator first determines
-the maximum tag $\tau_{max} = (ts_{max},id_{max},rmwc_{max}) = \max_{s \in Q} \tau_s$ contained in the
-responses from the first phase. The update $u_{base}$ corresponding to $\tau_{max}$ is the base update
-of the rmw. To ensure that the rmw is ordered immediately after $u_{base}$ in a total order
-of all operations, the coordinator generates a tag $\tau' = (ts_{max},id_{max},rmwc_{max}+1)$.
-Next, the coordinator determines the new value $v' = f(v)$ for $o$ by applying the modifying function
-$f$ to the value $v$ written by $u_{base}$. The promised ballot $b$, $\tau'$, and $v'$ comprise the
-\emph{proposal} that the coordinator then sends in a \textit{Propose} message to every server.
+Upon receiving a \textit{Propose} message a participant accepts the proposal
+by setting $accepted[o]$ to $(b,v,v',t')$ only if $b$ is as large as any promises
+the serve has previously made. If the coordinator receives affirmative
+\textit{Accept} messages from a quorum, it continues to the third phase.
 
-Upon receiving a \textit{Propose} message (Algorithm~\ref{alg:rmw-server-propose}), a server accepts the proposal
-by setting $accepted[o]$ to $(b,v',\tau')$ only if $b$ is as large as any promises the serve has previously
-made. If the coordinator receives affirmative \textit{Accept} messages from a quorum, it continues to the third phase.
+\paragraph{Commit Phase.} The coordinator sends \textit{Commit} messages to every
+participant containing $o$, $v'$, and $t'$. When a participant receives a
+\textit{Commit} message it applies $(o,v',t')$. In addition, it resets its
+accepted proposal $accepted[o]$ to $\bot$ if the \textit{Commit} message contains
+a \timestamp{} larger than the current \timestamp{}.
 
-\paragraph{Commit} The coordinator sends \textit{Commit} messages to every server containing $o$, $v'$, and $\tau'$.
-When a server receives a \textit{Commit} message (Algorithm~\ref{alg:rmw-server-commit}), it applies $(o,v',\tau')$.
-In addition, it resets its accepted proposal $accepted[o]$ if the \textit{Commit} message is for the accepted
-proposal or some proposal with a larger tag. The coordinator returns a response to the client that invoked the
-rmw once it receives a quorum of acknowledgements for its committed proposal.
-
-The coordinator may not be able to commit the rmw in the first
+\paragraph{Retries.} The coordinator may not be able to commit the rmw in the first
 iteration of the three-phase protocol. For example, during the prepare phase, the coordinator
 may be unable to extract promises from a quorum for its ballot $b$ because another
 coordinator already extracted a quorum of promises with a higher ballot $b' > b$; or during the propose
 phase, the coordinator may not be allowed to propose its own rmw because
 a response in the first phase returned an accepted proposal. In general, the coordinator
-must restart coordination when it fails to commit its own operation (taking care to propose
-and commit any outstanding proposals before restarting).
+must restart coordination when it fails to commit its own operation.
+
+In order to make some progress, a coordinator can propose the proposal with the
+maximum ballot number that it receives in the prepare phase. As an optimization
+for the normal case, we only do so if the coordinator is on its second attempt
+or higher for executing the rmw.
+
+\subsection{Correctness}
+\sys{} provides linearizability for read, write, and rmw operations, which requires
+that operations appear to be ordered consistently with their real-time order and
+that the semantics of each operation are respected in this ordering. We sketch
+the proof of correctness below, but omit a more detailed proof due to space constraints.
+
+\textit{Proof.}~~Construct an order on operations based on the lexicographical
+order of their \timestamp{}s (reads are assigned the same \timestamp{} as the
+operation that they read). If multiple reads observe the same operation,
+ties can be broken arbitrarily by time of completion. By construction,
+this order respects the semantics of read and rmw operations, as these operations
+appear immediately after the operations that they read.
+
+Now consider two operations $op_1$ and $op_2$ such that $op_1$ completes before
+$op_2$ is invoked in real-time. The quorum intersection property ensures that
+at least one participant $s$ that receives a message from the last phase of $op_1$
+also receives a message from the first phase of $op_2$. The coordinator of $op_2$
+will choose a \timestamp{} that is greater than the \timestamp{} returned from $s$
+if $op_1$ is a write or rmw and this implies that $op_1$ is before $op_2$ in
+our constructed order. Otherwise, $op_1$ is a read and the coordinator choose
+a \timestamp{} greater than or equal to the \timestamp{} returned from $s$.
+Since $op_1$ completes before $op_2$ is invoked, $op_1$ is ordered before $op_2$
+in our constructed order.
+
+All that remains is to prove that no two write and rmw operations are assigned
+the same \timestamp{}. Write operations can only have the same \timestamp{} if
+they are executed by the same coordinator, but a coordinator will only execute
+one write at a time. If writes are ordered in real-time, the quorum intersection
+property and the \timestamp{} generation procedure ensures that they have different
+logical timestamps. Writes also cannot have the same \timestamp{} as rmws
+because the rmw counter is $0$ for writes and nonzero for rmws.
+
+Finally, consider two rmws $rmw_1$ and $rmw_2$ whose coordinators
+are $s_1$ and $s_2$ respectively. Assume for a contradiction that
+$t_{rmw_1} = t_{rmw_2}$. Without loss of generality, assume that the ballot
+number $b_1$ for $rmw_1$ is less than the ballot number $b_2$ for $rmw_2$.
+
+Coordinator $s_2$ received $\textit{Promise}$ messages for $b_2$ from a
+quorum and coordinator $s_1$ received $\textit{Accept}$ messages for $b_1$ from
+a quorum, so some participant $s$ sent both a promise and accept.
+There are two cases:
+\begin{itemize}
+  \item{$s$ received a $\textit{Prepare}$ message for $b_2$ after receiving an
+    $\textit{Accept}$ message for $b_1$: there are two sub cases. (1) If $s$
+    received the $\textit{Prepare}$ message after it received a $\textit{Commit}$
+    message for $b_1$, then $s$ returns a \timestamp{} $t \geq t_{rmw_1}$ to
+    $s_2$ and $s_2$ chooses a \timestamp{} $t_{rmw_2} > t$, which is a contradiction. (2)
+    If $s$ received the $\textit{Prepare}$ message before it receives a
+    $\textit{Commit}$ message for $b_1$, then $s$ returns $rmw_1$ as an accepted
+    proposal and $s_2$ cannot propose $rmw_1$ for $b_2$, which is a contradiction.}
+  \item{$s$ received a $\textit{Prepare}$ message for $b_2$ before receiving an
+    $\textit{Accept}$ message for $b_1$: $s$ promises to not accept any proposals
+    with ballot smaller than $b_2$. However, $s$ later accepts a proposal with
+    ballot $b_1 < b_2$, which is a contradiction.}
+\end{itemize}
 
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 
