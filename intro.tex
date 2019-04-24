@@ -26,8 +26,8 @@ don't. See comment about ``asynchrony'' below.\\
 \section{Introduction}
 \label{sec:intro}
 Large-scale web applications rely on replication to provide the abstraction
-of highly available storage in the presence of individual storage server 
-failures. Increasingly, application developers are turning to storage systems that
+of highly available storage in the presence of replica 
+failures. Increasingly, developers are turning to storage systems that
 provide strong consistency because it reduces the complexity of implementing
 correct applications. Recent systems from both academia~\cite{scatter,ramcloud,nopaxos,netchain,fastandstrong} and
 industry~\cite{spanner,megastore,cockroachdb,etcd,azure} demonstrate this trend.
@@ -45,18 +45,18 @@ systems, further easing the programming burden on developers.
 
 Strong consistency for geo-replicated storage, however, comes with a tradeoff
 between strong guarantees and low latency. At least one communication delay between
-storage servers is necessary to maintain a legal total order of operations~\cite{pram},
+replicas is necessary to maintain a legal total order of operations~\cite{pram},
 and in the wide-area, this communication incurs a considerable latency cost even
 in the best case. The tradeoff is more stark for tail latency, where adverse
-conditions such as network delays, slow or failed servers, and concurrent operations
+conditions such as network delays, slow or failed replicas, and concurrent operations
 further delay responses to clients.
 
 Tail latency is of particular importance for large-scale web applications, where end user
 requests for high-level application objects fan out into hundreds of sub-requests
 to storage services~\cite{tailatscale}. For example, when a user
 loads a page in a social networking service, an application server typically needs to
-invoke and wait for the completion of tens or hundreds of requests to backend storage
-servers before returning the page to the client. Only once the client receives the
+invoke and wait for the completion of tens or hundreds of requests to
+replicas before returning the page to the client. Only once the client receives the
 page can it begin loading additional assets and rendering the page. The median
 latency experienced by the end user, thus, depends on the maximum of tens or
 hundreds of operations, which is dictated by the tail of the latency distribution.
@@ -72,15 +72,15 @@ Consensus protocols demonstrate this tradeoff. Fundamentally, no protocol can so
 and guarantee termination in an asynchronous system with failures~\cite{flp}. In practice,
 this impossibility result manifests as performance inefficiencies, such as serializing
 operations through a designated leader or infrequently delaying operations for multiple
-wide-area round trips. In geo-replicated settings at scale, these inefficienices
+wide-area round trips. In geo-replicated settings at scale, these inefficiencies
 impact tail latency.
 
 Consensus, however, is not necessary for a bulk of the storage system operations
-that comprise workloads of large-scale web applications. Shared register
+in workloads of large-scale web applications. Shared register
 protocols implement strongly consistent reads and writes with strong liveness
-guarantees, even in asynchronous systems where processors can fail by crashing~\cite{abd}.
+guarantees, even in asynchronous systems with faulty processors~\cite{abd}.
 Given that stronger synchronization primitives both simplify the complexity of
-concurrent programs and are used infrequently~\cite{notesvanrenesse}, there is
+concurrent programs and are used infrequently~\cite{ccra}, there is
 an opportunity to realize performance improvements in these applications by using
 consensus only when necessary in strongly consistent storage systems.
 
@@ -92,7 +92,7 @@ worth citing them directly in the introduction due to their overlap with us?}
 
 We are not the first to make this observation: Active Quorum Systems~\cite{aqs}
 hypothesized that combining shared register protocols with consensus could
-lead to better performance without sacrificing strong sycnhronization.
+lead to better performance without sacrificing strong synchronization.
 
 Our novel insight is that consensus and shared registers can be unified
 in a way that insulates the desirable performance properties of reads and
@@ -109,8 +109,8 @@ determine consistent values without interposing on concurrent updates.
 \sys{} is our system that demonstrates this insight. It is the first implementation
 of a system that leverages the gap between consensus and shared registers to improve
 performance. \sys{} provides reads, writes, and rmws with fault tolerance in
-order to support workloads for large scale web applications. Its operations can
-be coordinated by storage servers in geo-replicated settings to reduce the
+order to support workloads for large-scale web applications. Its operations can
+be coordinated by replicas in geo-replicated settings to reduce the
 frequency that its operations incur multiple wide-area round trips.
 
 In addition, we introduce a new strong consistency model, regular sequential
@@ -123,19 +123,21 @@ provides regular sequential consistency and include this system in our evaluatio
 We implemented \sys{} in the same framework as EPaxos~\cite{epaxos} and
 MultiPaxos~\cite{paxos} and evaluated its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
-and low tail latency for workloads representative of large scale web applications~\cite{ycsb,spanner,facebooktao}
-by achieving much lower tail latency than existing systems. We also show that
-this reduction in tail latency translates to a lower median latency for end-to-end user requests.
+and low tail latency for workloads representative of large-scale web applications~\cite{ycsb,spanner,facebooktao}.
+\sys{} improves p99 read latency between $0\,$ms and $118\,$ms
+relative to EPaxos, but has $72\,$ms higher median write latency and $89\,$ms higher
+p99 write latency. This tradeoff, however, allows \sys{} to improve median
+end-to-end request latency by up to $63\,$ms.
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
   \item A novel mechanism, \timestamp{}s, that enables efficient unification of
     consensus with shared registers. (\S\ref{sec:ordering})
   \item The design (\S\ref{sec:proto}), implementation, and evaluation (\S\ref{sec:eval})
-    of \sys{}, a system that exploits these new approaches to
-    reduce the tradeoff between strong consistency and low tail latency.
+    of \sys{}, a system that uses \timestamp{}s to reduce the tradeoff between
+    strong consistency and low tail latency.
   \item A new tradeoff between linearizability and sequential consistency, regular sequential consistency,
-    that allows reads to be fast without admitting non-sequential executions. (\S\ref{sec:consistency})
+    that allows reads to always complete in 1 RTT without admitting non-sequential executions. (\S\ref{sec:consistency})
 \end{itemize}
 
 \wlnew{Propose making 3rd bullet ``The design, implementation, and evaluation of...'' and cutting the 4th bullet. We just said we did an eval, and I now think of eval as more a necessary thing for the first 3 bullets than a contribution that stands on its own. Plus saves space.

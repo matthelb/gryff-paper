@@ -12,7 +12,7 @@ set ylabel 'Fraction of Writes'
 set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf'
 load 'figs/eval/sosp/styles.gpi'
-plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-24-01-45-22/out/plots/aggregate-w-norm.csv' title "TUPAQ-Lin" ls 1 with linespoints, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-24-01-40-33/out/plots/aggregate-w-norm.csv' title "TUPAQ-RS" ls 2 with linespoints, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-19-04-28/out/plots/aggregate-w-norm.csv' title "EPaxos" ls 3 with linespoints, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-19-07-57/out/plots/aggregate-w-norm.csv' title "MultiPaxos" ls 4 with linespoints
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-24-01-45-22/out/plots/aggregate-w-norm.csv' title "TL" ls 1 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-24-01-40-33/out/plots/aggregate-w-norm.csv' title "TRS" ls 2 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-19-04-28/out/plots/aggregate-w-norm.csv' title "E" ls 3 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-18-57-21/2019-04-21-19-07-57/out/plots/aggregate-w-norm.csv' title "M" ls 4 with linespoints

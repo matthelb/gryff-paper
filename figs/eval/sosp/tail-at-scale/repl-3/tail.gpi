@@ -9,7 +9,7 @@ set yrange [60:180]
 set ytics 60,30,180
 set xrange [0:105]
 set xtics 0,30,105
-set terminal pdf size 10,6 enhanced dashed font 'DejaVu Sans,32'
+set terminal pdf size 12,6 enhanced dashed font 'DejaVu Sans,32'
 set style line 1 pointinterval 1
 set style line 2 pointinterval 1
 set style line 3 pointinterval 1

@@ -1,19 +1,19 @@
 \section{Proxying Operations}
 \label{sec:proxy}
 \sys{}'s coordinator protocols can be executed either directly by clients or
-indirectly through participants that act as proxies for client requests. In
-geo-replicated settings, the benefits of coordinating operations via participants
-outweighs the drawbacks, so we enable this design choice for all of our experiments (\S\ref{sec:eval}).
+indirectly through replicas that act as proxies for client requests. In
+geo-replicated settings, the benefits of coordinating operations via replicas
+outweighs the drawbacks, so we enable this during experiments (\S\ref{sec:eval}).
 
 \subsection{To Proxy or Not to Proxy?}
-Proxying operations at participants has a number of drawbacks:
+Proxying operations at replicas has a number of drawbacks:
 \begin{itemize}
   \item{Coordinators no longer share their fate with clients, so additional fault
     tolerance mechanisms are required to handle coordinator failures. In contrast,
     when clients coordinate their own operations, nothing needs to be done when
     a coordinator fails because the invoking client has also (permanently) failed.}
   \item{An additional round trip is required in the normal case to forward an
-    operation to a participant and to forward the result back to the invoking
+    operation to a replica and to forward the result back to the invoking
     client. In low-latency settings, such as intra-datacenter replication,
     this additional round trip is equally as costly as the round trips required
     for the coordinator protocols.}
@@ -24,10 +24,10 @@ However, proxying also offers some benefits:
   \item{Participants need only maintain persistent connections between
     themselves and, in the normal case, the clients from which they will be
     forwarded requests. In a geo-replicated setting, there is typically one
-    participant in each data center and the clients in that data center need only
-    have active connections to the local participant.}
+    replica in each data center and the clients in that data center need only
+    have active connections to the local replica.}
   \item{Ballot numbers for the rmw protocol can be chosen more intelligently
-    since, outside of network partitions, participants receive the most
+    since, outside of network partitions, replicas receive the most
     up-to-date ballots in \textit{Prepare} and \textit{Accept} messages for
     each rmw that is executed. When clients coordinate rmws, they may often
     fail to receive enough promises in the first prepare phase due to a ballot
@@ -36,23 +36,23 @@ However, proxying also offers some benefits:
 
 Later in this section, we describe how the first drawback can be mitigated with
 very little overhead (\S\ref{sec:proxy-faults}). The second drawback is
-inconsequential when the communication delay between participants significantly
-exceeds the communication delay between clients and at least one participant,
+inconsequential when the communication delay between replicas significantly
+exceeds the communication delay between clients and at least one replica,
 as is the case in geo-replicated settings. Thus, even without making adjustments
 to the core coordinator protocols, the benefits of proxying outweigh the drawbacks.
 
 \subsection{Proxying Increases Fast Read Rate}
 Perhaps the largest benefit to proxying is that simple modifications to the read
-protocol can leverage the co-location of coordinators and participants to increase
+protocol can leverage the co-location of coordinators and replicas to increase
 the likelihood that reads complete in a single round trip from coordinator to
-participants.
+replicas.
 
 \paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
 for $o$, the proxy can include in the $Read1$ messages its current value $v[o]$
 and current \timestamp{} $t[o]$. Upon receiving a $Read1$ message with this
-additional information, a participant can apply the value and \timestamp{} for
+additional information, a replica can apply the value and \timestamp{} for
 $o$ before returning its current value and \timestamp{}. This has the effect of
-ensuring that every participant that receives the $Read1$ messages will have a
+ensuring that every replica that receives the $Read1$ messages will have a
 \timestamp{} (and the associated value) at least as large as the current \timestamp{}
 at the proxy.
 
@@ -69,32 +69,32 @@ first phase. If the first $\lceil\frac{n}{2}\rceil-1$ replies that the proxy
 receives contain the same \timestamp{}, then the read can complete regardless
 of the \timestamp{} at the proxy at the time the read was first invoked.
 
-These two modifications combined ensure that reads coordinated by a proxy $s$
+These two modifications ensure that reads coordinated by a proxy $s$
 only take two phases when there is a concurrent write that arrives at the
-$\lceil\frac{n}{2}\rceil-1$ nearest participants to $s$ in an order that interleaves
+$\lceil\frac{n}{2}\rceil-1$ nearest replicas to $s$ in an order that interleaves
 with the $Read1$ messages from $s$.
 
 \paragraph{Always fast reads when $n=3$.} Interestingly, this modification allows
 \sys{} to always provide one wide-area round trip reads when $n=3$ since the proxy
-and any single other participant comprise a quorum. This optimization is, in
+and any single other replica comprise a quorum. This optimization is, in
 some sense, the dual of the optimization that EPaxos~\cite{epaxos} uses to
 always provide one wide-area round trip writes when $n=3$. In both cases, the
-coordinator and the participant in the quorum adopt each other's state so that
+coordinator and the replica in the quorum adopt each other's state so that
 the quorum always contains the same state at the end of the first phase.
 
 \subsection{Fault Tolerance}
 \label{sec:proxy-faults}
 Since coordinators no longer share their fate with clients, a client may forward its
-operation to another participant if it times out waiting for a response from a
-participant to which it previously forwarded its operation. 
+operation to another replica if it times out waiting for a response from a
+replica to which it previously forwarded its operation. 
 
 \paragraph{Reads \& Writes.} Read operations need no special handling since
-they are idempotent. A backup coordinator may reexecute the read regardless of
+they are idempotent. A backup coordinator may re-execute the read regardless of
 when the original coordinator failed or whether or not the original coordinator
 failed at all.
 
 Write operations require a simple modification to ensure that a write is not partially
-executed with some \timestamp{} $t$ and then later reexecuted with a larger \timestamp{} $t'>t$.
+executed with some \timestamp{} $t$ and then later re-executed with a larger \timestamp{} $t'>t$.
 Before a proxy sends out $Write2$ messages, it must forward the \timestamp{} $t$
 that it assigned to the write to the invoking client and wait for an
 acknowledgment. Then there are two cases: (i) the client times out
@@ -110,14 +110,14 @@ phase by using $t$.
 \paragraph{RMWs require extra state.} RMW operations also require a modification
 to ensure that they are not executed multiple times by different coordinators.
 \textit{Prepare} and \textit{Propose} messages must include a unique request id
-generated by the invoking client. Before a participant resets its accepted
+generated by the invoking client. Before a replica resets its accepted
 proposal when receiving a \textit{Commit}, it must map the accepted proposal to
 the corresponding unique request id in a recovery map.
 
-If the rmw was not yet accepted at a quorum when the failed coordinator failed,
-it is safe for a backup coordinator to reexecute the rmw with a different
-\timestamp{}. Otherwise, the backup coordinator is guaranteed to observe the
-accepted proposal at more than zero participants. If any of the participants
+If the rmw was not yet accepted at a quorum when the original coordinator failed,
+it is safe for a backup coordinator to re-execute the rmw with a different
+\timestamp{}. Otherwise, the backup coordinator observes the
+accepted proposal at more than zero replicas. If any of the replicas
 contain the accepted proposal in the recovery map, the backup
 coordinator needs to redo the commit phase before returning the result to the
 client. Otherwise, the backup coordinator will redo the propose phase with the accepted proposal. In either

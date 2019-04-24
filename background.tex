@@ -3,76 +3,64 @@
 \wlnew{How about this more interesting and information name for the section? But then change quorum systems to registers.}
 \section{Consensus vs Shared Registers}
 \label{sec:background}
-\paragraph{The problem with consensus} Consensus
-protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are popular choices
-for ensuring the Agreement property of the state machine approach~\cite{smrschneider} to implementing fault-tolerant
-services in wide-area networks.
-%% Unlike other methods that rely on some sort of synchrony in the network to detect
-%% the failures of replicas, such as primary-backup~\cite{primarybackup} or chain replication~\cite{chainreplication},
-%% these asynchronous consensus protocols safely function under the network conditions and failure assumptions that are
-%% realistic for wide-area networks.
-%%\wlnew{Rest of that paragraph is unnecessary and distracting.}
-%%
-These protocols provide the powerful abstraction of a single shared command log. Strong
-synchronization primitives, e.g., rmws, are easily implemented, as replicas execute the
-commands in their logs in order and no two replicas can have different commands assigned to different log positions.
-In fact, consensus is not only sufficient, but necessary to implement the strongest of synchronization
+\paragraph{The problem with consensus.} Consensus
+protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are
+used provide the Agreement property of the state machine approach~\cite{smrschneider}
+when implementing fault-tolerant services in wide-area networks~\cite{spanner,cockroachdb,azure,megastore}.
+These protocols provide the abstraction of a single shared command log.
+This enables the implementation of strong synchronization primitives, e.g., rmws, because
+replicas execute the commands in their logs in order and no two replicas have different
+commands assigned to different log positions. In fact, consensus is not only
+sufficient, but necessary to implement the strongest of synchronization
 primitives~\cite{herlihywaitfree}.
 
-With this power, though, comes a fundamental tradeoff: no consensus protocol can guarantees both
+With this power, though, comes a fundamental tradeoff: no consensus protocol can guarantee both
 safety and liveness in an asynchronous system where at least one processor can fail by crashing~\cite{flp}.
 Most protocols circumvent this impossibility by weakening their liveness guarantees such that
-particularly adversarial executions never terminate. On the one hand, executions like these are
-rare in practice: Paxos~\cite{paxos}, Viewstamped Replication~\cite{vr}, and other practical protocols can
-run many instances of consensus to termination.
+pathological executions never terminate. On the one hand, executions like these are
+rare in practice: Paxos~\cite{paxos}, Viewstamped Replication~\cite{vr}, and other
+protocols used in practice can run many consecutive instances of consensus to termination.
 
 On the other hand, the impossibility result typically manifests itself as inefficiencies in these
-protocols that impact their practical performance. For example, MultiPaxos~\cite{paxos} routes
-all commands through a leader that can decide the positions of the commands after a single round of communication.
-Serializing commands through a single replica shifts the difficulty of solving consensus to the infrequent
-cases when multiple replicas simultaneously believe themselves to be the leader. Yet it also imposes
-constraints that affect normal case performance in systems replicated over a wide-area network: (i) the leader
-is a bottleneck~\cite{chubby} and (ii) clients not co-located with the leader incur an extra wide-area round trip
-to send their command to the leader.
+protocols that impact their practical performance. For example, MultiPaxos~\cite{paxos}
+routes all commands through a leader that can decide the positions of the commands
+after a single round of communication. Serializing commands through a single replica
+shifts the difficulty of solving consensus off the common path to the infrequent
+cases when multiple replicas simultaneously believe themselves to be the leader.
+Yet this design also constrains normal case performance in systems replicated
+over a wide-area network: (i) the leader is a bottleneck~\cite{chubby} and (ii)
+clients not co-located with the leader incur an extra wide-area round trip
+to send their commands to the leader.
 
-Other protocols seek to address these issues with MultiPaxos, but again shift the difficulty to other
-performance inefficiencies. EPaxos~\cite{epaxos} allows any replica to decide the position of a command
-in a single round of communication when there are no concurrent commands that target the same state (i.e.,
-that are \emph{conflicting}). However, unless conflicting concurrent commands are observed in the same
-order at all replicas involved with both decisions, the process will take two rounds.
-And even when a command commits in one round, if it must read state in order to return to the client,
-it may need to block so that conflicting commands that precede it and
-have not yet arrived at the local replica can be received and executed.
+Other protocols seek to address these leader-based issues, but again shift the
+difficulty to other performance inefficiencies. EPaxos~\cite{epaxos} allows any
+replica to decide the position of a command in a single round trip when there are
+no concurrent commands that target the same state (i.e., that are \emph{conflicting}).
+However, unless conflicting concurrent commands are observed in the same order at
+all replicas involved with both decisions, the process will take two rounds.
+Even when a command commits in one round, if it reads state, then before the replica returns
+to the client, it needs to execute all the commands that precede it. This can cause
+delays when preceding commands have not yet arrived at the executing replica from
+other replicas.
 
-\paragraph{The promise of shared registers} Whereas consensus protocols face fundamental limitations
-even for the simplest of primitives, shared register protocols can replicate
+\paragraph{The promise of shared registers.} Shared register protocols can replicate
 data in asynchronous systems with strong consistency and liveness. They are an attractive alternative
-to building a geo-replicated storage system with state machine replication via consensus when the stored
-data only needs to be accessed with read and write operations. For example, the seminal ABD protocol~\cite{abd}
-provides linearizable reads and writes and allows conflicting writes to execute without delay
-or blocking.
+to state-machine replication via consensus when  building a geo-replicated storage system
+if the data only needs to be accessed with reads and writes. For example, the ABD
+protocol~\cite{abd} provides linearizable reads and writes and allows conflicting
+writes to execute without delay or blocking.
 
 Furthermore, unlike read optimizations for replicated state machines that either
 require the management of read leases~\cite{paxosmadesimple,paxosquorumleases} or reveal stale
-values~\cite{zookeeper,chubby} to improve the \emph{best-case} latency of reads, reads in ABD and
-other shared register protocols are always guaranteed to terminate and always return consistent values.
+values~\cite{zookeeper,chubby} to improve the best-case latency of reads, reads in ABD do
+not rely on strong assumptions about the extent to which the system is synchronous and
+always return consistent values.
 
-These properties are essential for systems that need to provide low latency in asynchronous settings,
-even more so for providing low tail latency. Still, linearizable shared register protocols are bound by
-their own impossibility results. Read operations cannot always be \emph{fast} by terminating in a single
-round of communication~\cite{fastreads} where at least one processor can fail by crashing. In addition, no
-protocol can guarantee that all writes will be fast in this setting~\cite{fastwrites}.
-%
-Beyond read and write performance, shared registers are fundamentally weaker than consensus protocols
-in that strong synchronization primitives, such as read-modify-write, cannot be implemented solely by composing
+These properties are essential for systems that need to provide low latency in
+wide-area networks and even more so for providing low tail latency. However,
+shared registers are fundamentally weaker than consensus protocols in that
+strong synchronization primitives cannot be implemented solely by composing
 registers~\cite{herlihywaitfree}.
-
-\paragraph{Unifying consensus and shared registers} \sys{} aims to reconcile these tradeoffs in order to
-provide strongly consistent read, write, and rmw operations. \sys{} avoids the costly
-overheads of consensus protocols for read and write operations by using a simpler shared register
-protocol for these operations. To further reign in latency in the geo-replicated setting, we next
-discuss the consistency model that \sys{} provides in order to circumvent
-the aforementioned fast read impossibility result.
 
 \wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}
 %\begin{itemize}

@@ -14,7 +14,7 @@ after one wide-area round trip, but when $n > 3$, reads may still infrequently
 takes a second wide-area round trip to ensure linearizability. Theory on the
 performance properties of shared registers informs us that no protocol can
 achieve linearizable reads while only every taking a single round trip from
-the coordinator to the participants~\cite{fastreads}. Given the impact that
+the coordinator to the replicas~\cite{fastreads}. Given the impact that
 two wide-area round trips have on the tail of read latency distribution, do we
 actually need linearizability for applications that require strong consistency?
 
@@ -23,7 +23,7 @@ To answer this question, we identify two properties of linearizability that moti
 its use in distributed applications:
 \begin{itemize}
   \item{\textbf{Sequential Behavior.}~~Applications behave as if they are executing on a sequential system.}
-  \item{\textbf{Update Timeliness.}~~End user interactions with the system are observable in a timely maner.}
+  \item{\textbf{Update Timeliness.}~~End user interactions with the system are observable in a timely manner.}
 \end{itemize}
 The Sequential Behavior property captures the reduction in complexity for application
 programmers that linearizability provides. Practitioners have noted that this property
@@ -51,8 +51,8 @@ sequential consistency as a model that provides Sequential Behavior~\cite{lampor
 However, sequential consistency does not provide Update Timeliness.
 
 Consider a login system for an online shopping service.
-Customers expect that when they have completed an update to the system, such as
-changing a password, the system disallows logins that use the old password. Figure~\ref{fig:password-sc}
+Customers expect that when they complete an update to the system, such as
+a change of password, the system disallows logins that use the old password. Figure~\ref{fig:password-sc}
 shows an execution where Alice (A) changes (the hash) of her password only for a 
 later read by a malicious user Bob (B) to return the old (hash of) the password,
 allowing Bob access to the account.
@@ -63,10 +63,9 @@ However, the lack of any real-time guarantees in sequential
 consistency allows counterintuitive behavior from the users' perspective.
 
 \paragraph{Regularity is fast, but not sequential.} Regularity is a weakening of
-linearizability that circumvents the tradeoff that linearizability imposes by only
-requiring operations that update state (e.g., writes) to be ordered in their
-real-time order~\cite{lamportreg}. This weakening allows an implementation
-of a regular shared register to have always have one round trip reads~\cite{vukolicquorums}.
+linearizability that only requires operations that update state (e.g., writes) to be ordered in their
+real-time order~\cite{lamportreg}. This weakening allows a regular shared register
+to have always have one round trip reads~\cite{vukolicquorums}.
 
 Because regularity provides Update Timeliness, the anomalous behavior
 depicted in Figure~\ref{fig:password-sc} would be disallowed by regularity.
@@ -106,39 +105,39 @@ in absence of the read from Bob, Carol's read would be allowed to return the old
 hash.
 
 Regularity, however, does not provide Sequential Behavior. In fact, regularity
-does even ensure that clients observe updates in an order consistent with
-causality~\cite{lamport1978time}. A client may write a new value for an object
-$y$ because it observed a particular value for an object $x$ while a separate client
+does not even ensure that clients observe updates in an order consistent with
+causality~\cite{lamport1978time}. A client may write a value for an object
+$y$ because it observed a value for an object $x$ while a separate client
 observes the new value for $y$ and later observes the old value for $x$.
 
 \paragraph{Regular sequential is fast and sequential.} We believe that a combination
 of regularity and sequential consistency is sufficient for applications that desire
 linearizability because the intersection of the two models provides both Sequential
-Behavior and Update Timeliness.
-\begin{definition}[Regular Sequential Consistency]
-  The result of any execution is the same as if the operations of all the processors were executed in
-  some sequential order, the operations of each processor appear in this sequence in
-  the order specified by its program, and if an operation $op_1$ that updates state completes before an
-  operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.
-\end{definition}
+Behavior and Update Timeliness. A proof of this sufficiency remains as future work.
+%\begin{definition}[Regular Sequential Consistency]
+%  The result of any execution is the same as if the operations of all the processors were executed in
+%  some sequential order, the operations of each processor appear in this sequence in
+%  the order specified by its program, and if an operation $op_1$ that updates state completes before an
+%  operation $op_2$ is invoked, then $op_1$ and $op_2$ appear in this sequence in the same order.
+%\end{definition}
 For applications that only require these two properties, regular sequential can
 provide lower tail latency for read operations because it is not constrained
 by the impossibility result for linearizable read latency~\cite{fastreads}.
 
+
 \subsection{Implementation}
-\sys{} can be implemented with regular sequential consistency by using a client
-dependency tracking mechanism. Each client maintains a $dep$ field representing
+\sys{} provide regular sequential consistency by using a client dependency
+tracking mechanism. Each client maintains a $dep$ field representing
 the value and \timestamp{} of the most recent operation $op$ that the client has
 invoked. The client propagates $dep$ to a quorum in the first phase of its
 next operation $op'$ to ensure that any client that observes the value and
 \timestamp{} of $op'$ must also observe the value and \timestamp{} of
 $op$ in subsequent operations. This propagation process can be done directly from
-the client or via a proxy participant.
+the client or via a proxy replica.
 
 Because regular sequential consistency does not require reads to be ordered in
 their real-time order, the second phase is omitted entirely. Thus, a coordinator
-can always complete a read after a single round trip to the nearest quorum of
-participants.
+can always complete a read after a single round trip.
 
 A full proof that this modified protocol provides regular sequential
 consistency is omitted due to space constraints. In our evaluation, we evaluate

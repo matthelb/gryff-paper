@@ -1,11 +1,11 @@
-\section{Ordering Strong and Weak Operations}
+\section{Unifying Strong \& Weak Semantics}
 \label{sec:ordering}
-We overview the system model and discuss the challenge in unifying consensus
-with shared registers. Then we describe how \sys{} addresses this challenge.
+We overview the system model and discuss the challenge in efficiently combining
+consensus with shared registers. Then we describe how \sys{} addresses this challenge.
 
 \subsection{Model}
 \label{subsec:model}
-The system is composed of a set of processors $P$ that communicate with each other over unreliable
+The system is composed of a set of processors $P$ that communicate over unreliable
 channels. Both communication and processing is asynchronous: messages may be
 delivered after an arbitrarily long delay and processors may be delayed arbitrarily
 long between computational steps. Processors may fail by crashing such that they
@@ -22,17 +22,17 @@ $o \in O$ exposes the following interface to applications:
 
 \noindent The abstraction of a collection of shared objects captures an intuitive programming
 model that is used in real-world systems~\cite{redis,ramcloud}. Most operations
-read or write data, as in key-value stores, but rmws support stronger primitives
+read or write data, but rmws support stronger primitives
 to synchronize concurrent accesses to data. For example, a conditional write can
 be implemented with a rmw by using a function $f(\cdot)$ that returns the new
 value to be written only if some condition is met.
 
-A subset of processors $S \subseteq P$ are participants that store the values of
+A subset of processors $S \subseteq P$ are replicas that store the values of
 the objects in the collection. A \emph{quorum system} $\mathbb{Q}
 \subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
 \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
-participants in a particular quorum system and the size of such a set.
+replicas in a particular quorum system and the size of such a set.
 
 \subsection{The Unification Challenge}
 \begin{figure}
@@ -118,9 +118,9 @@ constraints to the ordering of reads or writes, as in Figure~\ref{fig:write-orde
 \label{subsec:secret}
 \sys{} addresses this challenge by assigning each operation a \emph{\timestamp{}}
 that precisely captures the operation's ordering constraints while allowing rmws
-to resolve contention via a separate process. In Section~\ref{sec:proto}, we
-explain in depth how \sys{} determines the correct constraints for operations. For
-now, we assume that operation coordinators can determine the correct preceding
+to resolve contention separately. In Section~\ref{sec:proto}, we
+explain how \sys{} determines constraints for operations and why they are correct. For
+now, we assume that coordinators can determine the correct preceding
 operation in order to demonstrate how \timestamp{}s function.
 
 A \timestamp{} is a tuple with three fields: a logical timestamp $ts$, a coordinator
@@ -144,9 +144,9 @@ requires no communication between processors.
 The coordinator of a $rmw$ chooses a \timestamp{} $t_{rmw} = (ts_{precede}, id_{precede}, rmwc_{precede}+1)$
 for $rmw$ where $ts_{precede}$, $id_{precede}$, and $rmwc_{precede}$ are from the
 \timestamp{} of the preceding operation. By incrementing the lowest order field
-of the \timestamp{} by one, it is guaranteed that no other operation can
-be ordered in between $rmw$ and the preceding operation because no \timestamp{}
-can exist between $t_{rmw}$ and the \timestamp{} of the preceding operation.
+of the \timestamp{}, no other operation can be ordered in between $rmw$ and the
+preceding operation because no \timestamp{} can exist between $t_{rmw}$ and the
+\timestamp{} of the preceding operation.
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
 is assigned \timestamp~$(1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_2$
@@ -188,8 +188,8 @@ only effects the performance of concurrent rmws.
 \sys{} implements a collection of shared objects (\S\ref{subsec:model}) with
 linearizability\cite{linearizability}. Operations make use of the majority
 quorum system such that if $n = 2f + 1$, then each quorum contains exactly $f+1$
-participants. Reads and writes are always guaranteed to terminate despite up
-to $f$ participant failures. RMWs can make progress when fewer than $f$ participants
+replicas. Reads and writes are always guaranteed to terminate despite up
+to $f$ replica failures. RMWs can make progress when fewer than $f$ replicas
 have failed, although termination is not guaranteed when concurrent rmws attempt
 to modify the same object~\cite{flp}. As with consensus protocols, progress for
 rmws can be guaranteed by assuming the existence of the $\Omega$ failure
@@ -197,33 +197,26 @@ detector~\cite{omegafailure} or by assuming the system is partially
 synchronous~\cite{dls}.
 
 \subsection{Overview}
-There are two logical roles for processors in \sys{}: coordinators and participants.
+There are two logical roles for processors in \sys{}: coordinators and replicas.
 A coordinator executes the read, write, and rmw protocols by gathering information
-from a quorum of participants and then potentially propagating new information
+from a quorum and then potentially propagating new information
 to a quorum before completing. The quorum intersection property and the \timestamp{}
-assignment process ensure linearizability.
+assignment process ensure linearizability~\cite{linearizability}
 
 Each coordinator is assigned a unique $id$ on startup. For each object
-$o \in O$, each participant maintain a value $v[o]$ and a \timestamp{} $t[o]$
+$o \in O$, each replica maintain a value $v[o]$ and a \timestamp{} $t[o]$
 representing the current value for the object and the \timestamp{} associated with the
-update that wrote the value, respectively. In addition, for each object, a participant
+update that wrote the value, respectively. In addition, for each object, a replica
 maintains a ballot $b_{promised}[o]$ and an accepted proposal $accepted[o]$ that
 are used in the rmw protocol to prevent two rmws from reading and modifying the same
 value. $v[o]$ and $accepted[o]$ are initialized to $\bot$, $b_{promised}$
 is initialized to $0$, and $t[o]$ is initialized to $(0,0,0)$ for all $o \in O$.
 
-%In each of the three protocols, participants receive messages with \timestamp{}s
-%and their associated values for a given object $o$. Upon receiving these messages, the participants
-%overwrite their current value and \timestamp{} for $o$ with the received value
-%and \timestamp{} if the received \timestamp{} is larger than the current \timestamp{}.
-%This ensures that the current \timestamp{} $t[o]$ at each participant monotonically
-%increases over the course of the execution.
-
-In each of the three protocols, we say that a participant \emph{applies} a
+In each of the three protocols, we say that a replica \emph{applies} a
 value $v$ and \timestamp{} $t$ for an object $o$ if it overwrites
 its current value $v[o]$ and \timestamp{} $t[o]$ with $v$ and $t$ conditioned
-on $t$ being larger than $t[o]$. When values and \timestamp{}s are applied via
-this process, the \timestamp{} stored for each object at each participant
+on $t > t[o]$. When values and \timestamp{}s are applied via
+this process, the \timestamp{} stored for each object at each replica
 monotonically increases over the course of the execution.
 
 \subsection{Read \& Write Protocols}
@@ -237,29 +230,29 @@ monotonically increases over the course of the execution.
 \end{algorithm}
 
 The read and write protocols incorporate {\timestamp}s (\S\ref{subsec:secret})
-so that reads and writes can execute concurrently with rmws while respecting
+so that reads and writes execute concurrently with rmws without breaking
 the semantics of each operation type. Figures~\ref{alg:read-coordinator}
 and~\ref{alg:write-coordinator} show pseudocode for coordinators of reads and
-writes, respectively.
+writes.
 
 \paragraph{Read Phase 1.} There are at most two phases. In the first phase, the
-coordinator sends \textit{Read1} messages to all of the participants to determine the
-current \timestamp{} for $o$. When a participant receives
+coordinator sends \textit{Read1} messages to all of the replicas to determine the
+current \timestamp{} for $o$. When a replica receives
 a $Read1$ message, it responds with its current \timestamp{} and its current
 value for $o$. The coordinator waits to receive a \textit{Read1Reply} from a
-quorum of participants. It determines the value to return by computing the
-maximum \timestamp{} out of the \timestamp{}s returned by participants in the quorum and choosing
+quorum. It determines the value to return by computing the
+maximum \timestamp{} out of the \timestamp{}s returned by replicas in the quorum and choosing
 the value associated with that \timestamp{}.
 
 \paragraph{Read Phase 2.} To ensure that operations invoked after the read completes are ordered after
 the read, the coordinator must know that the chosen value
-and \timestamp{} exist on a quorum of participants before it completes.
-If every participant in the quorum from the first phase returned the same
+and \timestamp{} exist on a quorum before it completes.
+If every replica in the quorum from the first phase returned the same
 \timestamp{} and value, the condition is already satisfied and the coordinator
 can complete the read (Line~\ref{lst:line:read-2-cond} of Algorithm~\ref{alg:read-coordinator}).
 Otherwise, the coordinator must complete the second phase
 by sending \textit{Read2} messages with the chosen value and \timestamp{} to all
-participants and waiting for a quorum of participants to reply. A participant
+replicas and waiting for a quorum to reply. A replica
 receiving a \textit{Read2} message will reply once it has applied the value
 and \timestamp{}.
 
@@ -275,10 +268,10 @@ returned in the first phase as the base for the new \timestamp{} that it will
 associate with the value to be written
 (Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}).
 
-The coordinator must then propagate the new \timestamp{} and value to a quorum of participants.
+The coordinator must then propagate the new \timestamp{} and value to a quorum.
 Since the \timestamp{} and value are new, it must always ensure this condition by completing
 a second phase that sends \textit{Write2} messages with the new value and \timestamp{} to all
-participants and waits for a quorum of participants to reply.
+replicas and waits for a quorum to reply.
 
 % Participant protocol for read, write, and rmw operations is too simple to
 % require an algorithm. Each message handler essentially returns a value from
@@ -289,7 +282,7 @@ participants and waits for a quorum of participants to reply.
 %  \input{figs/write-1-recv}
 %  \input{figs/write-2-recv}
 %  \caption{On receiving message from $c_{id}$}
-%  \label{alg:read-write-participant}
+%  \label{alg:read-write-replica}
 %\end{algorithm}[t]
 
 \subsection{Read-Modify-Write Protocol}
@@ -326,8 +319,8 @@ Algorithm~\ref{alg:rmw-coordinate}.
 \wlnew{Can you provide a high-level summary of the protocol here? I tried and i think it might be too complex, but it's roughly basic paxos + dependency application + determine base operation in 1st (prepare) phase + 3rd commit phase on path? I think that might be worth saying, but we need to explain why the 3rd commit phase is on path for us, but not for Basic Paxos (or multi-paxos).}
 
 \paragraph{Prepare Phase.} The coordinator sends \textit{Prepare} messages to every
-participant containing the targeted object $o$ and a unique ballot number $b$ that is
-larger than any ballot number that the coordinator has seen. When a participant 
+replica containing the targeted object $o$ and a unique ballot number $b$ that is
+larger than any ballot number that the coordinator has seen. When a replica 
 receives a \textit{Prepare} message, it promises to not accept any proposals
 with ballot smaller than $b$ unless it has already promised to do so with a
 higher ballot $b_{promised}[o] > b$. It then responds with $b_{promised}[o]$,
@@ -336,21 +329,21 @@ for $o$. When the coordinator receives promises from a quorum, it continues
 to the second phase.
 
 \paragraph{Propose Phase.} The coordinator determines if it can propose its own
-rmw or if there is an outstanding unfinished rmw from another coordinator
-by examining the set of accepted proposals returned in responses during
-the prepare phase. If no participant that responded has already has an accepted
+rmw or if there is an outstanding rmw from another coordinator
+by examining the set of accepted proposals returned during
+the prepare phase. If no replica that responded has already has an accepted
 proposal for $o$, the coordinator can form a proposal for its own rmw with the
 old value, new value, and the new \timestamp{} (Line~\ref{lst:line:rmw-tag}
 of Algorithm~\ref{alg:rmw-coordinate}). The coordinator sends this proposal
-to each participant.
+to each replica.
 
-Upon receiving a \textit{Propose} message a participant accepts the proposal
+Upon receiving a \textit{Propose} message a replica accepts the proposal
 by setting $accepted[o]$ to $(b,v,v',t')$ only if $b$ is as large as any promises
 the serve has previously made. If the coordinator receives affirmative
 \textit{Accept} messages from a quorum, it continues to the third phase.
 
 \paragraph{Commit Phase.} The coordinator sends \textit{Commit} messages to every
-participant containing $o$, $v'$, and $t'$. When a participant receives a
+replica containing $o$, $v'$, and $t'$. When a replica receives a
 \textit{Commit} message it applies $(o,v',t')$. In addition, it resets its
 accepted proposal $accepted[o]$ to $\bot$ if the \textit{Commit} message contains
 a \timestamp{} larger than the current \timestamp{}.
@@ -374,23 +367,24 @@ that operations appear to be ordered consistently with their real-time order and
 that the semantics of each operation are respected in this ordering. We sketch
 the proof of correctness below, but omit a more detailed proof due to space constraints.
 
-\textit{Proof.}~~Construct an order on operations based on the lexicographical
+\begin{proof}
+Construct an order on operations based on the lexicographical
 order of their \timestamp{}s (reads are assigned the same \timestamp{} as the
 operation that they read). If multiple reads observe the same operation,
-ties can be broken arbitrarily by time of completion. By construction,
-this order respects the semantics of read and rmw operations, as these operations
-appear immediately after the operations that they read.
+ties can be broken arbitrarily by time of completion. This order respects the
+semantics of read and rmw operations, as these operations appear immediately
+after the operations that they read.
 
 Now consider two operations $op_1$ and $op_2$ such that $op_1$ completes before
 $op_2$ is invoked in real-time. The quorum intersection property ensures that
-at least one participant $s$ that receives a message from the last phase of $op_1$
+at least one replica $s$ that receives a message from the last phase of $op_1$
 also receives a message from the first phase of $op_2$. The coordinator of $op_2$
 will choose a \timestamp{} that is greater than the \timestamp{} returned from $s$
 if $op_1$ is a write or rmw and this implies that $op_1$ is before $op_2$ in
 our constructed order. Otherwise, $op_1$ is a read and the coordinator choose
 a \timestamp{} greater than or equal to the \timestamp{} returned from $s$.
 Since $op_1$ completes before $op_2$ is invoked, $op_1$ is ordered before $op_2$
-in our constructed order.
+in the constructed order.
 
 All that remains is to prove that no two write and rmw operations are assigned
 the same \timestamp{}. Write operations can only have the same \timestamp{} if
@@ -400,30 +394,31 @@ property and the \timestamp{} generation procedure ensures that they have differ
 logical timestamps. Writes also cannot have the same \timestamp{} as rmws
 because the rmw counter is $0$ for writes and nonzero for rmws.
 
-Finally, consider two rmws $rmw_1$ and $rmw_2$ whose coordinators
-are $s_1$ and $s_2$ respectively. Assume for a contradiction that
+Now, consider two rmws $rmw_1$ and $rmw_2$ whose coordinators
+are $s_1$ and $s_2$. Assume for a contradiction that
 $t_{rmw_1} = t_{rmw_2}$. Without loss of generality, assume that the ballot
 number $b_1$ for $rmw_1$ is less than the ballot number $b_2$ for $rmw_2$.
 
-Coordinator $s_2$ received $\textit{Promise}$ messages for $b_2$ from a
-quorum and coordinator $s_1$ received $\textit{Accept}$ messages for $b_1$ from
-a quorum, so some participant $s$ sent both a promise and accept.
-There are two cases:
+Coordinator $s_2$ received $\textit{Promises}$ for $b_2$ from a
+quorum and coordinator $s_1$ received $\textit{Accepts}$ for $b_1$ from
+a quorum, so some replica $s$ sent both a promise and accept for $rmw_2$ and $rmw_1$
+respectively. There are two cases:
 \begin{itemize}
-  \item{$s$ received a $\textit{Prepare}$ message for $b_2$ after receiving an
-    $\textit{Accept}$ message for $b_1$: there are two sub cases. (1) If $s$
-    received the $\textit{Prepare}$ message after it received a $\textit{Commit}$
-    message for $b_1$, then $s$ returns a \timestamp{} $t \geq t_{rmw_1}$ to
+  \item{$s$ received a $\textit{Prepare}$ for $b_2$ after receiving an
+    $\textit{Accept}$ for $b_1$: there are two sub cases. (1) If $s$
+    received the $\textit{Prepare}$ after it received a $\textit{Commit}$
+    $b_1$, then $s$ returns a \timestamp{} $t \geq t_{rmw_1}$ to
     $s_2$ and $s_2$ chooses a \timestamp{} $t_{rmw_2} > t$, which is a contradiction. (2)
-    If $s$ received the $\textit{Prepare}$ message before it receives a
-    $\textit{Commit}$ message for $b_1$, then $s$ returns $rmw_1$ as an accepted
+    If $s$ received the $\textit{Prepare}$ before it receives a
+    $\textit{Commit}$ for $b_1$, then $s$ returns $rmw_1$ as an accepted
     proposal and $s_2$ cannot propose $rmw_1$ for $b_2$, which is a contradiction.}
-  \item{$s$ received a $\textit{Prepare}$ message for $b_2$ before receiving an
-    $\textit{Accept}$ message for $b_1$: $s$ promises to not accept any proposals
+  \item{$s$ received a $\textit{Prepare}$ for $b_2$ before receiving an
+    $\textit{Accept}$ for $b_1$: $s$ promises to not accept any proposals
     with ballot smaller than $b_2$. However, $s$ later accepts a proposal with
     ballot $b_1 < b_2$, which is a contradiction.}
+    \vspace{-2ex}
 \end{itemize}
-
+\end{proof}
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 
 \wl{There is a lot here to flesh out and explain!  I recommend you start with motivation, use an example or two to keep things easy to understand, highlight your key insights, and use diagrams to explain things so they are easy to understand.}
