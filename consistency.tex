@@ -18,6 +18,7 @@ the coordinator to the participants~\cite{fastreads}. Given the impact that
 two wide-area round trips have on the tail of read latency distribution, do we
 actually need linearizability for applications that require strong consistency?
 
+\subsection{Consistency Properties}
 To answer this question, we identify two properties of linearizability that motivate
 its use in distributed applications:
 \begin{itemize}
@@ -122,7 +123,24 @@ Behavior and Update Timeliness.
 \end{definition}
 For applications that only require these two properties, regular sequential can
 provide lower tail latency for read operations because it is not constrained
-by the impossibility result for linearizable read latency~\cite{fastreads}. In
-our evaluation, we evaluate both \sys{} with linearizability and \sys{} with
-regular sequential consistency to explore the tradeoff between a subtle weakening
-of consistency with latency.
+by the impossibility result for linearizable read latency~\cite{fastreads}.
+
+\subsection{Implementation}
+\sys{} can be implemented with regular sequential consistency by using a client
+dependency tracking mechanism. Each client maintains a $dep$ field representing
+the value and \timestamp{} of the most recent operation $op$ that the client has
+invoked. The client propagates $dep$ to a quorum in the first phase of its
+next operation $op'$ to ensure that any client that observes the value and
+\timestamp{} of $op'$ must also observe the value and \timestamp{} of
+$op$ in subsequent operations. This propagation process can be done directly from
+the client or via a proxy participant.
+
+Because regular sequential consistency does not require reads to be ordered in
+their real-time order, the second phase is omitted entirely. Thus, a coordinator
+can always complete a read after a single round trip to the nearest quorum of
+participants.
+
+A full proof that this modified protocol provides regular sequential
+consistency is omitted due to space constraints. In our evaluation, we evaluate
+both \sys{} with linearizability and \sys{} with regular sequential consistency
+to explore the tradeoff between consistency and latency.
