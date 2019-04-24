@@ -81,7 +81,7 @@ semantics are unaffected by preceding operations.
 
 \paragraph{Stronger semantics require more constraints.} Figure~\ref{fig:rmw-order}
 shows an execution involving a rmw. In this
-execution $c_2$ writes to an object while $c_3$ concurrently executes a rmw
+execution, $c_2$ writes to an object while $c_3$ concurrently executes a rmw
 on the same object. If we assume that $rmw$ reads $w_1$, then in addition to the
 ordering constraints imposed by linearizability, an additional constraint is
 required to ensure that no other write or rmw is ordered in between $w_1$ and $rmw$.
@@ -331,7 +331,7 @@ to the second phase.
 \paragraph{Propose Phase.} The coordinator determines if it can propose its own
 rmw or if there is an outstanding rmw from another coordinator
 by examining the set of accepted proposals returned during
-the prepare phase. If no replica that responded has already has an accepted
+the prepare phase. If no replica that responded already has an accepted
 proposal for $o$, the coordinator can form a proposal for its own rmw with the
 old value, new value, and the new \timestamp{} (Line~\ref{lst:line:rmw-tag}
 of Algorithm~\ref{alg:rmw-coordinate}). The coordinator sends this proposal
@@ -358,7 +358,7 @@ must restart coordination when it fails to commit its own operation.
 
 In order to make some progress, a coordinator can propose the proposal with the
 maximum ballot number that it receives in the prepare phase. As an optimization
-for the normal case, we only do so if the coordinator is on its second attempt
+for the common case, we only do so if the coordinator is on its second attempt
 or higher for executing the rmw.
 
 \subsection{Correctness}
@@ -409,7 +409,7 @@ respectively. There are two cases:
     received the $\textit{Prepare}$ after it received a $\textit{Commit}$
     $b_1$, then $s$ returns a \timestamp{} $t \geq t_{rmw_1}$ to
     $s_2$ and $s_2$ chooses a \timestamp{} $t_{rmw_2} > t$, which is a contradiction. (2)
-    If $s$ received the $\textit{Prepare}$ before it receives a
+    If $s$ received the $\textit{Prepare}$ before it received a
     $\textit{Commit}$ for $b_1$, then $s$ returns $rmw_1$ as an accepted
     proposal and $s_2$ cannot propose $rmw_1$ for $b_2$, which is a contradiction.}
   \item{$s$ received a $\textit{Prepare}$ for $b_2$ before receiving an

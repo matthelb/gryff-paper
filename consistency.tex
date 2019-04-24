@@ -94,11 +94,14 @@ password and is ordered before Carol's read in real-time, linearizability would 
 read also return the new hash.
 
 Though this behavior would be disallowed with linearizability, it is distinct
-from the behavior depicted in Figure~\ref{fig:password-sc}. Since read operations
-do not modify the state of the system, the state of the system after applying
-Bob's read followed by Carol's read is the same as the state of the system
-after applying Carol's read followed by Bob's read: the ordering of the reads does not effect
-the resulting state by definition of their semantics. Since Alice's write has
+from the behavior depicted in Figure~\ref{fig:password-sc}.
+% CUT FOR SPACE
+%Since read operations
+%do not modify the state of the system, the state of the system after applying
+%Bob's read followed by Carol's read is the same as the state of the system
+%after applying Carol's read followed by Bob's read: the ordering of the reads does not effect
+%the resulting state by definition of their semantics.
+Since Alice's write has
 not yet completed by the time either read is invoked, Alice has no expectation
 that her write be observed by the thieves. And indeed, even with linearizability,
 in absence of the read from Bob, Carol's read would be allowed to return the old

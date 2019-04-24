@@ -14,7 +14,7 @@ commands assigned to different log positions. In fact, consensus is not only
 sufficient, but necessary to implement the strongest of synchronization
 primitives~\cite{herlihywaitfree}.
 
-With this power, though, comes a fundamental tradeoff: no consensus protocol can guarantee both
+With this power comes a fundamental tradeoff: no consensus protocol can guarantee both
 safety and liveness in an asynchronous system where at least one processor can fail by crashing~\cite{flp}.
 Most protocols circumvent this impossibility by weakening their liveness guarantees such that
 pathological executions never terminate. On the one hand, executions like these are

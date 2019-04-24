@@ -5,17 +5,23 @@
 We review related work in geo-replicated storage systems and combining consensus with
 shared registers.
 
-\paragraph{Strongly consistent replication.} Paxos~\cite{paxos}, VR~\cite{vr},
+\paragraph{EPaxos.} EPaxos~\cite{epaxos} is the state-of-the-art for linearizable
+replication in geo-replicated settings. Our evaluation demonstrates that EPaxos
+is a bette rchoice for write-heavy workloads because its separation of committing and
+executing commands allows acknowledgement of writes before execution. This is a consequence
+of the semantics of write operations. \sys{} also exploits write operation semantics
+by arbitrarily ordering concurrent writes with \timestamp{}s.
+
+\paragraph{Other linearizable protocols.} Paxos~\cite{paxos}, VR~\cite{vr}, 
 Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius},
-EPaxos~\cite{epaxos}, Raft~\cite{raft}, and Flexible Paxos~\cite{flexiblepaxos} are consensus protocols
+Raft~\cite{raft}, and Flexible Paxos~\cite{flexiblepaxos} are consensus protocols
 that are used to implement strongly consistent replicated storage systems by ensuring the Agreement property
 for state machine replication~\cite{smrschneider}. Other systems, such as Sinfonia~\cite{sinfonia} and Zookeeper~\cite{zookeeper},
 use similarly expensive coordination protocols (2PC and atomic broadcast respectively) to provide strong consistency.
 On the other hand, systems like CORFU~\cite{corfu} and NOPaxos~\cite{nopaxos} use sequencers to ensure consistency.
 These centralized devices obviate the need for replicas to coordinate, but recovering from their failure is
-difficult in asynchronous environments. \mb{recovering from their failures \textit{and} increased latency for
-clients far from the sequence/leader} \sys{} guarantees strong consistency in the wide-area for read, write,
-and rmw operations and  only incurs expensive coordination overhead when it needs to: for rmws.
+difficult in asynchronous environments. \sys{} guarantees linearizability in the wide-area for reads, writes,
+and rmws and only incurs expensive coordination overhead when it needs to: for rmws.
 
 ABD~\cite{abd} provides strong consistency for reads and writes with guaranteed termination in
 asynchronous settings. Subsequent work has established the conditions under which atomic register
@@ -30,22 +36,24 @@ sequential consistency, OCCULT~\cite{occult}, COPS~\cite{cops}, and GentleRain~\
 provide causal consistency. ABD-Reg~\cite{vukolicquorums} provides regularity.
 Moreover, some systems provide hybrid consistency: Pileus~\cite{pileus}, Gemini~\cite{redblue},
 and ICG~\cite{incrementalconsistency} allow some operations to be strongly consistent and other operations to be
-weakly consistent. In contrast, all operations in \sys{} are strongly consistent and thus simplify building
-correct applications.
+weakly consistent. \sys{} with regular sequential consistency is strongly consistent~\cite{vukolicreg},
+though it admits some executions that linearizability would prevent.
 
 \paragraph{Consensus and shared registers.}
-Active Quorum Systems (AQS)~\cite{aqs}, to our knowledge, was the first attempt to combine consensus with shared
-registers. The main technique in AQS for ordering rmws is to direct all rmws through a primary replica
-for serialization. \sys{} allows any replica to act as a coordinator for a rmw, which reduces the number of wide-area
-message delays needed for executing rmws for clients not co-located with the primary. AQS also makes weaker assumptions
-about the nature of failures in the system by allowing clients and servers to exhibit Byzantine behavior. Finally,
+Active Quorum Systems (AQS)~\cite{aqs}, to our knowledge, was the first attempt
+to combine consensus with shared registers. The main technique in AQS for
+ordering rmws is to direct all rmws through a primary replica for serialization.
+\sys{} allows any replica to act as a coordinator for a rmw, which reduces the
+number of wide-area message delays needed for executing rmws for clients not
+co-located with the AQS primary. AQS also makes weaker assumptions about the
+nature of failures in the system by allowing clients and servers to exhibit Byzantine behavior. Finally,
 \sys{} is implemented and evaluated.
 
-Cassandra~\cite{cassandra} provides reads and writes with tunable consistency,
-but implements a compare-and-swap primitive for applications that occasionally need
+Cassandra~\cite{cassandra} provides reads and writes with tunable consistency
+and implements a compare-and-swap primitive for applications that occasionally need
 stronger synchronization. Unlike \sys{}, Cassandra's reads and writes are
-not strongly consistent and its compare-and-swap primitive provides no guarantees when
-used on data that is also accessed by reads and writes.
+not strongly consistent and its compare-and-swap primitive is not consistent 
+when it operates on data that is also accessed via reads and writes.
 
 The interaction between consensus and shared registers has been explored elsewhere.
 DynaStore~\cite{dynastore} challenges the notion that consensus is necessary for reconfigurable
