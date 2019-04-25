@@ -1,5 +1,4 @@
 \section{Regular Sequential Consistency}
-\vspace{-1ex}
 \label{sec:consistency}
 \wl{I think you should start with motivation, i.e., want strong guarantees and low latency.}
 \wl{High-level feedback:\\
@@ -45,7 +44,6 @@ in future interactions from itself and other users.
   %week later, Bob (B) reads the value of Alice's password in the storage system in order to
   %compare it to the hash of the plain text submitted by Bob at the client.
   \label{fig:password-sc}
-  \vspace{-2ex}
 \end{figure}
 
 \paragraph{Sequential consistency is not timely.} Lamport first defined
@@ -87,7 +85,6 @@ clear that these executions conflict with users' expectations.
   %password concurrently with Alice's write, though after Bob's read finishes, and the read returns the old value.
   \label{fig:password-reg}
   
-  \vspace{-4ex}
 \end{figure}
 \wlnew{Similarly this should say this is allowed by regularity, and regular-sequential, but this is okay... (Want a skimming 1st-pass reader to get the gist of the argument/paper when reading captions.)}
 \mb{done}

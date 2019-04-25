@@ -7,7 +7,7 @@ shared registers.
 
 \paragraph{EPaxos.} EPaxos~\cite{epaxos} is the state-of-the-art for linearizable
 replication in geo-replicated settings. Our evaluation demonstrates that EPaxos
-is a bette rchoice for write-heavy workloads because its separation of committing and
+is a better choice for write-heavy workloads because its separation of committing and
 executing commands allows acknowledgement of writes before execution. This is a consequence
 of the semantics of write operations. \sys{} also exploits write operation semantics
 by arbitrarily ordering concurrent writes with \timestamp{}s.
