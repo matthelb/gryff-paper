@@ -1,6 +1,0 @@
-\DontPrintSemicolon
-\textbf{send} $(\text{RMW},k,f,dep)$ to local $s \in S$
-$dep \gets \bot$
-\textbf{wait} until receive $(\text{RMW-RESP}, v)$ from $s$
-\Return $v$
-\caption{Client $C::\textsc{RMW}(o,f)$}
