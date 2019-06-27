@@ -342,7 +342,7 @@ to each replica.
 
 Upon receiving a \textit{Propose} message a replica accepts the proposal
 by setting $accepted[o]$ to $(b,v,v',t')$ only if $b$ is as large as any promises
-the serve has previously made. If the coordinator receives affirmative
+the replica has previously made. If the coordinator receives affirmative
 \textit{Accept} messages from a quorum, it continues to the third phase.
 
 \paragraph{Commit Phase.} The coordinator sends \textit{Commit} messages to every

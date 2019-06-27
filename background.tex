@@ -5,10 +5,10 @@
 \label{sec:background}
 \paragraph{The problem with consensus.} Consensus
 protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are
-used provide the Agreement property of the state machine approach~\cite{smrschneider}
+used to ensure the Agreement property of the state machine approach~\cite{smrschneider}
 when implementing fault-tolerant services in wide-area networks~\cite{spanner,cockroachdb,azure,megastore}.
 These protocols provide the abstraction of a single shared command log.
-This enables the implementation of strong synchronization primitives, e.g., rmws, because
+This enables strong synchronization primitives, e.g., rmws, because
 replicas execute the commands in their logs in order and no two replicas have different
 commands assigned to different log positions. In fact, consensus is not only
 sufficient, but necessary to implement the strongest of synchronization
@@ -33,13 +33,13 @@ over a wide-area network: (i) the leader is a bottleneck~\cite{chubby} and (ii)
 clients not co-located with the leader incur an extra wide-area round trip
 to send their commands to the leader.
 
-Other protocols seek to address these leader-based issues, but again shift the
+Other protocols seek to address these leader-based issues, but shift the
 difficulty to other performance inefficiencies. EPaxos~\cite{epaxos} allows any
-replica to decide the position of a command in a single round trip when there are
+replica to decide the position of a command in a single wide-area round trip when there are
 no concurrent commands that target the same state (i.e., that are \emph{conflicting}).
 However, unless conflicting concurrent commands are observed in the same order at
-all replicas involved with both decisions, the process will take two rounds.
-Even when a command commits in one round, if it commands that read state may
+all replicas involved with both decisions, the two rounds are required.
+Even when a command commits in one round, if it reads state, it may
 need to wait to execute due to in-flight dependencies.
 % CUT FOR SPACE
 %then before the replica returns

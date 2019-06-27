@@ -40,7 +40,7 @@ gpaxos,mencius,epaxos,flexiblepaxos}. These protocols are designed to be safe un
 asynchronous network conditions that are common in wide-area networks. Furthermore, they
 provide the abstraction of a shared command log, which allows for the implementation of 
 arbitrary deterministic state machines. Strong synchronization primitives, such as read-modify-write
-operations (rmws), can thus be used by applications built on top of these
+operations (rmws), can thus be used in applications built on top of these
 systems, further easing the programming burden on developers.
 
 Strong consistency for geo-replicated storage, however, comes with a tradeoff
@@ -78,7 +78,7 @@ impact tail latency.
 Consensus, however, is not necessary for a bulk of the storage system operations
 in workloads of large-scale web applications. Shared register
 protocols implement strongly consistent reads and writes with strong liveness
-guarantees, even in asynchronous systems with faulty processors~\cite{abd}.
+guarantees, even in asynchronous systems with failures~\cite{abd}.
 Given that stronger synchronization primitives both simplify the complexity of
 concurrent programs and are used infrequently~\cite{ccra}, there is
 an opportunity to realize performance improvements in these applications by using

@@ -150,3 +150,15 @@ A full proof that this modified protocol provides regular sequential
 consistency is omitted due to space constraints. In our evaluation, we evaluate
 both \sys{} with linearizability and \sys{} with regular sequential consistency
 to explore the tradeoff between consistency and latency.
+
+\subsection{Sharding}
+In \sys{} with linearizability, the collection of objects can be partitioned
+across multiple instances of the system to support collections whose aggregate
+sizes do not fit on a single machine. Sharding a collection as such does not
+break linearizability because linearizability is a \emph{local} property~\cite{linearizability}, meaning
+the system as a whole is linearizable when each consituent is linearizable.
+
+Regular sequential consistency is not local, so the same partitioning strategy
+would not immediately imply that regular sequential consistency is maintained
+across shards. We leave as future work to develop a cross-shard dependency
+management technique.

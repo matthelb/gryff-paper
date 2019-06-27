@@ -129,11 +129,11 @@ the corresponding unique request id in a recovery map.
 %client. Otherwise, the backup coordinator will redo the propose phase with the accepted proposal. In either
 %case, the rmw will only be assigned a single tag.
 
-Note that the recovery map requires additional memory at each server proportional
+Note that the recovery map requires additional memory at each replica proportional
 to the number of clients. This is unavoidable to ensure exactly-once
 semantics \mb{too strong? i don't have a proof, but i can cite a well known
 paper that does the same thing}, but the approach is asymptotically equivalent
 to other systems~\cite{rifl}. As in these other systems, the recovery map can
 be garbage collected when clients issue operations following the rmw, as this
-indicates to the servers that the client has acknowledged the completion of the
+indicates to the replicas that the client has acknowledged the completion of the
 rmw.
