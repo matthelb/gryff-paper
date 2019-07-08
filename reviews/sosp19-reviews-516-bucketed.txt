@@ -371,11 +371,30 @@ C-Comment-P8:
 Response: Thank you for pointing out the lack of clarity in our terminology.
 Yes, our definition of conflict allows for two reads to "conflict." However,
 in both TUPAQ and EPaxos, "conflicting" reads do not cause each other to take
-an round 
+an additional round. The intent of the "conflict percentage" parameter is to
+use a simple scalar value to represent workload skew instead of reasoning about
+"Zipfianness" or other more complicated representations.
 
-E-Comment-P8: The evaluation is weak - it considers micro-benchmarks only.
-Evaluating using end-to-end applications would tell us the real gains and how
-applications have to be modified.
+E-Comment-P8:
+> The evaluation is weak - it considers micro-benchmarks only.
+> Evaluating using end-to-end applications would tell us the real gains and how
+> applications have to be modified.
+
+Response: Given our programming model, we believe that the experiments that we
+ran encompass a range of realistic application workloads. As has been done in
+evaluations of other systems with the same programming model, we looked at
+the YCSB workloads when choosing our experimental parameters. For example, we
+used small variants of YCSB-A and YCSB-B workloads that included a small number
+of read-modify-write operations in addition to the canonical operation ratios.
+YCSB-C is a read only workload, so it isn't an interesting workload for TUPAQ
+and our baselines. YCSB-E requires scans, so none of the evaluated systems
+can support this workload.
+
+Moreover, our tail-at-scale experiments examine the performance of these
+systems in particular end-to-end applications where clients request a high
+level object from an application server that then executes tens to hundreds of
+storage system operations to build the high level object before returning to the
+client.
 
 
 ================================================================================
@@ -384,14 +403,29 @@ applications have to be modified.
 ------------------------------------
 Missing Comparisons to Other Systems
 ------------------------------------
-C-Comment-P9: Are these the best comparison systems available? There are
-geo-replicated databases.
+C-Comment-P9:
+> Are these the best comparison systems available? There are
+> geo-replicated databases.
 
-D-Comment-P7: For the evaluation, the evaluation is not conclusive. The paper
-omits two clear alternatives: Single decree Paxos, since your protocol is very
-similar to it. Your protocol performance is similar to MultiPaxos with the
-exception of the added client latency to reach the leader. This added latency
-will be eliminated with a leaderless paxos.
+Response: We compare against systems that provide linearizability for our
+programming and failure models. To the best of our knowledge, MultiPaxos and
+EPaxos represent the industry standard and state-of-the-art, respectively, for
+such models. We welcome any suggestions for systems that support these models.
+Strictly serializable ACID databases can provide this programming model, but
+because their programming model is stronger, their performance in our restricted
+model is likely to be worse than the systems we evalauted.
+
+D-Comment-P7:
+> For the evaluation, the evaluation is not conclusive. The paper
+> omits two clear alternatives: Single decree Paxos, since your protocol is very
+> similar to it. Your protocol performance is similar to MultiPaxos with the
+> exception of the added client latency to reach the leader. This added latency
+> will be eliminated with a leaderless paxos.
+
+Response: The added latency would not be eliminated with leaderless Paxos
+because leaderless Paxos requires each propose to perform both the Prepare phase
+and the Propose phase. MultiPaxos optimizes this by allowing the leader to
+perform the Prepare phase once for a large sequence of slots.
 
 D-Comment-P8: [additional baseline] Megastore-like design which uses read leases
 to reduce the read latency to a single RTT to a single replica. This design was
