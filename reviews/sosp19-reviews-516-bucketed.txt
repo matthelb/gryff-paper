@@ -1,4 +1,9 @@
-=== Distinction Between Shared Register and Consensus for Read/Write and RMW ===
+================================================================================
+                              Major Issues
+================================================================================
+------------------------------------------------------------------------
+Distinction Between Shared Register and Consensus for Read/Write and RMW
+------------------------------------------------------------------------
 A-Comment-P4: First, it seems to me that TUPAQ is not a consensus protocol like
 Paxos, but mostly implements a shared register protocol like ABD (btw, the ABD
 protocol you referred in the paper is not the original
@@ -73,7 +78,28 @@ ordering read-modify-writes using a single replica is an issue given the
 small percentage of such requests.
 
 
-=== Missing Comparisons to Other Systems ===
+=== Formal Proof of Correctness ===
+D-Comment-P3: The paper is incremental in terms of its contribution and it is
+not clear that TUPAQ is linearizable. Your read and write protocols are exactly
+the same as single-decree Paxos. Your use of logical clock is similar to the
+ballot numbers in Paxos. That being said, your protocol has one difference: you
+do not maintain the chosen value invariant. In Paxos (also in Raft, VR,
+MultiPaxos) once a value is chosen it is not changed, in TUPAQ, a chosen value
+can change. This change makes the Paxos proof not work for your protocol. Your
+3-phase protocol is not proven as well.
+
+D-Comment-P4: For a solid contribution in this domain you will need to provide a
+theoretical proof or at least to model check you protocol using TLA+. I agree
+that your proof or TLA+ spec will not fit in the limited number of pages
+allowed, but you can write the proof and make it available in a technical report.
+
+
+================================================================================
+                              Minor Issues
+================================================================================
+------------------------------------
+Missing Comparisons to Other Systems
+------------------------------------
 C-Comment-P9: Are these the best comparison systems available? There are
 geo-replicated databases.
 
@@ -88,7 +114,9 @@ to reduce the read latency to a single RTT to a single replica. This design was
 used in production and achieves optimal latency when there are no conflicts.
 
 
-=== Regular Sequential Usefulness ===
+-----------------------------
+Regular Sequential Usefulness
+-----------------------------
 B-Comment-P9: Regular sequential consistency seems pretty good. In particular,
 it still allows the strong pre-condition/post-condition reasoning that
 linearizability and SC have (thanks in large part to due TUPAQ's rmws) and the
@@ -122,7 +150,9 @@ the example seems a bit contrived. Are there real examples to motivate this
 consistency level?
 
 
-=== Confusing Presentation ===
+----------------------
+Confusing Presentation
+----------------------
 B-Comment-P4: "may need to wait to execute due to in-flight dependencies." This
 point of comparison comes up enough in the paper, that it makes sense for the
 paper just to spell out the whole scenario here. A "for example" of a write that
@@ -186,7 +216,9 @@ op1.qs < op2.qs but the case for op1 being a read operation is confusing.
 E-Comment-P6: Section 6.2: I did not understand the changes to the protocol
 
 
-=== Programming Model ===
+-----------------
+Programming Model
+-----------------
 B-Comment-P10: Figure 7. Does is make sense to simulate workloads with R-W and
 W-W conflicts? The system needs to provide the correct consistency in those
 cases, but how realistic are such workloads? In particular, why would a
@@ -203,30 +235,19 @@ E-Comment-P2: I did not understand the write operation - is it a blind write?
 How common are they? It is harder to build systems using such operations. Or
 perhaps the write can be arbitrary?
 
-=== Replicas Joining/Leaving System ===
+
+-------------------------------
+Replicas Joining/Leaving System
+-------------------------------
 D-Comment-P5: The paper did not discuss how failure are handled including node
 leave and join, network partitioning, and cluster reconfiguration.
 
 E-Comment-P7: How is view-change/recovery done? How are nodes added or removed? 
 
 
-=== Formal Proof of Correctness ===
-D-Comment-P3: The paper is incremental in terms of its contribution and it is
-not clear that TUPAQ is linearizable. Your read and write protocols are exactly
-the same as single-decree Paxos. Your use of logical clock is similar to the
-ballot numbers in Paxos. That being said, your protocol has one difference: you
-do not maintain the chosen value invariant. In Paxos (also in Raft, VR,
-MultiPaxos) once a value is chosen it is not changed, in TUPAQ, a chosen value
-can change. This change makes the Paxos proof not work for your protocol. Your
-3-phase protocol is not proven as well.
-
-D-Comment-P4: For a solid contribution in this domain you will need to provide a
-theoretical proof or at least to model check you protocol using TLA+. I agree
-that your proof or TLA+ spec will not fit in the limited number of pages
-allowed, but you can write the proof and make it available in a technical report.
-
-
-=== Evaluation Concerns ===
+-------------------
+Evaluation Concerns
+-------------------
 B-Comment-P1b: That said, as I read the paper, the realities set in:
 this approach doesn't wildly accelerate things; it's not a panacea. 2 RTTs on
 writes hurts, though the paper does show that this isn't really much/any
@@ -256,7 +277,48 @@ Evaluating using end-to-end applications would tell us the real gains and how
 applications have to be modified.
 
 
-=== General Comments ===
+================================================================================
+                              Nits
+================================================================================
+B-Comment-P2: The last few sentences lack a little bit of context, which is
+exacerbated by the "0 to 118" (I appreciate that the paper is transparent that
+there are cases with no improvement, but it sounds a bit weird). In particular,
+what do these latencies related to? Perhaps it is worth adding a half sentence
+more saying "when used for replication with realistic inter-datacenter access
+latencies" or some such. Otherwise the numbers seem to be made up out of thin
+air.
+
+B-Comment-P3: Section 2. "if it command that read state"; there seems to be a
+missing word here.
+
+B-Comment-P11: Please, zero-base axes (Fig 5 top, Fig 6, Fig 7, Fig 8, Fig 9);
+it doesn't change the graphs much, and it comes off as exaggeration.
+
+B-Comment-P13: Page 4 "each replica maintain"
+
+B-Comment-P14: Page 8 "TUPAQ provide"
+
+B-Comment-P15: Page 10. Figure 6b. Axis label should be "P99 Write"?
+
+C-Comment-P11: The relationship between $t$ and $ts$ variables is easy to
+misunderstand. Since $t$ represents a qstamp, why not call it $q$? Instead of
+$ts_{max}$ you could say $t_{max}.ts$.
+
+F-Comment-P4: Abstract mentions qstamps but does not given any concrete idea
+what it is. It would be easier to read if you could provide a short, high-level
+phrase describing what it is.
+
+F-Comment-P5: Sec 6. "while only every taking..." doesn't parse for me
+
+F-Comment-P6: Sec 6.1. "And indeed" Starting a sentence with "And"
+
+
+================================================================================
+                              No-ops
+================================================================================
+----------------
+General Comments
+----------------
 A-Comment-P1: Thank you for submitting the paper to SOSP.
 
 A-Comment-P2: I’m not an expert in distributed protocols. Take my comments with
@@ -296,42 +358,9 @@ consistency and low tail latency for geo-distributed systems.
 F-Comment-P2: Strengths: Cleverly combines two well-known ideas and gets the
 best of both worlds.
 
-
-=== Nits ===
-B-Comment-P2: The last few sentences lack a little bit of context, which is
-exacerbated by the "0 to 118" (I appreciate that the paper is transparent that
-there are cases with no improvement, but it sounds a bit weird). In particular,
-what do these latencies related to? Perhaps it is worth adding a half sentence
-more saying "when used for replication with realistic inter-datacenter access
-latencies" or some such. Otherwise the numbers seem to be made up out of thin
-air.
-
-B-Comment-P3: Section 2. "if it command that read state"; there seems to be a
-missing word here.
-
-B-Comment-P11: Please, zero-base axes (Fig 5 top, Fig 6, Fig 7, Fig 8, Fig 9);
-it doesn't change the graphs much, and it comes off as exaggeration.
-
-B-Comment-P13: Page 4 "each replica maintain"
-
-B-Comment-P14: Page 8 "TUPAQ provide"
-
-B-Comment-P15: Page 10. Figure 6b. Axis label should be "P99 Write"?
-
-C-Comment-P11: The relationship between $t$ and $ts$ variables is easy to
-misunderstand. Since $t$ represents a qstamp, why not call it $q$? Instead of
-$ts_{max}$ you could say $t_{max}.ts$.
-
-F-Comment-P4: Abstract mentions qstamps but does not given any concrete idea
-what it is. It would be easier to read if you could provide a short, high-level
-phrase describing what it is.
-
-F-Comment-P5: Sec 6. "while only every taking..." doesn't parse for me
-
-F-Comment-P6: Sec 6.1. "And indeed" Starting a sentence with "And"
-
-
-=== Summary ===
+---------
+Summaries
+---------
 A-Summary-P1: The paper presents a system named TUPAQ that aims at provides
 strong consistency and low tail latency. The key idea is to “unify” consensus
 and the shared register protocol. 
