@@ -1,5 +1,4 @@
 \DontPrintSemicolon
-\When{receive $(\text{READ-2},o,v,\tau)$}{
 $\textsc{Apply}(o,v,\tau)$\;
-\textbf{send} $(\text{READ-2-RESP})$ to $c_{id}$
-}
+\textbf{send} $Read2Reply$ to $c_{id}$
+\caption{On receive $Read2(o,v,\tau)$ from $c_{id}$}

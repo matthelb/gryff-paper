@@ -2,5 +2,5 @@
 \If{$b \geq b_{promised}[o]$}{
   $accepted[o] \gets prop$
 }
-\textbf{reply} $(\text{ACCEPT},b_{promised}[o])$
-\caption{On receive $(\text{PROPOSE},o,b,prop)$ from $c_{id}$}
+\textbf{send} $Accept(b_{promised}[o])$
+\caption{On receive $Propose(o,b,prop)$ from $c_{id}$}

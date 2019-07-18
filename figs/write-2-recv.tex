@@ -1,5 +1,4 @@
 \DontPrintSemicolon
-\When{receive $(\text{WRITE-2},o,v,\tau)$}{
 $\textsc{Apply}{(o,v,\tau)}$\; \label{lst:line:write-server-2-apply}
-\textbf{send} $(\text{WRITE-2-RESP})$ to $c_{id}$\;
-}
+\textbf{send} $Write2Reply$ to $c_{id}$\;
+\caption{On receive $Write2(o,v,\tau)$ from $c_{id}$}

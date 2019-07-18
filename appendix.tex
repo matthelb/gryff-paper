@@ -9,26 +9,35 @@
 \newcommand{\observes}[1]{\mathit{observes}(#1)}
 
 \section{Full Protocol}
-\subsection{Coordinator Protocol}
-\begin{algorithm}[!htb]
+The full protocol for linearizability including the replica message handling
+procedures is given. Recall that the regular sequential protocol involves two
+changes from the linearizable protocol:
+\begin{enumerate}
+  \item{The $Read2$ round is always omitted.}
+  \item{Each coordinator maintains a $dep = (o,v,\tau)$ field that is updated with
+    the value and tag $(v,\tau)$ for the most recently read object $o$. When the
+    coordinator sends a $Read1$, $Write1$, or $Prepare$ message, it includes $dep$
+    and the receiving replica applies $dep$ before proceeding with the message
+    handler.}
+\end{enumerate}
+\begin{algorithm}[!h]
   \input{figs/read-client}
   \label{alg:read-client}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/write-client}
   \label{alg:write-client}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/rmw-recv}
   \label{alg:rmw-recv-appendix}
 \end{algorithm}
 
-\subsection{Participant Protocol}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/read-recv}
   \label{alg:read-recv}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/read-2-recv}
   \label{alg:read-2-recv}
 \end{algorithm}
@@ -36,39 +45,39 @@
   \input{figs/write-1-recv}
   \label{alg:write-1-recv}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/write-2-recv}
   \label{alg:write-2-recv}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/rmw-server-prepare}
-  \label{alg:rmw-server-prepare-appendix}
+  \label{alg:rmw-replica-prepare-appendix}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/rmw-server-propose}
-  \label{alg:rmw-server-propose-appendix}
+  \label{alg:rmw-replica-propose-appendix}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/rmw-server-commit}
-  \label{alg:rmw-server-commit-appendix}
+  \label{alg:rmw-replica-commit-appendix}
 \end{algorithm}
-\begin{algorithm}[!htb]
+\begin{algorithm}[!h]
   \input{figs/rmw-server-apply}
-  \label{alg:server-apply}
+  \label{alg:replica-apply}
 \end{algorithm}
 
+\newpage
 \section{Proof of Correctness}
 \label{appendix:correctness}
-
 \subsection{Preliminaries}
 We use the system model from Shao et al.~\cite{shaoreg} to prove the correctness of \sys{}.
 \subsubsection{Specification}
 The system implements a collection $O$ of shared objects that support the following
 operations:
 \begin{itemize}
-\item{$\mathit{read}(o)$: returns the value of the object $o$}
-\item{$\mathit{write}(o,v)$: updates the value of the object $o$ to $v$}
-\item{$\operatorname{\mathit{read-modify-write}}(o,f(\cdot))$: atomically reads the value $v$ of the
+\item{$\textsc{Read}(o)$: returns the value of the object $o$}
+\item{$\textsc{Write}(o,v)$: updates the value of the object $o$ to $v$}
+\item{$\textsc{RMW}(o,f(\cdot))$: atomically reads the value $v$ of the
   object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
 Each operation has an \emph{invocation} and \emph{response}.
@@ -128,9 +137,8 @@ We define a partial order on $\ops{\sigma}$, denoted $<_\sigma$, as $op_1 <_\sig
 if and only if the response of $op_1$ occurs before the invocation of $op_2$
 ($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
 \subsubsection{Model}
-The system consists of a set $S$ of \emph{server processes} $\{s_1, ..., s_n\}$
-and a set $C$ of \emph{client processes} $\{c_1, ..., c_m\}$. Processes communicate
-using point-to-point message passing.
+The system consists of a set $S \subseteq P$ of \emph{replica processes} $\{s_1, ..., s_n\}$
+Processes communicate using point-to-point message passing.
 
 Each process is modeled as a (possibly infinite) state machine with an initial state
 and a transition function. A \emph{configuration} of the system is a vector of local
@@ -150,7 +158,7 @@ an input, is followed by zero or more message sends, and ends with at most one
 operation response.
 
 The definition of an \emph{execution} captures the fact that the origin and timing of
-a sequence of operation invocations and the protocol run by the server and client processes
+a sequence of operation invocations and the protocol run by the replica and client processes
 determines the timing and return values of the responses to each operation.
 
 \begin{definition}[Execution]
@@ -181,7 +189,7 @@ The system model captures the assumption that processes and communication are
 \emph{asynchronous} and that processes can fail by \emph{crashing}.
 
 \subsubsection{Quorum System}
-We denote by $\mathbb{Q}$ a set of subsets of server processes with the following
+We denote by $\mathbb{Q}$ a set of subsets of replica processes with the following
 properties:
 \begin{itemize}
 \item{$\forall Q \in \mathbb{Q}\ldotp Q \subseteq S$}
@@ -211,6 +219,14 @@ our new consistency condition.
       o \implies u <_\tau o$.}
   \end{itemize}
 \end{definition}
+
+\begin{definition}[Linearizability]
+  \label{def:linearizability}
+  A schedule $\sigma$ satisfies \emph{Linearizability} if there exists a legal
+  total order $\tau$ of $\ops{\sigma}$ such that $\forall op_1,op_2 \in
+  \ops{\sigma}\ldotp op_1 <_\sigma op_2 \implies op_1 <_\tau op_2$.
+\end{definition}
+
 
 Our new condition combines the process ordering of Sequential Consistency
 with the real-time ordering of update-update pairs and update-observe pairs of
@@ -257,31 +273,31 @@ we construct a partial order $<_o$ on $\ops{\sigma/o}$ as follows:
 Less formally, $<_o$ orders updates to $o$ by their tags and inserts reads to $o$ in between the updates that
 the reads observe and subsequent updates.
 
-For a read-modify-write operation $rmw \in \rmws{\sigma}$, the \emph{coordinator}
-is the server $c \in S$ from which the client that invoked $rmw$ first receives a response containing
-the result of $rmw$. Note that the server $s \in S$ to which the client sent the initial $rmw$ is
-typically the coordinator, but may not be so for a variety of reasons. These reasons include, but are not
-limited to: (i) $s$ succeeded in getting $rmw$ accepted at a majority of servers, but was delayed in sending
-commit messages (in this case, another server coordinating a different request $rmw'$ may be required to
-propose, commit, and respond to $rmw$ before continuing the coordination for $rmw'$; (ii) $s$ failed after
-getting $rmw$ accepted in the previous case; (iii) $s$ failed before proposing $rmw$, so the client retried
-the request at a different server.
+%For an operation $op \in \ops{\sigma}$, the \emph{coordinator}
+%is the replica $s \in S$ from which the client that invoked $op$ first receives a response containing
+%the result of $op$. Note that the replica $s \in S$ to which the client sent the initial $op$ is
+%typically the coordinator, but may not be so for a variety of reasons. These reasons include, but are not
+%limited to: (i) $s$ succeeded in getting $rmw$ accepted at a majority of replicas, but was delayed in sending
+%commit messages (in this case, another replica coordinating a different request $rmw'$ may be required to
+%propose, commit, and respond to $rmw$ before continuing the coordination for $rmw'$; (ii) $s$ failed after
+%getting $rmw$ accepted in the previous case; (iii) $s$ failed before proposing $rmw$, so the client retried
+%the request at a different replica.
 
 The \emph{ballot} for a read-modify-write operation $rmw \in \rmws{\sigma}$ is the unique ballot number used
-by the coordinator of $rmw$ in the round that it successfully proposes $rmw$ to a majority of servers (which
+by the coordinator of $rmw$ in the round that it successfully proposes $rmw$ to a majority of replicas (which
 must occur before the coordinator commits $rmw$ and responds to the client that invoked $rmw$).
 
 Let the \textit{first round of communication} for an operation $op \in \ops{\sigma}$ be:
 \begin{itemize}
-\item{The $\text{READ}$ round if $op$ is a read.}
-\item{The $\text{WRITE-1}$ round if $op$ is a write.}
-\item{The $\text{PREPARE}$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
+\item{The $Read1$ round if $op$ is a read.}
+\item{The $Write1$ round if $op$ is a write.}
+\item{The $Prepare$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
 \end{itemize}
 Let the \textit{last round of communication} for an update $u \in \updates{\sigma}$
 be:
 \begin{itemize}
-\item{The $\text{WRITE-2}$ round if $u$ is a write.}%slow write.}
-\item{The $\text{COMMIT}$ round if $u$ is an rmw.}
+\item{The $Write2$ round if $u$ is a write.}%slow write.}
+\item{The $Commit$ round if $u$ is an rmw.}
 \end{itemize}
 
 \begin{definition}
@@ -300,25 +316,25 @@ be:
 
 \begin{lemma}
   \label{lemma:update-quorum}
-  Consider a schedule $\sigma$ and an object $o \in O$ identified by key $k$. Let $\tau_u$
+  Consider a schedule $\sigma$ and an object $o \in O$. Let $\tau_u$
   be the tag assigned to an update $u \in \updates{\sigma/o}$. Then at any time after $u$
-  completes, there exists a $Q \in \mathbb{Q}$ such that $\forall s \in Q \ldotp \tau_s[k]
+  completes, there exists a $Q \in \mathbb{Q}$ such that $\forall s \in Q \ldotp \tau_s[o]
   \geq \tau_u$.
   \begin{proof}
     Lines~\ref{lst:line:tag-monotonic-increase-check} and~\ref{lst:line:tag-monotonic-increase-update}
-    of algorithm~\ref{alg:server-apply} imply if a server $s \in S$ applies a $(k,v,\tau)$ tuple, then at any
-    time after the application completes, $\tau_s[k] \geq \tau$.
+    of algorithm~\ref{alg:replica-apply} imply if a replica $s \in S$ applies a $(o,v,\tau)$ tuple, then at any
+    time after the application completes, $\tau_s[o] \geq \tau$.
     \paragraph{Case 1:} ($u \in \writes{\sigma}$)
     Since $u$ has completed, line~\ref{lst:line:write-client-2-wait} of algorithm~\ref{alg:write-client}
     implies that the client performing $u$ has received a quorum $Q \in \mathbb{Q}$ of
-    \text{WRITE-2-RESP} messages. Line~\ref{lst:line:write-server-2-apply} of algorithm~\ref{alg:write-2-recv}
-    implies that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
+    $Write2Reply$ messages. Line~\ref{lst:line:write-replica-2-apply} of algorithm~\ref{alg:write-2-recv}
+    implies that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_u$.
     \paragraph{Case 2:} ($u \in \rmws{\sigma}$)
     Similarly, since $u$ has completed, line~\ref{lst:line:rmw-coordinator-commit-wait} of
-    algorithm~\ref{alg:rmw-recv-appendix} implies that the first server that sends the result of $u$ to
-    the client that invoked $u$ has received a quorum $Q \in \mathbb{Q}$ of $\text{COMMIT-RESP}$
-    messages. Line~\ref{lst:line:rmw-server-commit-apply} of algorithm~\ref{alg:rmw-server-commit-appendix}
-    implies  that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[k] \geq \tau_u$.
+    algorithm~\ref{alg:rmw-recv-appendix} implies that the first replica that sends the result of $u$ to
+    the client that invoked $u$ has received a quorum $Q \in \mathbb{Q}$ of $CommitReply$
+    messages. Line~\ref{lst:line:rmw-replica-commit-apply} of algorithm~\ref{alg:rmw-replica-commit-appendix}
+    implies  that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_u$.
     \end{proof}
 \end{lemma}
 
@@ -335,11 +351,11 @@ be:
     Without loss of generality, assume that $w_1 <_\sigma w_2$.
     Lemma~\ref{lemma:update-quorum} implies that there is a quorum $Q_1 \in \mathbb{Q}$ such that
     $\forall s \in Q_1 \ldotp \tau_s[k] \geq \tau_{w_1}$ when $w_1$ completes.
-    Let $Q_2 \in \mathbb{Q}$ be the quorum of servers from which $c_2$ waits for responses on
+    Let $Q_2 \in \mathbb{Q}$ be the quorum of replicas from which $c_2$ waits for responses on
     line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}.
-    Consider a server $s \in Q_1 \cap Q_2$: $s$ responds to the $\text{WRITE-1}$ message for $w_2$
+    Consider a replica $s \in Q_1 \cap Q_2$: $s$ responds to the $Write1$ message for $w_2$
     with $\tau_s[k]$ and definition~\ref{definition:tag} implies that $\tau_{w_2} > \tau_s[k]$.
-    Because $w_1$ completes before $s$ receives the $\text{WRITE-1}$ message for $w_2$,
+    Because $w_1$ completes before $s$ receives the $Write1$ message for $w_2$,
     $\tau_s[k] \geq \tau_{w_1}$. Thus, $\tau_{w_2} > \tau_{w_1}$, which implies that
     $\tau_{w_1} \neq \tau_{w_2}$.
 
@@ -350,19 +366,20 @@ be:
     Consider two read-modify-write operations $rmw_1,rmw_2 \in \rmws{\sigma/o}$ whose coordinators
     are $s_1$ and $s_2$ respectively. Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
     Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
-    $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix} implies that $s_2$ received $\text{PROMISE}$ messages
-    for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of servers. Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $s_1$
-    received $\text{ACCEPT}$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of servers. For an $s \in Q_1 \cap Q_2$
+    $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}
+    implies that $s_2$ received $Promise$ messages
+    for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of replicas. Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $s_1$
+    received $Accept$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of replicas. For an $s \in Q_1 \cap Q_2$
     there are two cases:
     \begin{itemize}
-      \item{$s$ received a $\text{PREPARE}$ message for $b_2$ after receiving an $\text{ACCEPT}$ message for $b_1$:
-        there are two sub cases. If $s$ received the $\text{PREPARE}$ message after it received a $\text{COMMIT}$ message
+      \item{$s$ received a $Prepare$ message for $b_2$ after receiving an $Accept$ message for $b_1$:
+        there are two sub cases. If $s$ received the $Prepare$ message after it received a $Commit$ message
         for $b_1$, then $s$ returns a tag $\tau \geq \tau_{u_1}$ to $s_2$ and $s_2$ chooses a tag for $u_2$ larger than
         $\tau$. This implies that $\tau_{u_2} > \tau_{u_1}$, which is a contradiction. Otherwise, if $s$ received the
-        $\text{PREPARE}$ message before it receives a $\text{COMMIT}$ message for $b_1$, then $s$ returns $u_1$ as
+        $Prepare$ message before it receives a $Commit$ message for $b_1$, then $s$ returns $u_1$ as
         an accepted proposal and $s_2$ must propose $u_1$ for $b_2$. This implies that $u_1 = u_2$, which is a
         contradiction.}
-      \item{$s$ received a $\text{PREPARE}$ message for $b_2$ before receiving an $\text{ACCEPT}$ message for $b_1$:
+      \item{$s$ received a $Prepare$ message for $b_2$ before receiving an $Accept$ message for $b_1$:
         $s$ promises to not accept any proposals with ballot smaller than $b_2$. However, $s$ later accepts a
         proposal with ballot $b_1 < b_2$, which is a contradiction.}
     \end{itemize}
@@ -418,29 +435,29 @@ satisfies the constraints of definition~\ref{def:regularity}.
 
 The system uses properties of quorum systems and dependency propagation to ensure consistency.
 In any system where operations are required to communicate with a quorum of a quorum system
-of servers, the fact that any two quorums will intersect in at least one server ensures that
+of replicas, the fact that any two quorums will intersect in at least one replica ensures that
 once an operation completes, subsequent operations will necessarily communicate with at least
-one server that has seen the effect of a previously completed operation.
+one replica that has seen the effect of a previously completed operation.
 
 However, we can be more precise with detailed knowledge of our system. Updates have
 a \emph{propagation point}, designating the first point in real time at which an
-update has been propagated to a quorum of servers. Generally the propagation point
-for writes and read-modify-writes  will be the point at which a quorum of servers have
+update has been propagated to a quorum of replicas. Generally the propagation point
+for writes and read-modify-writes  will be the point at which a quorum of replicas have
 received messages from the second round and commit round, respectively. The dependency
 propagation mechanism can also affect the propagation point of an update when a
-process $p_i$ reads an update that has not yet been propagated to a quorum of servers; the
-subsequent operation on $p_i$ will propagate the update to a quorum of servers in its first
+process $p_i$ reads an update that has not yet been propagated to a quorum of replicas; the
+subsequent operation on $p_i$ will propagate the update to a quorum of replicas in its first
 round. More formally:
 \begin{definition}{(Propagation Point)}
   The \emph{propagation point} of an operation $op$ is:
   \begin{itemize}
     \item{the point in real time at which the second round of messages first reaches a quorum
-      of servers or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
-      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of servers, whichever is first,
+      of replicas or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of replicas, whichever is first,
       if $op\in\writes{\sigma}$}
     \item{the point in real time at which the commit round of messages first reaches a quorum
-      of servers or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
-      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of servers, whichever is first,
+      of replicas or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of replicas, whichever is first,
       , if $op\in\rmws{\sigma}$}
     \item{the propagation point of the update $u$ that $op$ observes, if $op\in\reads{\sigma}$}
   \end{itemize}
@@ -452,7 +469,7 @@ update to $o$ could decide its tag (and thus its place in the $<_o$ partial orde
 could decide the update that it returns.
 \begin{definition}{(Decision Point)}
   The \emph{decision point} of an operation $op$ is the point in real time at which the first
-  round of messages reaches a quorum of servers.
+  round of messages reaches a quorum of replicas.
 \end{definition}
 We denote the decision point of an operation $op$ as $dp(op)$. The decision point of an
 operation to $o$ is always between its invocation and response, such that $inv(op) <
@@ -593,7 +610,8 @@ We can now state an important lemma that will allow us to prove the system corre
 \end{lemma}
 
 \begin{theorem}
-  The system implements a collection of shared objects with regular sequential consistency.
+  The system with the dependency propagation mechanism and single round reads
+  implements a collection of shared objects with regular sequential consistency.
   \begin{proof}
     Consider a schedule $\sigma$ produced by an execution of the system. Let $\tau$ be
     a topological sort of $<_{RSC}$. By lemma~\ref{lemma:legal}, $\tau$ is a legal
@@ -611,75 +629,15 @@ We can now state an important lemma that will allow us to prove the system corre
   \end{proof}
 \end{theorem}
 
-\section{Additional Evaluation Graphs}
-\label{appendix:eval}
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \global\graphwidth=\linewidth
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-2/vconflicts-repl-5-interf-2.png}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-2/vconflicts-repl-5-interf-2-log.png}
-    \caption{2\% conflicts.}
-    \label{fig:read-write-low-conflict-repl-5}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-10/vconflicts-repl-5-interf-10.png}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-10/vconflicts-repl-5-interf-10-log.png}
-    \caption{10\% conflicts.}
-    \label{fig:read-write-med-conflict-repl-5}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-25/vconflicts-repl-5-interf-25.png}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi/vconflicts/repl-5/interf-25/vconflicts-repl-5-interf-25-log.png}
-    \caption{25\% conflicts.}
-    \label{fig:read-write-high-conflict-repl-5}
-  \end{subfigure}
-  \caption{Read latency distribution for 99\% read/1\% write workload on 5 replicas with varying conflicts.}
-  \label{fig:read-write-repl-5}
-\end{figure*}
-
-\begin{figure}[t]
-  \begin{subfigure}[b]{\columnwidth}
-    \centering
-    \includegraphics[width=\graphwidth]{figs/eval/nsdi/vwrites/repl-5/interf-10/vwrites-repl-5-interf-10-r-p99.png}
-    \caption{Read operations.}
-    \label{fig:varying-write-reads-repl-5}
-  \end{subfigure}
-  \begin{subfigure}[b]{\columnwidth}
-    \centering
-    \includegraphics[width=\graphwidth]{figs/eval/nsdi/vwrites/repl-5/interf-10/vwrites-repl-5-interf-10-w-p99.png}
-    \caption{Write operations.}
-    \label{fig:varying-write-writes-repl-5}
-  \end{subfigure}
-  \caption{99th percentile read and write latency for 10\% conflict workload on 5 replicas with varying write ratios.}
-  \label{fig:varying-write}
-\end{figure}
-
-%\begin{figure*}[t]
-%  \begin{subfigure}[b]{0.33\linewidth}
-%    %\includegraphics[width=\linewidth]{figs/eval/nsdi/read-write-rmw/repl-5/interf-25/read-write-rmw-repl-3-interf-25-reads.png}
-%    \caption{Read operations.}
-%    \label{fig:read-write-rmw-reads-repl-5}
-%  \end{subfigure}
-%  \begin{subfigure}[b]{0.33\linewidth}
-%    %\includegraphics[width=\linewidth]{figs/eval/nsdi/read-write-rmw/repl-5/interf-25/read-write-rmw-repl-3-interf-25-writes.png}
-%    \caption{Write operations.}
-%    \label{fig:read-write-rmw-writes-repl-5}
-%  \end{subfigure}
-%  \begin{subfigure}[b]{0.33\linewidth}
-    %\includegraphics[width=\linewidth]{figs/eval/nsdi/read-write-rmw/repl-5/interf-25/read-write-rmw-repl-3-interf-25-rmws.png}
-%    \caption{rmw operations.}
-%    \label{fig:read-write-rmw-rmws-repl-5}
-%  \end{subfigure}
-%  \caption{Distribution of operation latency for 99\% read/0.9\% write/0.1\% rmw workload with 25\% conflicts
-%  for 5 replicas.}
-%  \label{fig:read-write-rmw}
-%\end{figure*}
-
-\begin{figure}
-  \centering
-  \includegraphics[width=\graphwidth]{figs/eval/nsdi/tail-at-scale/repl-5/tail-at-scale-repl-5.png}
-  \caption{Median latency for tail-at-scale requests of varying size with 5 replicas.}
-  \label{fig:tail-at-scale-repl-5}
-\end{figure}
-
+\begin{theorem}
+  The system implements a collection of shared objects with linearizability.
+  \begin{proof}
+    The $Read2$ round ensures that Lemma~\ref{lemma:update-quorum} also holds
+    $\forall r\in\reads{\sigma}$. Thus the same proof structures in Lemmas~\ref{lemma:rt-ww-constraint}
+    and~\ref{lemma:rt-wr-constraint} can be used to prove $\forall
+    r\in\reads{\sigma/o},op\in\ops{\sigma/o}\ldotp r <_\sigma op \implies r <_o op$.
+    This implies any extension of $<_o$ to a total order is linearizable. Because linearizability is
+    a local property, this implies the entire collection of shared objects is linearizable.
+  \end{proof}
+\end{theorem}
 

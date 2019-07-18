@@ -1,4 +1,3 @@
 \DontPrintSemicolon
-\When{receive $(\text{WRITE-1},o)$}{
-\textbf{send} $(\text{WRITE-1-RESP}, \tau[o])$ to $c_{id}$
-}
+\textbf{send} $Write1Reply(\tau[o])$ to $c_{id}$
+\caption{On receive $Write1(o)$ from $c_{id}$}

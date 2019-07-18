@@ -283,6 +283,48 @@ of reads and writes. We vary the write percentage from 9.5\% to 89.5\% and the
 read percentage from 89.5\% to 9.5\%. Figure~\ref{fig:varying-write} shows the
 results for $n=3$ replicas.
 
+\begin{figure*}[!t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Reads.}
+    \label{fig:read-write-rmw-reads}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Writes.}
+    \label{fig:read-write-rmw-writes}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{RMWs.}
+    \label{fig:read-write-rmw-rmws}
+  \end{subfigure}
+  \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $n=3$. MultiPaxos
+  writes can be faster or slower than \sys{} depending on client location and geographic setup.}
+  \label{fig:read-write-rmw}
+  \vspace{-2.5ex}
+\end{figure*}
+\begin{figure*}[!t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Reads.}
+    \label{fig:read-write-rmw-reads-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Writes.}
+    \label{fig:read-write-rmw-writes-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{RMWs.}
+    \label{fig:read-write-rmw-rmws-5-repl}
+  \end{subfigure}
+  \caption{\sys{}-RS reads are always fast, even for $n=5$. EPaxos' write latency still dominates.}
+  \label{fig:read-write-rmw-5-repl}
+  \vspace{-2.5ex}
+\end{figure*}
+
 \paragraph{\sys{} and MultiPaxos unaffected.} The write percentage does
 not affect \sys{}'s write latency because its shared register protocol arbitrarily orders
 concurrent writes. Similarly, MultiPaxos
@@ -328,47 +370,6 @@ impacts EPaxos' p99 write latency, which becomes approximately the same as
 \subsection{Read/Write/RMW Latency}
 \label{sec:read-write-rmw}
 
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-r-norm-0.pdf}
-    \caption{Reads.}
-    \label{fig:read-write-rmw-reads}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf}
-    \caption{Writes.}
-    \label{fig:read-write-rmw-writes}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.pdf}
-    \caption{RMWs.}
-    \label{fig:read-write-rmw-rmws}
-  \end{subfigure}
-  \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $n=3$. MultiPaxos
-  writes can be faster or slower than \sys{} depending on client location and geographic setup.}
-  \label{fig:read-write-rmw}
-  \vspace{-2.5ex}
-\end{figure*}
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
-    \caption{Reads.}
-    \label{fig:read-write-rmw-reads-5-repl}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
-    \caption{Writes.}
-    \label{fig:read-write-rmw-writes-5-repl}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
-    \caption{RMWs.}
-    \label{fig:read-write-rmw-rmws-5-repl}
-  \end{subfigure}
-  \caption{\sys{}-RS reads are always fast, even for $n=5$. EPaxos' write latency still dominates.}
-  \label{fig:read-write-rmw-5-repl}
-  \vspace{-2.5ex}
-\end{figure*}
 
 We also quantify the latency of write and rmws in \sys{} relative
 to the baselines. For these experiments, we use a variant of the YCSB-A workload

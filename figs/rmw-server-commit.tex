@@ -3,5 +3,5 @@ $\textsc{Apply}(o,v,\tau)$ \label{lst:line:rmw-server-commit-apply}\;
 \If{$\tau \geq accepted[o].\tau$}{
   $accepted[o] \gets \bot$
 }
-\textbf{reply} $(\text{ACK})$
-\caption{On receive $(\text{COMMIT},o,v,\tau)$ from $c_{id}$}
+\textbf{send} $Commit$
+\caption{On receive $CommitReply(o,v,\tau)$ from $c_{id}$}
