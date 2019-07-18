@@ -1,0 +1,391 @@
+\section{Proof of Correctness}
+\label{appendix:correctness}
+\subsection{Correctness}
+We begin with some definitions that are useful for analyzing the system.
+
+\begin{definition}
+  In a schedule $\sigma$ an operation $op_{obs} \in \observes{\sigma}$ \emph{observes an update $u \in
+  \updates{\sigma}$} if the value returned in the response of $op_{obs}$ was written by $u$.
+\end{definition}
+
+Consider any execution of the system; let $\sigma$ be its schedule. For each object $o\in O$
+we construct a partial order $<_o$ on $\ops{\sigma/o}$ as follows:
+\begin{itemize}
+\item{$\forall u_1,u_2\in\updates{\sigma/o}\ldotp\tau_{u_1}<\tau_{u_2}\implies u_1<_o u_2$.}
+\item{$\forall r\in \reads{\sigma/o}$ such that $r$ observes an update $u \in \updates{\sigma/o}$,
+  $u<_o r$. If there exists an update $u'\in\updates{\sigma/o}$ such that $u<_o u'$ and
+  $\nexists u''\in\updates{\sigma/o}:u<_o u''<_o u'$, then $r<_o u'$.}
+\item{$\forall op_1,op_2,op_3 \in \ops{\sigma/o}\ldotp op_1 <_o op_2 \land op_2 <_o op_3 \implies op_1 <_o op_3$.}
+\end{itemize}
+
+Less formally, $<_o$ orders updates to $o$ by their tags and inserts reads to $o$ in between the updates that
+the reads observe and subsequent updates.
+
+%For an operation $op \in \ops{\sigma}$, the \emph{coordinator}
+%is the replica $s \in S$ from which the client that invoked $op$ first receives a response containing
+%the result of $op$. Note that the replica $s \in S$ to which the client sent the initial $op$ is
+%typically the coordinator, but may not be so for a variety of reasons. These reasons include, but are not
+%limited to: (i) $s$ succeeded in getting $rmw$ accepted at a majority of replicas, but was delayed in sending
+%commit messages (in this case, another replica coordinating a different request $rmw'$ may be required to
+%propose, commit, and respond to $rmw$ before continuing the coordination for $rmw'$; (ii) $s$ failed after
+%getting $rmw$ accepted in the previous case; (iii) $s$ failed before proposing $rmw$, so the client retried
+%the request at a different replica.
+
+The \emph{ballot} for a read-modify-write operation $rmw \in \rmws{\sigma}$ is the unique ballot number used
+by the coordinator of $rmw$ in the round that it successfully proposes $rmw$ to a majority of replicas (which
+must occur before the coordinator commits $rmw$ and responds to the client that invoked $rmw$).
+
+Let the \textit{first round of communication} for an operation $op \in \ops{\sigma}$ be:
+\begin{itemize}
+\item{The $Read1$ round if $op$ is a read.}
+\item{The $Write1$ round if $op$ is a write.}
+\item{The $Prepare$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
+\end{itemize}
+Let the \textit{last round of communication} for an update $u \in \updates{\sigma}$
+be:
+\begin{itemize}
+\item{The $Write2$ round if $u$ is a write.}%slow write.}
+\item{The $Commit$ round if $u$ is an rmw.}
+\end{itemize}
+
+\begin{definition}
+  \label{definition:tag}
+  Consider a schedule $\sigma$. For an update $u\in \updates{\sigma}$,
+  $\tau_u = (ts_u,id_u,rmwc_u)$ is the \emph{tag} assigned to $u$:
+  \begin{itemize}
+    \item{If $u\in \writes{\sigma}$, $\tau_u$ is the tag determined on
+      line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}.}
+    \item{If $u\in \rmws{\sigma}$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
+      of algorithm~\ref{alg:rmw-recv-appendix} for the proposal that is accepted and committed.}
+  \end{itemize}
+\end{definition}
+
+\mb{we might need to prove/show that each completed update is assigned exactly one tag}
+
+\begin{lemma}
+  \label{lemma:update-quorum}
+  Consider a schedule $\sigma$ and an object $o \in O$. Let $\tau_u$
+  be the tag assigned to an update $u \in \updates{\sigma/o}$. Then at any time after $u$
+  completes, there exists a $Q \in \mathbb{Q}$ such that $\forall s \in Q \ldotp \tau_s[o]
+  \geq \tau_u$.
+  \begin{proof}
+    Lines~\ref{lst:line:tag-monotonic-increase-check} and~\ref{lst:line:tag-monotonic-increase-update}
+    of algorithm~\ref{alg:replica-apply} imply if a replica $s \in S$ applies a $(o,v,\tau)$ tuple, then at any
+    time after the application completes, $\tau_s[o] \geq \tau$.
+    \paragraph{Case 1:} ($u \in \writes{\sigma}$)
+    Since $u$ has completed, line~\ref{lst:line:write-client-2-wait} of algorithm~\ref{alg:write-client}
+    implies that the client performing $u$ has received a quorum $Q \in \mathbb{Q}$ of
+    $Write2Reply$ messages. Line~\ref{lst:line:write-replica-2-apply} of algorithm~\ref{alg:write-2-recv}
+    implies that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_u$.
+    \paragraph{Case 2:} ($u \in \rmws{\sigma}$)
+    Similarly, since $u$ has completed, line~\ref{lst:line:rmw-coordinator-commit-wait} of
+    algorithm~\ref{alg:rmw-recv-appendix} implies that the first replica that sends the result of $u$ to
+    the client that invoked $u$ has received a quorum $Q \in \mathbb{Q}$ of $CommitReply$
+    messages. Line~\ref{lst:line:rmw-replica-commit-apply} of algorithm~\ref{alg:rmw-replica-commit-appendix}
+    implies  that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_u$.
+    \end{proof}
+\end{lemma}
+
+\begin{lemma}
+\label{lemma:unique-tags}
+  Consider a schedule $\sigma$ and an object $o \in O$ identified by key $k$. For all updates $u_1,u_2
+  \in \updates{\sigma/o}$ such that $u_1 \neq u_2$, $\tau_{u_1} \neq \tau_{u_2}$.
+  \begin{proof}
+    Consider two write operations $w_1,w_2 \in \writes{\sigma/o}$. Let $c_1$ and $c_2$ be the clients
+    that invoke $w_1$ and $w_2$ respectively. If $c_1 \neq c_2$ then the assumption that each client
+    has a unique id implies that $id_{w_1} \neq id_{w_2}$. Definition~\ref{definition:tag} then
+    implies that $\tau_{w_1} \neq \tau_{w_2}$. Otherwise, $c_1 = c_2$ and the assumption that
+    $\sigma$ is a schedule implies that either $w_1 <_\sigma w_2$ or $w_2 <_\sigma w_1$.
+    Without loss of generality, assume that $w_1 <_\sigma w_2$.
+    Lemma~\ref{lemma:update-quorum} implies that there is a quorum $Q_1 \in \mathbb{Q}$ such that
+    $\forall s \in Q_1 \ldotp \tau_s[k] \geq \tau_{w_1}$ when $w_1$ completes.
+    Let $Q_2 \in \mathbb{Q}$ be the quorum of replicas from which $c_2$ waits for responses on
+    line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}.
+    Consider a replica $s \in Q_1 \cap Q_2$: $s$ responds to the $Write1$ message for $w_2$
+    with $\tau_s[k]$ and definition~\ref{definition:tag} implies that $\tau_{w_2} > \tau_s[k]$.
+    Because $w_1$ completes before $s$ receives the $Write1$ message for $w_2$,
+    $\tau_s[k] \geq \tau_{w_1}$. Thus, $\tau_{w_2} > \tau_{w_1}$, which implies that
+    $\tau_{w_1} \neq \tau_{w_2}$.
+
+    Consider a write operation $w \in \writes{\sigma/o}$ and a read-modify-write operation
+    $rmw \in \rmws{\sigma/o}$. By definition~\ref{definition:tag}, $rmwc_w = 0$ and $rmwc_{rmw} > 0$.
+    This implies that $\tau_w \neq \tau_{rmw}$.
+
+    Consider two read-modify-write operations $rmw_1,rmw_2 \in \rmws{\sigma/o}$ whose coordinators
+    are $s_1$ and $s_2$ respectively. Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
+    Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
+    $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}
+    implies that $s_2$ received $Promise$ messages
+    for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of replicas. Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $s_1$
+    received $Accept$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of replicas. For an $s \in Q_1 \cap Q_2$
+    there are two cases:
+    \begin{itemize}
+      \item{$s$ received a $Prepare$ message for $b_2$ after receiving an $Accept$ message for $b_1$:
+        there are two sub cases. If $s$ received the $Prepare$ message after it received a $Commit$ message
+        for $b_1$, then $s$ returns a tag $\tau \geq \tau_{u_1}$ to $s_2$ and $s_2$ chooses a tag for $u_2$ larger than
+        $\tau$. This implies that $\tau_{u_2} > \tau_{u_1}$, which is a contradiction. Otherwise, if $s$ received the
+        $Prepare$ message before it receives a $Commit$ message for $b_1$, then $s$ returns $u_1$ as
+        an accepted proposal and $s_2$ must propose $u_1$ for $b_2$. This implies that $u_1 = u_2$, which is a
+        contradiction.}
+      \item{$s$ received a $Prepare$ message for $b_2$ before receiving an $Accept$ message for $b_1$:
+        $s$ promises to not accept any proposals with ballot smaller than $b_2$. However, $s$ later accepts a
+        proposal with ballot $b_1 < b_2$, which is a contradiction.}
+    \end{itemize}
+  \end{proof}
+\end{lemma}
+
+\begin{lemma}
+\label{lemma:rt-ww-constraint}
+  Consider a schedule $\sigma$ and an object $o \in O$. For all $u_1,u_2 \in \updates{\sigma/o}$,
+  $u_1 <_\sigma u_2 \implies u_1 <_o u_2$.
+  \begin{proof}
+    By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_{u_1}\in\mathbb{Q}$
+    such that when $u_1$ completes, $\tau_s\geq\tau_{u_1}$ for every $s\in Q_{u_1}$.
+    Let $Q_{u_2}\in\mathbb{Q}$ be the first quorum of responses for the \emph{first
+    round of communication} of $u_2$. Consider an $s\in Q_{u_1}\cap Q_{u_2}$.
+    Because $u_1$ completes before $u_2$ is invoked, $\tau_s\geq\tau_{u_1}$ when
+    the message from the \emph{first round of communication} for $u_2$ arrives at
+    $s$.
+    \paragraph{Case 1:} ($u_2\in \writes{\sigma}$) By line~\ref{lst:line:write-tag}
+    of algorithm~\ref{alg:write-client}, $ts_{u_2} = ts_{max} + 1 > ts_{max} \geq ts_s
+    \geq ts_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$, and by the construction
+    of $<_o$, $u_1 <_o u_2$.
+    \paragraph{Case 2:} ($u_2\in \rmws{\sigma}$) By line~\ref{lst:line:rmw-tag} of
+    algorithm~\ref{alg:rmw-recv-appendix}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
+    > \tau_{max} \geq \tau_s \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$,
+    and by the construction of $<_o$, $u_1 <_o u_2$.
+  \end{proof}
+\end{lemma}
+
+\begin{lemma}
+\label{lemma:rt-wr-constraint}
+  Consider a schedule $\sigma$ and an object $o \in O$. For all $u \in \updates{\sigma/o}$
+  and all $op_{obs} \in \observes{\sigma/o}$, $u <_\sigma op_{obs} \implies u <_o op_{obs}$.
+  \begin{proof}
+    By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_u \in \mathbb{Q}$
+    such that when $u$ completes, $\tau_s \geq \tau_u$ for every $s \in Q_u$.
+    Let $Q_{op_{obs}} \in \mathbb{Q}$ be the first quorum of responses for the \emph{first
+    round of communication} of $op_{obs}$. Consider an $s \in Q_u \cap Q_{op_{obs}}$.
+    Because $u$ completes before $op_{obs}$ is invoked, $\tau_s \geq \tau_u$ when
+    the message from the \emph{first round of communication} for $op_{obs}$ arrives at
+    $s$. There are two cases:
+    \paragraph{Case 1:} ($op_{obs} \in \reads{\sigma/o}$) Let $u'$ be the update that
+    $op_{obs}$ observes. If $u' = u$ then by the construction of $<_o$, $u <_o op_{obs}$. Otherwise,
+    by line~\ref{lst:line:read-max-ts} of algorithm~\ref{alg:read-client}, $\tau_{u'} =
+    \tau_{max} \geq \tau_s \geq \tau_u$. In conjunction with lemma~\ref{lemma:unique-tags},
+    $\tau_{u'} > \tau_u$. By the construction of $<_o$, $u <_o u' <_o op_{obs}$,
+    so $u <_o op_{obs}$.
+    \paragraph{Case 2:} ($o\in rmws(\sigma)$) This case is identical to Case 2 of lemma~\ref{lemma:rt-ww-constraint}.
+  \end{proof}
+\end{lemma}
+The preceding lemmas show that a total order that respects the partial order of $<_o$
+satisfies the constraints of definition~\ref{def:regularity}.
+
+The system uses properties of quorum systems and dependency propagation to ensure consistency.
+In any system where operations are required to communicate with a quorum of a quorum system
+of replicas, the fact that any two quorums will intersect in at least one replica ensures that
+once an operation completes, subsequent operations will necessarily communicate with at least
+one replica that has seen the effect of a previously completed operation.
+
+However, we can be more precise with detailed knowledge of our system. Updates have
+a \emph{propagation point}, designating the first point in real time at which an
+update has been propagated to a quorum of replicas. Generally the propagation point
+for writes and read-modify-writes  will be the point at which a quorum of replicas have
+received messages from the second round and commit round, respectively. The dependency
+propagation mechanism can also affect the propagation point of an update when a
+process $p_i$ reads an update that has not yet been propagated to a quorum of replicas; the
+subsequent operation on $p_i$ will propagate the update to a quorum of replicas in its first
+round. More formally:
+\begin{definition}{(Propagation Point)}
+  The \emph{propagation point} of an operation $op$ is:
+  \begin{itemize}
+    \item{the point in real time at which the second round of messages first reaches a quorum
+      of replicas or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of replicas, whichever is first,
+      if $op\in\writes{\sigma}$}
+    \item{the point in real time at which the commit round of messages first reaches a quorum
+      of replicas or the first round of an operation $op'\in\ops{\sigma|i}$ that directly follows
+      an observe $o\in\observes{\sigma|i}$ on $p_i$ reaches a quorum of replicas, whichever is first,
+      , if $op\in\rmws{\sigma}$}
+    \item{the propagation point of the update $u$ that $op$ observes, if $op\in\reads{\sigma}$}
+  \end{itemize}
+\end{definition}
+We denote the propagation point of an operation $op$ as $pp(op)$.
+
+In addition, operations have a \emph{decision point}, designating the earliest point at which an
+update to $o$ could decide its tag (and thus its place in the $<_o$ partial order) or a read
+could decide the update that it returns.
+\begin{definition}{(Decision Point)}
+  The \emph{decision point} of an operation $op$ is the point in real time at which the first
+  round of messages reaches a quorum of replicas.
+\end{definition}
+We denote the decision point of an operation $op$ as $dp(op)$. The decision point of an
+operation to $o$ is always between its invocation and response, such that $inv(op) <
+dp(op) < resp(op)$. The system and the definition of $<_o$ ensure that, given two
+operations $op, op'\in\ops{\sigma/o}$ such that $op<_o op'$, $dp(op) < pp(op')$.
+
+\begin{lemma}{(Zig-Zag Lemma)}
+  \label{lemma:zig-zag}
+  Consider a sequence of $m\geq2$ operations $op_1,...,op_m$ such that successive pairs alternate between
+  belonging to $<_{\sigma|i}$ for some $i$ and $<_o$ for some $o\in O$ and that the last pair $(op_{m-1},op_m)$
+  belongs to $<_{\sigma|i}$ for some $i$. Then $dp(op_1) < dp(op_m)$.
+  \begin{proof}
+    There are two cases by the definition of the sequence. We first prove the case that $op_1 <_{o_1} op_2$
+    and then use the result to prove the second case.
+    \paragraph{Case 1} ($op_1 <_{o_1} op_2$)
+    By definition of the sequence, $m$ must be odd and $op_{2k-1} <_{o_k} op_{2k} <_{\sigma|i_k} op_{2k+1}$
+    for all $1\leq k\leq (m-1)/2$.
+    
+    We prove the thesis by induction. Consider as a
+    base case $op_1 <_{o_1} op_2 <_{\sigma|j_1} op_3$. \mb{the following needs to be more precise} The relation $op_1 <_{o_1} op_2$ implies
+    that $dp(op_1) < pp(op_2)$ and the relation $op_2 <_{\sigma|i_1} op_3$ implies that
+    $pp(op_2) \leq dp(op_3)$. Therefore, $dp(op_1) < dp(op_3)$.
+
+    Now let $j=(m-1)/2$ and assume that $dp(op_1) < dp(op_{2(j-1)+1})$.
+    See that $op_{2(j-1)+1} = op_{2j-1}$ and $op_{2j+1} = op_m$. Then by the definition of the sequence,
+    $op_{2j-1} <_{o_{j-1}} op_{2j} <_{\sigma|i_j} op_{2j+1}$. The structure follows
+    that of the base case: $op_{2j-1} <_{o_{j-1}} op_{2j} \implies dp(op_{2j-1})
+    < pp(op_{2j})$ and $op_{2j} <_{\sigma|i_j} op_{2j+1} \implies pp(op_{2j})
+    \leq dp(op_{2j+1})$. Therefore $dp(op_1) < dp(op_{2(j-1)+1}) = dp(op_{2j-1})
+    < dp(op_{2j+1}) = dp(op_m)$.
+
+    \paragraph{Case 2} ($op_1 <_{\sigma|i_1} op_2$)
+    By the definition of decision point and $<_{\sigma|i_1}$, $dp(op_1) < dp(op_2)$. If $m=2$, then
+    the thesis is proven. Otherwise, consider the sequence of operations $op_2,...,op_m$. Case 1
+    proves that $dp(op_2) < dp(op_m)$. This implies that $dp(op_1) < dp(op_2) < dp(op_m)$.
+  \end{proof}
+\end{lemma}
+
+We also define a partial order $<_{\sigma_{REG}}$ that is a subset of the partial order $<_\sigma$.
+\begin{itemize}
+  \item{$\forall u_1,u_2\in\updates{\sigma}\ldotp u_1<_\sigma u_2\implies u_1<_{\sigma_{REG}}u_2$}
+  \item{$\forall u\in\updates{\sigma}\forall o\in\observes{\sigma}\ldotp u<_\sigma o\implies
+    u<_{\sigma_{REG}}o$}
+\end{itemize}
+
+Next we define a partial order $<_{RSC}$ using previously defined partial orders.
+Namely, $<_{RSC}$ is the transitive closure of the union of:
+\begin{itemize}
+  \item{$\forall o\in O\ldotp<_o$ -- the per-object ordering of operations by tag}
+  \item{$<_{\sigma_{REG}}$ -- the real-time ordering of update-update and update-observe operation
+    pairs}
+  \item{$\forall i, 1\leq i\leq n\ldotp<_{\sigma|i}$ -- the process ordering of operations for each
+    process}
+\end{itemize}
+
+We can now state an important lemma that will allow us to prove the system correct.
+\begin{lemma}
+  The partial order $<_{RSC}$ is acyclic.
+  \begin{proof}
+    Assume for a contradiction that there exists a cycle. Consider a shortest such cycle $c$
+    of $m$ operations $op_1,op_2,...,op_m$. First, we prove some useful properties of the
+    cycle.
+    \begin{enumerate}
+      \item{\emph{there cannot be two consecutive $<_{\sigma|i}$ edges in the cycle}: assume
+        there are two consecutive $<_{\sigma|i}$ edges $op_j <_{\sigma|i} op_{j+1} <_{\sigma|i} op_{j+2}$.
+        By the definition of $<_{\sigma|i}$, there must exist an edge $op_j <_{\sigma|i} op_{j+2}$
+        which forms a shorter cycle $op_j,op_{j+2},...,op_j$. This contradicts our choice of $c$ as
+        a shortest cycle.}
+      \item{\emph{there cannot be two consecutive $<_o$ edges in the cycle}: assume
+        there are two consecutive $<_o$ edges $op_j <_o op_{j+1} <_o op_{j+2}$. By
+        the definition of $<_o$, there must exist an edge $op_j <_o op_{j+2}$ which
+        forms a shorter cycle $op_j,op_{j+2},...,op_j$. This contradicts our choice of $c$ as a
+        shortest cycle.}
+      \item{\emph{there is at most one $<_{\sigma_{REG}}$ edge in the cycle}: assume
+        there are at least two $<_{\sigma_{REG}}$ edges in the cycle. Let them be
+        $op_i <_{\sigma_{REG}} op_j$ and $op_k <_{\sigma_{REG}} op_\ell$. Without loss
+        of generality, let $i<j\leq k<\ell$ (modulo $m$). By the definition of
+        $<_{\sigma_{REG}}$, $\resp{op_i} < \inv{op_j}$ and $\resp{op_k} < \inv{op_\ell}$.
+        It must be the case that $\inv{op_\ell} < \resp{op_i}$, otherwise the edge
+        $op_i <_{\sigma_{REG}} op_\ell$ would exist and a shorter cycle $op_i, op_\ell, ..., op_i$
+        would exist, contradicting our choice of $c$ as a shortest cycle. Similarly, it must
+        be the case that $\inv{op_j} < \resp{op_k}$, since the contrary would imply the existence
+        of a shorter cycle. However, these inequalities imply that $\resp{op_i} < \inv{op_j}
+        < \resp{op_k} < \inv{op_\ell} < \resp{op_i}$, which is a contradiction.}
+    \end{enumerate}
+    
+    By property (3) there are two cases:
+    \paragraph{Case 1} (there are 0 $<_{\sigma_{REG}}$ edges in the cycle) Without loss
+    of generality, re-index the cycle $op_1,op_2,...,op_m,op_1$ such that $op_1 <_{o_1} op_2$.
+    By properties (1) and (2), see that the sequence $op_1,...,op_m,op_1$ must alternate between
+    $<_o$ and $<_{\sigma|i}$ relations. Further, it must be the case that $op_m <_{\sigma|i} op_1$
+    for some process $p_i$. By the definition of decision point and $<_{\sigma|i}$, this implies that
+    $dp(op_m) < dp(op_1)$. However, by lemma~\ref{lemma:zig-zag}, $dp(op_1) < dp(op_m)$, which is a contradiction.
+    \paragraph{Case 2} (there is 1 $<_{\sigma_{REG}}$ edge in the cycle) Without loss of
+    generality, re-index the cycle $op_1,op_2,...,op_m,op_1$ such that $op_1 <_{\sigma_{REG}} op_2$.
+    By the definition of $<_{\sigma_{REG}}$, $op_1\in\updates{\sigma}$.
+    \paragraph{Case 2a} ($op_m <_{\sigma|i} op_1$) From the re-indexing of the cycle and by the assumption
+    of this case, the sequence of operations from $op_2,...,op_m,op_1$ alternates between $<_{\sigma|i}$ and $<_o$ relations,
+    starting with either $op_2 <_{\sigma|i} op_3$ or $op_2 <_o op_3$ and ending with $op_m <_{\sigma|i} op_1$.
+    By lemma~\ref{lemma:zig-zag}, $dp(op_2) < dp(op_1)$. However, by definition of $<_{\sigma_{REG}}$ and decision point,
+    $dp(op_1) < dp(op_2)$, which is a contradiction.
+    \paragraph{Case 2b} ($op_m <_o op_1$) From the re-indexing of the cycle and by the assumption of this case,
+    the sequence of operations from $op_2,...,op_m$ alternates between $<_{\sigma|i}$ and $<_o$, starting with either
+    $op_2 <_{\sigma|i} op_3$ or $op_2 <_o op_3$ and ending with $op_{m-1} <_{\sigma|i} op_m$. By lemma~\ref{lemma:zig-zag},
+    $dp(op_2) < dp(op_m)$. \mb{the following needs a more precise argument}Because $op_1 \in \updates{\sigma}$, $pp(op_1) < dp(op_2)$. By definition of $<_o$,
+    $dp(op_m) < pp(op_1)$. This implies that $pp(op_1) < dp(op_2) < dp(op_m) < pp(op_1)$, which is a contradiction.
+  \end{proof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:legal}
+  Consider a total order $\tau$ constructed from a topological sort of $<_{RSC}$; $\tau$
+  is a legal total order of $\ops{\sigma}$.
+
+  \begin{proof}
+    Consider an object $o \in O$. Let $op_{obs} \in \observes{\sigma/o}$ be an operation that
+    observes an update $u \in \updates{\sigma/o}$. There are two cases:
+
+    \paragraph{Case 1:} ($op_{obs} \in \reads{\sigma/o}$) Because $op_{obs}$ is
+    inserted immediately after $u$ in $<_o$, there is no $u'$ such that
+    $u<_o u'<_o op_{obs}$. Since $<_{RSC}$ is a superset of $<_o$ and
+    $\tau$ is a topological sort of $<_{RSC}$, there is no $u'$ such that
+    $u<_\tau u' <_\tau op_{obs}$.
+    \paragraph{Case 2:} ($op_{obs} \in \rmws{\sigma/o}$) By
+    line~\ref{lst:line:rmw-tag} of algorithm~\ref{alg:rmw-recv-appendix},
+    $\tau_{op_{obs}} = (ts_u,id_u,rmwc_u+1)$. Suppose for a contradiction
+    that $\exists u'$ with tag such that $u <_o u'<_o op_{obs}$.
+    By the construction of $<_o$, this implies that $\tau_u <
+    \tau_{u'} < \tau_{op_{obs}}$. If $ts_u < ts_{u'}$, this is a contradiction
+    because $ts_{op_{obs}} = ts_u < ts_{u'}$, but $\tau_{u'} < \tau_{op_{obs}}$. If
+    $ts_u = ts_{u'}$ and $id_u < id_{u'}$, this is a contradiction because $ts_{op_{obs}}
+    = ts_u = ts_{u'}$ and $id_{op_{obs}} = id_u < id_{u'}$, but $\tau_{u'} < \tau_{op_{obs}}$.
+    Otherwise, $ts_u = ts_{u'}$, $id_u = id_{u'}$, and $rmwc_u < rmwc_{u'} \implies
+    rmwc_u + 1 \leq rmwc_{u'}$. This implies that $ts_{op_{obs}} = ts_u = ts_{u'}$, $id_{op_{obs}} =
+    id_u = id_{u'}$, and $rmwc_{op_{obs}} = rmwc_u+1 \leq rmwc_{u'}$. Since $u'\neq op_{obs}$, lemma~\ref{lemma:unique-tags}
+    implies that $rmwc_{op_{obs}} < rmwc_{u'}$, but this is a contradiction because $\tau_{u'} < \tau_{op_{obs}}$.
+  \end{proof}
+\end{lemma}
+
+\begin{theorem}
+  The system with the dependency propagation mechanism and single round reads
+  implements a collection of shared objects with regular sequential consistency.
+  \begin{proof}
+    Consider a schedule $\sigma$ produced by an execution of the system. Let $\tau$ be
+    a topological sort of $<_{RSC}$. By lemma~\ref{lemma:legal}, $\tau$ is a legal
+    total order.
+    \begin{itemize}
+      \item{Consider two updates $u_1,u_2 \in \updates{\sigma}$. By definition of $<_{RSC}$
+        and the construction of $\tau$ as a topological sort, $u_1 <_\sigma u_2 \implies u_1 <_\tau u_2$}
+      \item{Consider an update $u \in \updates{\sigma}$ and an operation $o \in \observes{\sigma}$. By
+        definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $u <_\sigma o
+        \implies u <_\tau o$.}
+      \item{Consider a process $p_i$ and two operations $op_1,op_2 \in \ops{\sigma|i}$. By
+        definition of $<_{RSC}$ and the construction of $\tau$ as a topological sort, $op_1 <_\sigma op_2
+        \implies op_1 <_\tau op_2$.}
+    \end{itemize}
+  \end{proof}
+\end{theorem}
+
+\begin{theorem}
+  The system implements a collection of shared objects with linearizability.
+  \begin{proof}
+    The $Read2$ round ensures that Lemma~\ref{lemma:update-quorum} also holds
+    $\forall r\in\reads{\sigma}$. Thus the same proof structures in Lemmas~\ref{lemma:rt-ww-constraint}
+    and~\ref{lemma:rt-wr-constraint} can be used to prove $\forall
+    r\in\reads{\sigma/o},op\in\ops{\sigma/o}\ldotp r <_\sigma op \implies r <_o op$.
+    This implies any extension of $<_o$ to a total order is linearizable. Because linearizability is
+    a local property, this implies the entire collection of shared objects is linearizable.
+  \end{proof}
+\end{theorem}
+

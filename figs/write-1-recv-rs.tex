@@ -1,0 +1,5 @@
+\DontPrintSemicolon
+\When{receive $Write1(o,dep)$ from $c_{id}$}{
+$\textsc{Apply}(dep.o,dep.v,dep.t)$\;
+\textbf{send} $Write1Reply(\tau[o])$ to $c_{id}$
+}

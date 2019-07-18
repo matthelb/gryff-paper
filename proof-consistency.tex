@@ -1,0 +1,55 @@
+\section{Consistency}
+A \emph{consistency condition} is specified by a particular set of schedules.
+We next formalize existing consistency conditions before formally defining
+our new consistency condition.
+
+\begin{definition}[Sequential Consistency]
+  A schedule $\sigma$ satisfies \emph{Sequential Consistency} if there exists a
+  legal total order $\tau$ of $\ops{\sigma}$ such that $\forall op_1,op_2\in
+  \ops{\sigma|i}\ldotp op_1 <_\sigma op_2 \implies op_1 <_\tau op_2$ for
+  $1\leq i\leq n$.
+\end{definition}
+
+\begin{definition}[Regularity]
+  \label{def:regularity}
+  A schedule $\sigma$ satisfies \emph{Regularity} if there exists a legal
+  total order $\tau$ of $\ops{\sigma}$ such that:
+  \begin{itemize}
+    \item{$\forall u_1,u_2 \in \updates{\sigma}\ldotp u_1 <_\sigma u_2 \implies
+      u_1 <_\tau u_2$.}
+    \item{$\forall u \in \updates{\sigma}\forall o \in \observes{\sigma}\ldotp u <_\sigma
+      o \implies u <_\tau o$.}
+  \end{itemize}
+\end{definition}
+
+\begin{definition}[Linearizability]
+  \label{def:linearizability}
+  A schedule $\sigma$ satisfies \emph{Linearizability} if there exists a legal
+  total order $\tau$ of $\ops{\sigma}$ such that $\forall op_1,op_2 \in
+  \ops{\sigma}\ldotp op_1 <_\sigma op_2 \implies op_1 <_\tau op_2$.
+\end{definition}
+
+
+Our new condition combines the process ordering of Sequential Consistency
+with the real-time ordering of update-update pairs and update-observe pairs of
+Regularity.
+\begin{definition}[Regular Sequential Consistency]
+  A schedule $\sigma$ satisfies \emph{Regular Sequential Consistency} if there
+  exists a legal total order $\tau$ of $\ops{\sigma}$ such that:
+  \begin{itemize}
+    \item{$\forall u_1,u_2 \in \updates{\sigma}\ldotp u_1 <_\sigma u_2 \implies
+      u_1 <_\tau u_2$.}
+    \item{$\forall u \in \updates{\sigma}\forall o \in \observes{\sigma}\ldotp u <_\sigma
+      o \implies u <_\tau o$.}
+    \item{$\forall op_1,op_2\in \ops{\sigma|i}\ldotp op_1 <_\sigma op_2 \implies op_1
+      <_\tau op_2$ for $1\leq i\leq n$.}
+  \end{itemize}
+\end{definition}
+
+Given a particular consistency condition, we can now state our main correctness condition
+for the system:
+\begin{definition}
+  The system \emph{implements a collection of shared objects with consistency condition $C$} if,
+  for every execution of the system, the projection onto the set of invocations and responses for
+  the collection of shared objects is a schedule that is in (i.e., satisfies) $C$.
+\end{definition}

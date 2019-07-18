@@ -1,0 +1,13 @@
+\DontPrintSemicolon
+\textbf{send} $Read1(o,dep)$ to all $s \in S$\;
+\textbf{wait} until receive $Read1Reply(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
+$t_{max} \gets \max_{s\in Q} t_s$\;
+$v \gets v_s: t_s = t_{max}$\; \label{lst:line:read-max-ts}
+\If{$\exists s \in Q: t_s \neq t_{max}$}{ \label{lst:line:read-2-cond}
+  $dep \gets (o,v,t_{max})$\;
+}
+\Else{
+  $dep \gets \bot$\;
+}
+\Return $v$
+\caption{Coordinator::$\textsc{Read}(o)$}

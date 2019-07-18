@@ -1,4 +1,4 @@
-\documentclass[pdftex,twocolumn,10pt,letterpaper]{extarticle}
+\documentclass[pdftex,onecolumn,10pt,letterpaper]{extarticle}
 
 %%% Set these variables appropriately
 %%%
@@ -301,6 +301,20 @@ bookmarksopen = {true}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{corollary}{Corollary}[section]
 
+\SetKwInput{KwReadPhaseI}{Read Phase 1:}
+\SetKwInput{KwWritePhaseI}{Write Phase 1:}
+\SetKwInput{KwReadPhaseII}{Read Phase 2:}
+\SetKwInput{KwWritePhaseII}{Write Phase 2:}
+
+\newcommand{\Var}[1]{\mathrm{#1}}
+\newcommand{\inv}[1]{\mathit{inv}(#1)}
+\newcommand{\resp}[1]{\mathit{resp}(#1)}
+\newcommand{\ops}[1]{\mathit{ops}(#1)}
+\newcommand{\reads}[1]{\mathit{reads}(#1)}
+\newcommand{\writes}[1]{\mathit{writes}(#1)}
+\newcommand{\rmws}[1]{\mathit{rmws}(#1)}
+\newcommand{\updates}[1]{\mathit{updates}(#1)}
+\newcommand{\observes}[1]{\mathit{observes}(#1)}
 
 \setlength{\droptitle}{-4em}
 
@@ -326,7 +340,11 @@ bookmarksopen = {true}
 %\ToAppear
 
 \ifthenelse{\equal{\onlyAbstract}{no}}{%
-\nps\input{appendix}
+\nps\input{proof-prelim}
+\nps\input{proof-consistency}
+\nps\input{proof-proto}
+\nps\input{proof-correctness}
+\nps\input{proof-proto-rs}
 %
 %% Bibliography
 {

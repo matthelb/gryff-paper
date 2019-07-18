@@ -1,7 +1,8 @@
 \DontPrintSemicolon
+\When{receive $CommitReply(o,v,\tau)$ from $c_{id}$}{
 $\textsc{Apply}(o,v,\tau)$ \label{lst:line:rmw-server-commit-apply}\;
 \If{$\tau \geq accepted[o].\tau$}{
   $accepted[o] \gets \bot$
 }
 \textbf{send} $Commit$
-\caption{On receive $CommitReply(o,v,\tau)$ from $c_{id}$}
+}

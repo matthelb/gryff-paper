@@ -1,0 +1,8 @@
+\DontPrintSemicolon
+\When{receive $Prepare(o,b,dep)$ from $c_{id}$}{
+$\textsc{Apply}(dep.o,dep.v,dep.t)$\;
+\If{$b > b_{promised}[o]$} {
+  $b_{promised}[o] \gets b$
+}
+\textbf{send} $Promise(b_{promised}[o],accepted[o],v[o],\tau[o])$
+}

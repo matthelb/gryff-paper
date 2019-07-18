@@ -1,6 +1,7 @@
 \DontPrintSemicolon
+\When{receive $Propose(o,b,prop)$ from $c_{id}$}{
 \If{$b \geq b_{promised}[o]$}{
   $accepted[o] \gets prop$
 }
 \textbf{send} $Accept(b_{promised}[o])$
-\caption{On receive $Propose(o,b,prop)$ from $c_{id}$}
+}
