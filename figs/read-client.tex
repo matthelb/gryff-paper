@@ -7,10 +7,10 @@
 $t_{max} \gets \max_{s\in Q} t_s$\;
 $v \gets v_s: t_s = t_{max}$\; \label{lst:line:read-max-ts}
 \If{$\forall s \in Q: t_s = t_{max}$}{ \label{lst:line:read-2-cond}
-  \Return $v$\;
+  \Return $v$\; \label{lst:line:read-fast-return}
 }
 \ReadPhaseII{}
 \textbf{send} $Read2(o,v,t_{max})$ to all $s \in S$\;
-\textbf{wait} until receive $Read2Reply$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\;
-\Return $v$
+\textbf{wait} until receive $Read2Reply$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:read-client-2-wait}
+\Return $v$ \label{lst:line:read-slow-return}
 \caption{Coordinator::$\textsc{Read}(o)$}

@@ -16,7 +16,7 @@ Each operation has an \emph{invocation} and \emph{response}.
 A read or read-modify-write operation has a value associated
 with its response event that represents the returned value of the shared object.
 
-Shared objects can be accessed by a set $P$ of processes $\{p_1, ..., p_n\}$ simultaneously,
+Shared objects can be accessed by a set $P$ of processes $\{p_1, ..., p_m\}$ simultaneously,
 allowing operations to overlap with each other. We, however, assume that each process
 has at most one operation pending at a time. This ``well-formedness'' constraint
 is captured by the definition of a \emph{schedule}. If $\sigma$ is a sequence of

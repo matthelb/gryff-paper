@@ -27,7 +27,7 @@ $own \gets \textbf{false}$\;
   \textbf{goto} \textbf{Prepare Phase}
 }
 \CommitPhase{}
-\textbf{send} $Commit(o,prop)$ to all $s \in S$\;
+\textbf{send} $Commit(o,prop.v',prop.\tau)$ to all $s \in S$\;
 \textbf{wait} until receive $CommitReply$ from all $s \in Q''$ for
   some $Q'' \in \mathbb{Q}$\; \label{lst:line:rmw-coordinator-commit-wait}
 \If{$own$}{

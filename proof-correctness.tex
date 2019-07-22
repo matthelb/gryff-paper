@@ -50,13 +50,15 @@ be:
 
 \begin{definition}
   \label{definition:tag}
-  Consider a schedule $\sigma$. For an update $u\in \updates{\sigma}$,
-  $\tau_u = (ts_u,id_u,rmwc_u)$ is the \emph{tag} assigned to $u$:
+  Consider a schedule $\sigma$. For an operation $op \in \ops{\sigma}$,
+  $\tau_{op} = (ts_{op},id_{op},rmwc_{op})$ is the \emph{tag} assigned to $op$:
   \begin{itemize}
-    \item{If $u\in \writes{\sigma}$, $\tau_u$ is the tag determined on
+    \item{If $op\in \writes{\sigma}$, $\tau_{op}$ is the tag determined on
       line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}.}
-    \item{If $u\in \rmws{\sigma}$, $\tau_u$ is the tag determined on line~\ref{lst:line:rmw-tag}
+    \item{If $op\in \rmws{\sigma}$, $\tau_{op}$ is the tag determined on line~\ref{lst:line:rmw-tag}
       of algorithm~\ref{alg:rmw-recv-appendix} for the proposal that is accepted and committed.}
+    \item{If $op\in \reads{\sigma}$, $\tau_{op}$ is the tag $\tau_u$ assigned to the update $u$
+    that $op$ observes.}
   \end{itemize}
 \end{definition}
 
@@ -64,73 +66,115 @@ be:
 
 \begin{lemma}
   \label{lemma:update-quorum}
-  Consider a schedule $\sigma$ and an object $o \in O$. Let $\tau_u$
-  be the tag assigned to an update $u \in \updates{\sigma/o}$. Then at any time after $u$
+  Consider a schedule $\sigma$ and an object $o \in O$. Let $\tau_{op}$
+  be the tag assigned to an update $op \in \ops{\sigma/o}$. Then at any time after $op$
   completes, there exists a $Q \in \mathbb{Q}$ such that $\forall s \in Q \ldotp \tau_s[o]
-  \geq \tau_u$.
+  \geq \tau_{op}$.
   \begin{proof}
     Lines~\ref{lst:line:tag-monotonic-increase-check} and~\ref{lst:line:tag-monotonic-increase-update}
-    of algorithm~\ref{alg:replica-apply} imply if a replica $s \in S$ applies a $(o,v,\tau)$ tuple, then at any
-    time after the application completes, $\tau_s[o] \geq \tau$.
-    \paragraph{Case 1:} ($u \in \writes{\sigma}$)
-    Since $u$ has completed, line~\ref{lst:line:write-client-2-wait} of algorithm~\ref{alg:write-client}
-    implies that the client performing $u$ has received a quorum $Q \in \mathbb{Q}$ of
-    $Write2Reply$ messages. Line~\ref{lst:line:write-replica-2-apply} of algorithm~\ref{alg:write-2-recv}
-    implies that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_u$.
-    \paragraph{Case 2:} ($u \in \rmws{\sigma}$)
-    Similarly, since $u$ has completed, line~\ref{lst:line:rmw-coordinator-commit-wait} of
-    algorithm~\ref{alg:rmw-recv-appendix} implies that the first replica that sends the result of $u$ to
-    the client that invoked $u$ has received a quorum $Q \in \mathbb{Q}$ of $CommitReply$
-    messages. Line~\ref{lst:line:rmw-replica-commit-apply} of algorithm~\ref{alg:rmw-replica-commit-appendix}
-    implies  that each $s \in Q$ has applied $\tau_u$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_u$.
+    of algorithm~\ref{alg:replica-apply} imply that after a replica $s \in S$ applies a tuple
+    $(o,v,\tau)$, $\tau_s[o] \geq \tau$. Furthermore, $\tau_s[o]$ is only ever modified on
+    line~\ref{lst:line:tag-monotonic-increase-update}, so $\tau_s[o]$ monotonically increases
+    for each $s$ and $o$.
+
+    \paragraph{Case 1:} ($op \in \writes{\sigma/o}$)
+    Since $op$ has completed, line~\ref{lst:line:write-client-2-wait} of
+    algorithm~\ref{alg:write-client} implies that the coordinator has received a quorum
+    $Q \in \mathbb{Q}$ of $Write2Reply$ messages. Line~\ref{lst:line:write-replica-2-apply} of
+    algorithm~\ref{alg:write-2-recv} implies that each $s \in Q$ has applied $\tau_{op}$. Thus,
+    $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
+
+    \paragraph{Case 2:} ($op \in \rmws{\sigma/o}$)
+    Similarly, since $op$ has completed, line~\ref{lst:line:rmw-coordinator-commit-wait} of
+    algorithm~\ref{alg:rmw-recv-appendix} implies that the coordinator has received a
+    quorum $Q \in \mathbb{Q}$ of $CommitReply$ messages. Line~\ref{lst:line:rmw-replica-commit-apply}
+    of algorithm~\ref{alg:rmw-replica-commit-appendix} implies  that each $s \in Q$ has applied
+    $\tau_{op}$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
+
+    \paragraph{Case 3:} ($op \in \reads{\sigma/o}$)
+    Similarly, since $op$ has completed, it either returned on line~\ref{lst:line:read-fast-return}
+    or line~\ref{lst:line:read-slow-return} of algorithm~\ref{alg:read-client}. In the former case,
+    the condition on line~\ref{lst:line:read-2-cond} of algorithm~\ref{alg:read-client} implies that
+    $\forall s \in Q$, where $Q\in \mathbb{Q}$ is the quorum that first responded to the
+    coordinator of $op$, $\tau_s[o] = \tau_{op}$ when $s$ responded to the $Read1$ message of $op$.
+    This implies that when $op$ returns, $\forall s \in Q'\ldotp \tau_s[o] \geq \tau_{op}$. In the
+    latter case, line~\ref{lst:line:read-client-2-wait} of algorithm~\ref{alg:read-client} implies
+    that the coordinator has received a quorum $Q\in \mathbb{Q}$ of $Read2Reply$ messages.
+    Line~\ref{lst:line:read-replica-2-apply} of algorithm~\ref{alg:read-2-recv} implies that each
+    $s \in Q$ has applied $\tau_{op}$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
     \end{proof}
 \end{lemma}
 
 \begin{lemma}
+\label{lemma:rt-order}
+Consider a schedule $\sigma$ and an object $o \in O$. For all operations $u_1,u_2\in \updates{\sigma/o}$,
+$u_1 <_\sigma u_2 \implies \tau_{u_1} < \tau_{u_2}$.
+\begin{proof}
+    By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_{u_1}\in\mathbb{Q}$
+    such that when $u_1$ completes, $\tau_s\geq\tau_{u_1}$ for every $s\in Q_{u_1}$.
+
+    \paragraph{Case 1:} ($u_2\in \writes{\sigma}$) Let $Q_{u_2}\in\mathbb{Q}$ be the quorum
+    of $Write1Reply$ messages that the coordinator for $u_2$ waits to receive on
+    line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}. Consider an
+    $s\in Q_{u_1}\cap Q_{u_2}$. Because $u_1$ completes before $u_2$ is invoked,
+    $\tau_s\geq\tau_{u_1}$ when the $Write1$ message for $u_2$ arrives at $s$, so
+    $s$ returns a tag $\tau_s\geq\tau_{u_1}$ in its $Write1Reply$ message. By line~\ref{lst:line:write-tag}
+    of algorithm~\ref{alg:write-client}, $\tau_{u_2} = (\tau_{max}.ts + 1, c_{id}, 0) > \tau_{max} \geq \tau_s
+    \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$.
+
+    \paragraph{Case 2:} ($u_2\in \rmws{\sigma}$) Similarly, let $Q_{u_2}\in\mathbb{Q}$ be the quorum
+    of $Promise$ messages that the coordinator for $u_2$ waits to receive for the last time on
+    line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}. Consider an
+    $s\in Q_{u_1}\cap Q_{u_2}$. Because $u_1$ completes before $u_2$ is invoked,
+    $\tau_s\geq\tau_{u_1}$ when the $Promise$ message for $u_2$ arrives at $s$, so
+    $s$ returns a tag $\tau_s\geq\tau_{u_1}$ in its $Promise$ message. By line~\ref{lst:line:rmw-tag} of
+    algorithm~\ref{alg:rmw-recv-appendix}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
+    > \tau_{max} \geq \tau_s \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$.
+\end{proof}
+\end{lemma}
+
+\begin{lemma}
 \label{lemma:unique-tags}
-  Consider a schedule $\sigma$ and an object $o \in O$ identified by key $k$. For all updates $u_1,u_2
+  Consider a schedule $\sigma$ and an object $o \in O$. For all updates $u_1,u_2
   \in \updates{\sigma/o}$ such that $u_1 \neq u_2$, $\tau_{u_1} \neq \tau_{u_2}$.
   \begin{proof}
-    Consider two write operations $w_1,w_2 \in \writes{\sigma/o}$. Let $c_1$ and $c_2$ be the clients
-    that invoke $w_1$ and $w_2$ respectively. If $c_1 \neq c_2$ then the assumption that each client
-    has a unique id implies that $id_{w_1} \neq id_{w_2}$. Definition~\ref{definition:tag} then
-    implies that $\tau_{w_1} \neq \tau_{w_2}$. Otherwise, $c_1 = c_2$ and the assumption that
-    $\sigma$ is a schedule implies that either $w_1 <_\sigma w_2$ or $w_2 <_\sigma w_1$.
-    Without loss of generality, assume that $w_1 <_\sigma w_2$.
-    Lemma~\ref{lemma:update-quorum} implies that there is a quorum $Q_1 \in \mathbb{Q}$ such that
-    $\forall s \in Q_1 \ldotp \tau_s[k] \geq \tau_{w_1}$ when $w_1$ completes.
-    Let $Q_2 \in \mathbb{Q}$ be the quorum of replicas from which $c_2$ waits for responses on
-    line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}.
-    Consider a replica $s \in Q_1 \cap Q_2$: $s$ responds to the $Write1$ message for $w_2$
-    with $\tau_s[k]$ and definition~\ref{definition:tag} implies that $\tau_{w_2} > \tau_s[k]$.
-    Because $w_1$ completes before $s$ receives the $Write1$ message for $w_2$,
-    $\tau_s[k] \geq \tau_{w_1}$. Thus, $\tau_{w_2} > \tau_{w_1}$, which implies that
-    $\tau_{w_1} \neq \tau_{w_2}$.
-
+    Consider two write operations $w_1,w_2 \in \writes{\sigma/o}$. Let $c_1$ and $c_2$ be the coordinators
+    of $w_1$ and $w_2$ respectively. If $c_1 \neq c_2$ then the assumption that each coordinator
+    has a unique id implies that $\tau_{w_1}.id \neq \tau_{w_2}.id$. Definition~\ref{definition:tag}
+    then implies that $\tau_{w_1} \neq \tau_{w_2}$.
+    
+    Otherwise, $c_1 = c_2$ and the assumption that $\sigma$ is a schedule implies that either
+    $w_1 <_\sigma w_2$ or $w_2 <_\sigma w_1$. Without loss of generality, assume that $w_1 <_\sigma w_2$.
+    Lemma~\ref{lemma:rt-order} implies that $\tau_{w_1} < \tau_{w_2}$, so clearly $\tau_{w_1} \neq \tau_{w_2}$.
+    
     Consider a write operation $w \in \writes{\sigma/o}$ and a read-modify-write operation
     $rmw \in \rmws{\sigma/o}$. By definition~\ref{definition:tag}, $rmwc_w = 0$ and $rmwc_{rmw} > 0$.
     This implies that $\tau_w \neq \tau_{rmw}$.
 
     Consider two read-modify-write operations $rmw_1,rmw_2 \in \rmws{\sigma/o}$ whose coordinators
-    are $s_1$ and $s_2$ respectively. Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
+    are $c_1$ and $c_2$ respectively. Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
     Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
     $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}
-    implies that $s_2$ received $Promise$ messages
-    for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of replicas. Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $s_1$
-    received $Accept$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of replicas. For an $s \in Q_1 \cap Q_2$
-    there are two cases:
-    \begin{itemize}
+    implies that $c_2$ received $Promise$ messages for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of replicas.
+    Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $c_1$
+    received $Accept$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of replicas. For an
+    $s \in Q_1 \cap Q_2$ there are two cases:
+    \begin{enumerate}
       \item{$s$ received a $Prepare$ message for $b_2$ after receiving an $Accept$ message for $b_1$:
-        there are two sub cases. If $s$ received the $Prepare$ message after it received a $Commit$ message
-        for $b_1$, then $s$ returns a tag $\tau \geq \tau_{u_1}$ to $s_2$ and $s_2$ chooses a tag for $u_2$ larger than
-        $\tau$. This implies that $\tau_{u_2} > \tau_{u_1}$, which is a contradiction. Otherwise, if $s$ received the
-        $Prepare$ message before it receives a $Commit$ message for $b_1$, then $s$ returns $u_1$ as
-        an accepted proposal and $s_2$ must propose $u_1$ for $b_2$. This implies that $u_1 = u_2$, which is a
-        contradiction.}
+        there are two sub cases.
+        \begin{enumerate}
+          \item If $s$ received the $Prepare$ message after it received a $Commit$ message for $b_1$,
+            then $s$ returns a tag $\tau \geq \tau_{rmw_1}$ to $s_2$ and $s_2$ chooses a tag for $rmw_2$
+            larger than $\tau$. This implies that $\tau_{rmw_2} > \tau_{rmw_1}$, which is a contradiction.
+          \item Otherwise, if $s$ received the $Prepare$ message before it receives a $Commit$ message
+            for $b_1$, then $s$ returns $rmw_1$ as an accepted proposal and $s_2$ must propose $rmw_1$ for
+            $b_2$. This implies that $rmw_1 = rmw_2$, which is a contradiction.
+        \end{enumerate}
+      }
       \item{$s$ received a $Prepare$ message for $b_2$ before receiving an $Accept$ message for $b_1$:
         $s$ promises to not accept any proposals with ballot smaller than $b_2$. However, $s$ later accepts a
         proposal with ballot $b_1 < b_2$, which is a contradiction.}
-    \end{itemize}
+    \end{enumerate}
   \end{proof}
 \end{lemma}
 
