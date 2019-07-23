@@ -8,46 +8,6 @@ We begin with some definitions that are useful for analyzing the system.
   \updates{\sigma}$} if the value returned in the response of $op_{obs}$ was written by $u$.
 \end{definition}
 
-Consider any execution of the system; let $\sigma$ be its schedule. For each object $o\in O$
-we construct a partial order $<_o$ on $\ops{\sigma/o}$ as follows:
-\begin{itemize}
-\item{$\forall u_1,u_2\in\updates{\sigma/o}\ldotp\tau_{u_1}<\tau_{u_2}\implies u_1<_o u_2$.}
-\item{$\forall r\in \reads{\sigma/o}$ such that $r$ observes an update $u \in \updates{\sigma/o}$,
-  $u<_o r$. If there exists an update $u'\in\updates{\sigma/o}$ such that $u<_o u'$ and
-  $\nexists u''\in\updates{\sigma/o}:u<_o u''<_o u'$, then $r<_o u'$.}
-\item{$\forall op_1,op_2,op_3 \in \ops{\sigma/o}\ldotp op_1 <_o op_2 \land op_2 <_o op_3 \implies op_1 <_o op_3$.}
-\end{itemize}
-
-Less formally, $<_o$ orders updates to $o$ by their tags and inserts reads to $o$ in between the updates that
-the reads observe and subsequent updates.
-
-%For an operation $op \in \ops{\sigma}$, the \emph{coordinator}
-%is the replica $s \in S$ from which the client that invoked $op$ first receives a response containing
-%the result of $op$. Note that the replica $s \in S$ to which the client sent the initial $op$ is
-%typically the coordinator, but may not be so for a variety of reasons. These reasons include, but are not
-%limited to: (i) $s$ succeeded in getting $rmw$ accepted at a majority of replicas, but was delayed in sending
-%commit messages (in this case, another replica coordinating a different request $rmw'$ may be required to
-%propose, commit, and respond to $rmw$ before continuing the coordination for $rmw'$; (ii) $s$ failed after
-%getting $rmw$ accepted in the previous case; (iii) $s$ failed before proposing $rmw$, so the client retried
-%the request at a different replica.
-
-The \emph{ballot} for a read-modify-write operation $rmw \in \rmws{\sigma}$ is the unique ballot number used
-by the coordinator of $rmw$ in the round that it successfully proposes $rmw$ to a majority of replicas (which
-must occur before the coordinator commits $rmw$ and responds to the client that invoked $rmw$).
-
-Let the \textit{first round of communication} for an operation $op \in \ops{\sigma}$ be:
-\begin{itemize}
-\item{The $Read1$ round if $op$ is a read.}
-\item{The $Write1$ round if $op$ is a write.}
-\item{The $Prepare$ round of the ballot $b$ that is accepted and committed if $op$ is a rmw.}
-\end{itemize}
-Let the \textit{last round of communication} for an update $u \in \updates{\sigma}$
-be:
-\begin{itemize}
-\item{The $Write2$ round if $u$ is a write.}%slow write.}
-\item{The $Commit$ round if $u$ is an rmw.}
-\end{itemize}
-
 \begin{definition}
   \label{definition:tag}
   Consider a schedule $\sigma$. For an operation $op \in \ops{\sigma}$,
@@ -62,7 +22,12 @@ be:
   \end{itemize}
 \end{definition}
 
-\mb{we might need to prove/show that each completed update is assigned exactly one tag}
+\begin{definition}
+  In a schedule $\sigma$, the \emph{ballot} for a read-modify-write operation
+  $rmw \in \rmws{\sigma}$ is the unique ballot number used by the coordinator of
+  $rmw$ in the round that it successfully proposes $rmw$ to a majority of
+  replicas.
+\end{definition}
 
 \begin{lemma}
   \label{lemma:update-quorum}
@@ -111,13 +76,13 @@ Consider a schedule $\sigma$ and an object $o \in O$. For all operations $u_1,u_
 $u_1 <_\sigma u_2 \implies \tau_{u_1} < \tau_{u_2}$.
 \begin{proof}
     By lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_{u_1}\in\mathbb{Q}$
-    such that when $u_1$ completes, $\tau_s\geq\tau_{u_1}$ for every $s\in Q_{u_1}$.
+    such that when $u_1$ completes, $\tau_s[o]\geq\tau_{u_1}$ for every $s\in Q_{u_1}$.
 
     \paragraph{Case 1:} ($u_2\in \writes{\sigma}$) Let $Q_{u_2}\in\mathbb{Q}$ be the quorum
     of $Write1Reply$ messages that the coordinator for $u_2$ waits to receive on
     line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}. Consider an
     $s\in Q_{u_1}\cap Q_{u_2}$. Because $u_1$ completes before $u_2$ is invoked,
-    $\tau_s\geq\tau_{u_1}$ when the $Write1$ message for $u_2$ arrives at $s$, so
+    $\tau_s[o]\geq\tau_{u_1}$ when the $Write1$ message for $u_2$ arrives at $s$, so
     $s$ returns a tag $\tau_s\geq\tau_{u_1}$ in its $Write1Reply$ message. By line~\ref{lst:line:write-tag}
     of algorithm~\ref{alg:write-client}, $\tau_{u_2} = (\tau_{max}.ts + 1, c_{id}, 0) > \tau_{max} \geq \tau_s
     \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$.
@@ -126,10 +91,42 @@ $u_1 <_\sigma u_2 \implies \tau_{u_1} < \tau_{u_2}$.
     of $Promise$ messages that the coordinator for $u_2$ waits to receive for the last time on
     line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}. Consider an
     $s\in Q_{u_1}\cap Q_{u_2}$. Because $u_1$ completes before $u_2$ is invoked,
-    $\tau_s\geq\tau_{u_1}$ when the $Promise$ message for $u_2$ arrives at $s$, so
+    $\tau_s[o]\geq\tau_{u_1}$ when the $Promise$ message for $u_2$ arrives at $s$, so
     $s$ returns a tag $\tau_s\geq\tau_{u_1}$ in its $Promise$ message. By line~\ref{lst:line:rmw-tag} of
     algorithm~\ref{alg:rmw-recv-appendix}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
     > \tau_{max} \geq \tau_s \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$.
+\end{proof}
+\end{lemma}
+
+\begin{lemma}
+\label{lemma:unique-rmw-tags}
+Consider a schedule $\sigma$ and an object $o \in O$. For all rmws $rmw_1,rmw_2
+\in \rmws{\sigma/o}$ such that $rmw_1 \neq rmw_2$, $\tau_{rmw_1} \neq \tau_{rmw_2}$.
+\begin{proof}
+  Let $c_1$ and $c_2$ be the coordinators of $rmw_1$ and $rmw_2$ respectively.
+  Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
+  Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
+  $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}
+  implies that $c_2$ received $Promise$ messages for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of replicas.
+  Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $c_1$
+  received $Accept$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of replicas. For an
+  $s \in Q_1 \cap Q_2$ there are two cases:
+  \begin{enumerate}
+    \item{$s$ received a $Prepare$ message for $b_2$ after receiving an $Accept$ message for $b_1$:
+      there are two sub cases.
+      \begin{enumerate}
+        \item If $s$ received the $Prepare$ message after it received a $Commit$ message for $b_1$,
+          then $s$ returns a tag $\tau \geq \tau_{rmw_1}$ to $s_2$ and $s_2$ chooses a tag for $rmw_2$
+          larger than $\tau$. This implies that $\tau_{rmw_2} > \tau_{rmw_1}$, which is a contradiction.
+        \item Otherwise, if $s$ received the $Prepare$ message before it receives a $Commit$ message
+          for $b_1$, then $s$ returns $rmw_1$ as an accepted proposal and $s_2$ must propose $rmw_1$ for
+          $b_2$. This implies that $rmw_1 = rmw_2$, which is a contradiction.
+      \end{enumerate}
+    }
+    \item{$s$ received a $Prepare$ message for $b_2$ before receiving an $Accept$ message for $b_1$:
+      $s$ promises to not accept any proposals with ballot smaller than $b_2$. However, $s$ later accepts a
+      proposal with ballot $b_1 < b_2$, which is a contradiction.}
+  \end{enumerate}
 \end{proof}
 \end{lemma}
 
@@ -138,45 +135,39 @@ $u_1 <_\sigma u_2 \implies \tau_{u_1} < \tau_{u_2}$.
   Consider a schedule $\sigma$ and an object $o \in O$. For all updates $u_1,u_2
   \in \updates{\sigma/o}$ such that $u_1 \neq u_2$, $\tau_{u_1} \neq \tau_{u_2}$.
   \begin{proof}
-    Consider two write operations $w_1,w_2 \in \writes{\sigma/o}$. Let $c_1$ and $c_2$ be the coordinators
-    of $w_1$ and $w_2$ respectively. If $c_1 \neq c_2$ then the assumption that each coordinator
-    has a unique id implies that $\tau_{w_1}.id \neq \tau_{w_2}.id$. Definition~\ref{definition:tag}
-    then implies that $\tau_{w_1} \neq \tau_{w_2}$.
-    
-    Otherwise, $c_1 = c_2$ and the assumption that $\sigma$ is a schedule implies that either
-    $w_1 <_\sigma w_2$ or $w_2 <_\sigma w_1$. Without loss of generality, assume that $w_1 <_\sigma w_2$.
-    Lemma~\ref{lemma:rt-order} implies that $\tau_{w_1} < \tau_{w_2}$, so clearly $\tau_{w_1} \neq \tau_{w_2}$.
-    
-    Consider a write operation $w \in \writes{\sigma/o}$ and a read-modify-write operation
-    $rmw \in \rmws{\sigma/o}$. By definition~\ref{definition:tag}, $rmwc_w = 0$ and $rmwc_{rmw} > 0$.
-    This implies that $\tau_w \neq \tau_{rmw}$.
+    There are three cases.
+    \paragraph{Case 1:} ($u_1,u_2\in\writes{\sigma/o}$) Let $c_1$ and $c_2$ be the coordinators
+    of $u_1$ and $u_2$ respectively. If $c_1 \neq c_2$ then the assumption that each coordinator
+    has a unique id implies that $\tau_{u_1}.id \neq \tau_{u_2}.id$. Definition~\ref{definition:tag}
+    then implies that $\tau_{u_1} \neq \tau_{u_2}$. Otherwise, $c_1 = c_2$ and
+    the assumption that $\sigma$ is a schedule implies that either
+    $u_1 <_\sigma u_2$ or $u_2 <_\sigma u_1$. Without loss of generality, assume
+    that $u_1 <_\sigma u_2$. Lemma~\ref{lemma:rt-order} implies that
+    $\tau_{u_1} < \tau_{u_2}$, so clearly $\tau_{u_1} \neq \tau_{u_2}$.
 
-    Consider two read-modify-write operations $rmw_1,rmw_2 \in \rmws{\sigma/o}$ whose coordinators
-    are $c_1$ and $c_2$ respectively. Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
-    Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
-    $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}
-    implies that $c_2$ received $Promise$ messages for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of replicas.
-    Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $c_1$
-    received $Accept$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of replicas. For an
-    $s \in Q_1 \cap Q_2$ there are two cases:
-    \begin{enumerate}
-      \item{$s$ received a $Prepare$ message for $b_2$ after receiving an $Accept$ message for $b_1$:
-        there are two sub cases.
-        \begin{enumerate}
-          \item If $s$ received the $Prepare$ message after it received a $Commit$ message for $b_1$,
-            then $s$ returns a tag $\tau \geq \tau_{rmw_1}$ to $s_2$ and $s_2$ chooses a tag for $rmw_2$
-            larger than $\tau$. This implies that $\tau_{rmw_2} > \tau_{rmw_1}$, which is a contradiction.
-          \item Otherwise, if $s$ received the $Prepare$ message before it receives a $Commit$ message
-            for $b_1$, then $s$ returns $rmw_1$ as an accepted proposal and $s_2$ must propose $rmw_1$ for
-            $b_2$. This implies that $rmw_1 = rmw_2$, which is a contradiction.
-        \end{enumerate}
-      }
-      \item{$s$ received a $Prepare$ message for $b_2$ before receiving an $Accept$ message for $b_1$:
-        $s$ promises to not accept any proposals with ballot smaller than $b_2$. However, $s$ later accepts a
-        proposal with ballot $b_1 < b_2$, which is a contradiction.}
-    \end{enumerate}
+    \paragraph{Case 2:} ($u_1\in\writes{\sigma/o},u_2\in\rmws{\sigma/o}$) By
+    definition~\ref{definition:tag}, $\tau_{u_1}.rmwc = 0$ and $\tau_{u_2}.rmwc > 0$.
+    This implies that $\tau_{u_1} \neq \tau_{u_2}$.
+
+    \paragraph{Case 3:} ($u_1,u_2\in\rmws{\sigma/o}$) Lemma~\ref{lemma:unique-rmw-tags}
+    implies that $\tau_{u_1}\neq\tau_{u_2}$.
   \end{proof}
 \end{lemma}
+
+For a given schedule $\sigma$ and object $o\in O$, define the relation $<_{\sigma,o}$
+on $\ops{\sigma/o}$ as follows:
+\begin{itemize}
+  \item $\forall u_1,u_2\in\updates{\sigma/o}\ldotp \tau_{u_1} < \tau_{u_2}
+    \implies u_1 <_{\sigma,o} u_2$.
+  \item $\forall r\in\reads{\sigma/o}$ such that $r$ observes an update
+    $u\in\updates{\sigma/o}$, $u <_{\sigma,o} r$. $\forall u'\in\updates{\sigma/o}$
+    such that $u <_{\sigma,o} u'$, $r <_{\sigma,o} u'$.
+  \item $\forall op_1,op_2,op_3 \in \ops{\sigma/o}\ldotp op_1 <_{\sigma/o} op_2 \land
+    op_2 <_{\sigma/o} op_3 \implies op_1 <_{\sigma/o} op_3$.
+\end{itemize}
+Less formally, $<_{\sigma,o}$ orders updates to $o$ by their tags and inserts
+reads to $o$ in between the updates that the reads observe and subsequent
+updates.
 
 \begin{lemma}
 \label{lemma:rt-ww-constraint}
