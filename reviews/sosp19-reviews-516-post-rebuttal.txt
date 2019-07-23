@@ -1,0 +1,429 @@
+SOSP 2019 Paper #516 Reviews and Comments
+===========================================================================
+Paper #516 TUPAQ Unifies Consensus and Shared Registers for a Shorter Tail
+
+
+Review #516A
+===========================================================================
+
+Overall merit
+-------------
+2. Weak reject
+
+Originality and insightfulness
+------------------------------
+2. Small delta over prior work
+
+Validation and thoroughness
+---------------------------
+3. Plausible
+
+Presentation and clarity
+------------------------
+2. Could be improved
+
+Reviewer expertise
+------------------
+2. Take it with a grain of salt
+
+Paper summary
+-------------
+The paper presents a system named TUPAQ that aims at provides strong consistency and low tail latency. The key idea is to “unify” consensus and the shared register protocol. 
+
+The results show that TUPAQ achieves better latency for reads compared with EPaxos, but worse latency for writes. For read-heavy workloads, TUPAQ achieves better overall performance.
+
+Comments for author
+-------------------
+Thank you for submitting the paper to SOSP.
+
+I’m not an expert in distributed protocols. Take my comments with a grain of salt. 
+
+I have two main concerns of the paper. 
+
+First, it seems to me that TUPAQ is not a consensus protocol like Paxos, but mostly implements a shared register protocol like ABD (btw, the ABD protocol you referred in the paper is not the original single-writer/multi-readers protocol published by Attiya, Bar-Noy, and Dolev, but the multi-writer/multi-reader registers published by Lynch and Shvartsman; therefore, it is not correct to call it “ABD”). Basically, throughout the paper, I don’t understand how you “unifies” consensus and shared register, because it seems that TUPAQ is not a consensus protocol like Paxos. 
+
+Second, the problem (at least the end results) is to improve the performance of distributed consensus in read-heavy workload. The authors show that TUPAQ outperforms EPaxos in the tail latency of reads, while do worse in write latency. However, EPaxos is not specifically optimized for read-heavy workloads. Quorum Lease, a follow-up work of EPaxos, is an optimization aimed at reducing latency and increasing throughput for read operations. I recommend the authors to compare TUPAQ with Quorum Leases instead of EPaxos; otherwise the evaluation results are not fair.
+
+The authors mention in the paper that Quorum Lease requires the management of read leases. Why is it a problem?
+
+The argument against Active Quorum is quite unclear. Instead, I feel TUPAQ is incremental to the idea proposed in the Active Quorum, besides its implementation and evaluation efforts. I would strongly suggest the authors to articulate the fundamental idea of TUPAQ that differentiates itself from Active Quorum? 
+
+> AQS also makes weaker assumptions about the nature of failures by allowing clients and servers to exhibit Byzantine behavior.
+
+I don’t think TUPAQ can deal with Byzantine faults at all.
+
+
+
+Review #516B
+===========================================================================
+
+Overall merit
+-------------
+4. Accept
+
+Originality and insightfulness
+------------------------------
+4. Neat idea
+
+Validation and thoroughness
+---------------------------
+3. Plausible
+
+Presentation and clarity
+------------------------
+4. Lucid and eloquent
+
+Reviewer expertise
+------------------
+3. Could have missed a few things
+
+Paper summary
+-------------
+Shared registers offer a means to build strongly consistent storage without the need for full consensus, and, hence, without the non-determinism (in performance) that is fundamental with to it. Yet, this approach only works for read/write workloads. And real workloads need RMW operations (e.g. compare-and-swap) for synchronization. This paper tackles the question of combining these in a way that can be reasoned about: can one build a system that allows linearizable read/writes (without the full cost of consensus) and still linearize RMWs (which do require consensus) with them?
+
+TUPAQ does exactly this; it extends the ABD protocol's approach with qstamps that cutely order RMWs correctly against concurrent writes. Reads can always complete in 2 RTTs to a quorum. Writes can always complete in 2 RTTs to a quroum. And, RMWs basically need to use Paxos (potentially unbounded RTTs). With some simple tweaks (propagating qstamps and current values on read requests), reads can typically complete in 1 RTT. The paper asserts that, though MultiPaxos and  EPaxos can perform operations with lower overhead, they sometimes do not which is bad for tail latency. In the end, TUPAQ basically matches EPaxos (and generally beats MultiPaxos), but doesn't break down in latency distribution when there are concurrent, conflicting operations. Finally, the paper shows that when e.g. a realistic application tends to be comprised of high fan-out read-only ops, TUPAQ shows significant gains.
+
+Comments for author
+-------------------
+This is quite cool. And, I learned quite a bit reading the paper. Thanks for spending the time to lay things out clearly - despite the heaviness of the paper it wasn't hard to understand; the text does a very good job of matching formalism with intuition. Avoiding consensus while still providing linearizability is attractive, but without integration into how applications actually perform synchronization (compare-and-swap, etc) it would be hard to use and impossible to reason about. So, even beyond the systems contribution, this seems like a real advance. That said, as I read the paper, the realities set in: this approach doesn't wildly accelerate things; it's not a panacea. 2 RTTs on writes hurts, though the paper does show that this isn't really much/any different than the cost to have a designated leader in MultiPaxos. There are clear tradeoffs here, but the paper doesn't hide that. Regular sequential consistency also seems like an interesting and strong model, though its impact in the experiments was fairly muted aside from at the tail.
+
+Smaller Stuff
+
+The last few sentences lack a little bit of context, which is exacerbated by the "0 to 118" (I appreciate that the paper is transparent that there are cases with no improvement, but it sounds a bit weird). In particular, what do these latencies related to? Perhaps it is worth adding a half sentence more saying "when used for replication with realistic inter-datacenter access latencies" or some such. Otherwise the numbers seem to be made up out of thin air.
+
+Section 2. "if it command that read state"; there seems to be a missing word here.
+
+"may need to wait to execute due to in-flight dependencies." This point of comparison comes up enough in the paper, that it makes sense for the paper just to spell out the whole scenario here. A "for example" of a write that conflicts with the read and why EPaxos doesn't/can't just forward the result of that conflict as part of the read operation's first round would be helpful so the reader has a strong mental model of how EPaxos should behave in the evaluation section.
+
+Section 3.1. Perhaps I'm just off or perhaps it is just philosophical. But, doesn't rmw's antidependency with w2 really stem from linearizability still? For example, "Linearizability provides the illusion that each operation applied by concurrent processes takes effect instantaneously at some point between its invocation and its response" implies to me that if rmw is atomic and immediately follows w1 in some equivalent sequential history, then w2 must come strictly after rmw. I guess I do get that it depends on the semantics of the operations; the seeming atomicity of rmws is complicated by the fact that they view and mutate the state.
+
+"As an optimization for the common case, we only do so if the coordinator is on its second attempt or higher for executing the rmw." This leaves the reader to make inferences; please finish the thought. Is the idea here that this approach prioritizes coordinators that have already seen some contention (and hence extra rounds of the protocol) to avoid e.g. long tails/starvation?
+
+The discussion on proxying is independent of TUPAQ is many ways, but it was a helpful discussion.
+
+The discussion in Section 5.3 on writes feels incomplete. Why not just use the stateful approach to duplicate writes that RMWs use? Forcing messages back to the client seems awkward, and the paper doesn't really describe how well the protocol can hide this extra delay. It seemed like from the assumptions that clients are likely to be near to participants. But, a qstamp can't be determined until after Write1 round and this qstamp has to be given to and acked by the client before sending Write2 messages. Is all this worth it avoid state in the recover map? Perhaps I missed something though, but it didn't seem like there was a way to hide this extra delay in the protocol.
+
+Regular sequential consistency seems pretty good. In particular, it still allows the strong pre-condition/post-condition reasoning that linearizability and SC have (thanks in large part to due TUPAQ's rmws) and the "external consistency" that many systems aim for. Generally, weak model make me squirm, but this one is so strong it is hard to see the harm.
+
+Figure 7. Does is make sense to simulate workloads with R-W and W-W conflicts? The system needs to provide the correct consistency in those cases, but how realistic are such workloads? In particular, why would a workload e.g. be doing blind writes to a single key without synchronization?
+
+Please, zero-base axes (Fig 5 top, Fig 6, Fig 7, Fig 8, Fig 9); it doesn't change the graphs much, and it comes off as exaggeration.
+
+Please explain the step in Figure 5a-TUPAQ. I gathered that it is from the differences in pairwise-RTT between the 3 DCs, but it is worth just pointing this out so that the reader doesn't have to make inferences about what is due to extra RTTs/the algorithm and what is just due to the bare delay simulated.
+
+Small stuff
+
+- Page 4 "each replica maintain"
+- Page 8 "TUPAQ provide"
+- Page 10. Figure 6b. Axis label should be "P99 Write"?
+
+
+
+Review #516C
+===========================================================================
+
+Overall merit
+-------------
+2. Weak reject
+
+Originality and insightfulness
+------------------------------
+2. Small delta over prior work
+
+Validation and thoroughness
+---------------------------
+3. Plausible
+
+Presentation and clarity
+------------------------
+2. Could be improved
+
+Reviewer expertise
+------------------
+2. Take it with a grain of salt
+
+Paper summary
+-------------
+TUPAQ is a consensus protocol for read-modify-write registers with special
+support for low-latency reads. Specifically, it trades off worse
+read-modify-write (rmw) latency for better read latency. The technical idea
+involves a new “read-modify-write counter”, part of value timestamps
+(qstamps), that helps order operations.
+
+Comments for author
+-------------------
+Thank you for your submission.
+
+I believe there are three separable technical pieces: the
+rmwc/“read-modify-write counter” idea (interesting!), the decision to execute
+on proxies (arguable/separable/not particularly novel), and regular sequential
+consistency (a reasonable model which appears to have very little effect on
+system performance).
+
+The protocol seems simpler than its initial presentation would indicate. I
+found the presentation hard to follow, especially §5. Some specific choices
+may have complicated the issue, such as presenting some parts of the system’s
+behavior in algorithms (e.g., Coordinator::RMW) while leaving other parts to
+textual presentation (e.g., Replica::Prepare). Differences from EPaxos should
+be highlighted.
+
+The dependency tracking mechanism used to provide regular sequential
+consistency is pretty nice. Please explain somewhere the consequences of
+“propagat[ing] $dep$ to a quorum” (namely ensuring the next transaction has a
+higher qstamp, right?).
+
+Although this work targets geo-replication, it would be extremely useful to
+see LAN results as well. This more challenging deployment may give us
+insights.
+
+The idea of “regular sequential consistency” could be a contribution of this
+work, but it isn’t quite precisely defined nor is anything proved about it. It
+seems simple enough but still one would like precision. Regularity as Lamport
+defined it may not be well-defined for multiple writers (“Multi-Writer
+Consistency Conditions for Shared Memory Registers”, Shao et al.). What you
+intend is also probably equivalent to an existing consistency model. I believe
+that regular sequential consistency is a form of “ordered sequential
+consistency” as defined by Lev-Ari, Keidar et al.
+
+Performance characteristics aren’t compelling. It’s totally reasonable to
+privilege read latency, but the cost here seems awfully large given the
+constrained system model (only single registers). I don't know the space well
+enough to know whether this tradeoff is worth it. We never see regular
+sequential consistency perform radically differently than linearizability.
+
+The evaluation covers many important bases, but I’m not sure I could repeat
+it. “25% conflicts”: The definition of conflict would seem to allow two
+*reads* to conflict, I assume that’s not what you meant but maybe it is? The
+results are very clean, mapping very closely onto RTT distance; should we
+expect actual implementation to produce messier results?
+
+Are these the best comparison systems available? There are geo-replicated
+databases.
+
+The writing is generally quite good and the algorithms well presented, thank
+you! Nit: The relationship between $t$ and $ts$ variables is easy to
+misunderstand. Since $t$ represents a qstamp, why not call it $q$? Instead of
+$ts_{max}$ you could say $t_{max}.ts$.
+
+
+
+Review #516D
+===========================================================================
+* Updated: 13 Jul 2019 6:26:31am PDT
+
+Overall merit
+-------------
+1. Reject
+
+Originality and insightfulness
+------------------------------
+2. Small delta over prior work
+
+Validation and thoroughness
+---------------------------
+2. Many loose ends
+
+Presentation and clarity
+------------------------
+3. Easily understandable
+
+Reviewer expertise
+------------------
+4. This is my area
+
+Paper summary
+-------------
+The paper present TUPAQ a system that uses logical clocks to reduce contention in consensus protocols by creating an order of reads, writes, and read-modify-write operations. For reads and writes the protocol uses two phases that are similar to Paxos. For read-modify-write the authors propose a three phase protocol. The authors implemented TUPAQ and compared it to EPaxos in an emulated WAN settings.
+
+Comments for author
+-------------------
+Thank you for your submission. I carefully read your paper. I have two interrelated concerns:
+
+The paper is incremental in terms of its contribution and it is not clear that TUPAQ is linearizable. Your read and write protocols are exactly the same as single-decree Paxos. Your use of logical clock is similar to the ballot numbers in Paxos. That being said, your protocol has one difference: you do not maintain the chosen value invariant. In Paxos (also in Raft, VR, MultiPaxos) once a value is chosen it is not changed, in TUPAQ, a chosen value can change. This change makes the Paxos proof not work for your protocol. Your 3-phase protocol is not proven as well.
+For a solid contribution in this domain you will need to provide a theoretical proof or at least to model check you protocol using TLA+.
+I agree that your proof or TLA+ spec will not fit in the limited number of pages allowed, but you can write the proof and make it available in a technical report.
+
+The paper did not discuss how failure are handled including node leave and join, network partitioning, and cluster reconfiguration.
+
+I am not sure what is the new protocol after the discussion in section 6. Is the only change to the read protocol to complete in one round?
+
+For the evaluation, the evaluation is not conclusive. The paper omits two clear alternatives:
+-	Single decree Paxos, since your protocol is very similar to it. Your protocol performance is similar to MultiPaxos with the exception of the added client latency to reach the leader. This added latency will be eliminated with a leaderless paxos.
+-	Megastore-like design which uses read leases to reduce the read latency to a single RTT to a single replica. This design was used in production and achieves optimal latency when there are no conflicts.
+
+In a nutshell, as the paper contribution is vague and the evaluation is not conclusive, I do not think this work is ready for publication.
+
+
+POST-REBUTTAL FEEDBACK/ELABORATION:
+
+Thank you for your response. 
+
+“TUPAQ reads and writes often complete in one round and are guaranteed to terminate after ≤2 rounds.”
+For write operations your protocol always takes 2 rounds. Section 4.2 states “Since the qstamp and value are new, it must always ensure this condition by completing a second phase that sends Write2 messages with the new value and qstamp to all replicas and waits for a quorum to reply.”
+
+I really do not get how your write protocol is different than single-decree Paxos.
+
+For reads, you do not do the second phase only when the first phase receives the same stamp from a quorum. For reads in SDP, if the majority returns the same accepted value in the first phase, then that value is chosen and there is not need for phase two. Phase two will only help further disseminate the chosen value to other replicas, but the reading node figured out which value is chosen from phase one only.
+
+So again, I do not see how your protocol is different than single-decree Paxos.
+
+I suggest that you accept that your read and write protocols are the same as SDP and sell your paper as: we present a technique to extend SDP to support RMW.
+
+
+
+Review #516E
+===========================================================================
+
+Overall merit
+-------------
+2. Weak reject
+
+Originality and insightfulness
+------------------------------
+2. Small delta over prior work
+
+Validation and thoroughness
+---------------------------
+1. Major gaps
+
+Presentation and clarity
+------------------------
+1. Hard to understand
+
+Reviewer expertise
+------------------
+3. Could have missed a few things
+
+Paper summary
+-------------
+This paper presents an approach called TUPAQ that combines consensus with a scheme of shared registers such that the tail latencies in the system (especially reads) are lower compared to a pure consensus approach. The paper proposes a new operation rmw on a rmw counter and the use of timestamps called qstamps to order operations. These qstamps have multiple components such that any server could generate the timestamp for the submitted operation, i.e., no central server/leader is needed. The results show that TUPAQ performs better than MultiPaxos and EPaxos w.r.t. tail latency of reads.
+
+Comments for author
+-------------------
+The paper's idea of reducing tail latency is good. However, I am not sure about various aspects of the paper:
+
+* I did not understand the write operation - is it a blind write? How common are they? It is harder to build systems using such operations. Or perhaps the write can be arbitrary?
+
+* What is the implication of having an rmwc as a primitive for the programmer? How does one write an application using this primitive? The programming model seems complex.
+
+* The 3-phase protocol for rmw was confusing - it was not explained well in the text. I don't understand why 3 phases are needed. Why is the protocol correct? The arguments in Section 4.4 are confusing and can be made moe crisp, e.g., the para "Now consider ..."' explains why op1 before op2 means op1.qs < op2.qs but the case for op1 being a read operation is confusing.  
+
+*  I am not sure about the value of regular sequential consistency - the example seems a bit contrived. Are there real examples to motivate this consistency level?
+
+* Section 6.2: I did not understand the changes to the protocol
+
+* How is view-change/recovery done? How are nodes added or removed? 
+
+* The evaluation is weak - it considers micro-benchmarks only. Evaluating using end-to-end applications would tell us the real gains and how applications have to be modified.
+
+
+
+Review #516F
+===========================================================================
+
+Overall merit
+-------------
+3. Weak accept
+
+Originality and insightfulness
+------------------------------
+3. Worth reporting
+
+Validation and thoroughness
+---------------------------
+3. Plausible
+
+Presentation and clarity
+------------------------
+3. Easily understandable
+
+Reviewer expertise
+------------------
+1. Could be way off
+
+Paper summary
+-------------
+TUPAQ unifies Paxos-style distributed consensus with shared registers for
+strong consistency and low tail latency.  Shared register protocols are
+faster than Paxos because they handle only read and write requests, and
+for write requests, the last writer wins and it does not matter how the
+previous writes are ordered.  However, shared register protocols cannot
+handle requests.  Therefore, TUPAS uses shared register protocol for read
+and write requests, and Paxos-style distributed consensus to resolve
+concurrent read-modify-writes.  It essentially combines the low latency of
+shared registers for reads and writes, while still providing strong
+consistency through consensus for read-modify-writes.  Prior work Active
+Quorum System [49] was the first attempt to combine shared registers with
+consensus, but it orders read-modify-writes through a primary while TUPAQ
+allows any replica to act as a coordinator.  Evaluation shows that TUPAS
+reduces 99 percentile read latency compared to prior state-of-the-art
+EPaxos but increases write latency.
+
+Comments for author
+-------------------
+Strengths:
+
++ Attacks an important problem of providing strong consistency and low
+  tail latency for geo-distributed systems.
+
++ Cleverly combines two well-known ideas and gets the best of both worlds.
+
+Weaknesses
+
+- The delta feels not big.  Qstamps basically adds an additional element
+  to the timestamps used in shared registers to handle read-modify-writes.
+  Prior work Active Quorum System already explores the idea of combining
+  shared registers with consensus.  It would be good to compare in
+  evaluation against Active Quorum System because I wonder whether
+  ordering read-modify-writes using a single replica is an issue given the
+  small percentage of such requests.
+
+- TUPAQ does not guarantee termination for concurrent read-modify-writes.
+
+Minor comments:
+
+Abstract mentions qstamps but does not given any concrete idea what it is.
+It would be easier to read if you could provide a short, high-level phrase
+describing what it is.
+
+Sec 6. "while only every taking..." doesn't parse for me
+
+Sec 6.1. "And indeed" Starting a sentence with "And"
+
+
+
+Response by Matthew Burke <mlb452@cornell.edu>
+---------------------------------------------------------------------------
+We thank the reviewers for their thoughtful feedback! Limited space prevents us from addressing all questions/concerns.
+
+**----------------Proof(D,E)----------------**  
+We have a formal proof of TUPAQ for linearizability and regular sequential. We assumed that supplemental materials were not allowed for our submission (“Submissions may have at most 12 pages of technical content”) and did not see a means to share a proof without deanonymizing ourselves or the reviewers. We have attached the proof.
+
+S4.4 is our attempt to sketch the full proof. We welcome Review E’s feedback and will continue revising the sketch to improve clarity.
+
+**----------------Single-Decree Paxos(D)----------------**  
+We respectfully disagree that comparing to single-decree Paxos (SDP) is worthwhile because *MultiPaxos is an optimization of SDP with strictly better latency*. SDP requires two rounds to prepare a ballot and to propose a value. In MultiPaxos, a distinguished proposer performs the prepare round for slots off the critical path so that it only needs to perform the propose round on-path. Clients *only* experience 2 WAN round-trips with MultiPaxos when they are located far from the leader; with SDP, clients *always* experience $\geq2$ WAN round-trips.
+
+To clarify SDP’s relationship to TUPAQ, read/writes are crucially not the same as SDP. TUPAQ reads and writes often complete in one round and are guaranteed to terminate after $\leq2$ rounds. On the other hand, SDP always takes 2 rounds and allows for executions with more. TUPAQ’s read-modify-write protocol, as we discuss in S4.3, resembles SDP and its differences are what allow TUPAQ to correctly order reads/writes with read-modify-writes.
+
+**----------------Leases(A,D)----------------**  
+We admit that the wording in S2 is too negative. To clarify, we believe read lease mechanisms are orthogonal to TUPAQ. TUPAQ replicas can be granted leases and return their current state to clients to execute reads. However, as is the case with all read lease mechanisms, this introduces potential write unavailability because replicas with a lease must be involved with every write until the lease expires. Read leases trade-off read efficiency with write availability and our motivation involves applications where write availability is critical.
+
+**----------------AQS(A,F)----------------**  
+[AQS](https://www.usenix.org/legacy/event/hotdep10/tech/full_papers/Bessani.pdf) differs from TUPAQ in the following ways that affect performance:  
+1. Quorums contain $\geq\lceil\frac{2n}{3}\rceil$ replicas.
+2. There are no optimizations to ensure/increase the likelihood of fast reads like those described in S5.2.
+3. Writes concurrent with writes/read-modify-writes require an additional round.
+4. Read-modify-writes concurrent with writes require an additional round.
+5. Concurrent read-modify-writes are ordered by a leader and view change mechanisms are required.
+
+To our knowledge, AQS has never been implemented or evaluated. If we were to implement AQS, its read latency with $n=3$ would be 2x--4x higher than TUPAQ due to larger quorums and additional round trips. Further, if we included an optimally placed extra replica for AQS, its *best-case* read/write/read-modify-write latencies would be similar to TUPAQ *when there are no conflicts* and approximately 1.2x--2x higher when there are. Overall, AQS’ higher operation latencies, especially in the tail where conflicts are common, would cause its latency for large fan-out workloads to comfortably exceed the latencies of our baselines and TUPAQ.
+
+================ 500 word limit ================  
+**----------------Programming Model(B,C,E)----------------**  
+The popular YCSB benchmark indicates that blind writes are common in large scale web applications. For example, a blind write can be used to update a page’s profile information or to update a company’s advertising budget in an online advertising system.
+
+Read-modify-writes can be used to implement any type of atomic operation on a single object. For example, a read-modify-write can be used to conditionally insert a new row into a user account table if the username does not already exist.
+
+Our programming model is similar to many existing systems including NetCache, KV-Direct, Pileus, COPS, RAMCloud, Sinfonia, Redis, Riak, Cassandra, PNUTS, Dynamo, BigTable, and others.
+
