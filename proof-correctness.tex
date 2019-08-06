@@ -1,3 +1,38 @@
+\section{RMW Properties}
+TUPAQ separates read and write operations from read-modify-write operations in
+order to isolate the performance limitations of consensus protocols relative
+to shared registers. A consequence of this hybrid approach is that different
+consensus protocols with different performance characteristics can be substituted
+in to the TUPAQ read-modify-write protocol. We define a set of four properties
+of any consensus variant used in TUPAQ that must hold in order for the overall
+system to be correct.
+
+\begin{property}{(Freshness)}
+  \label{prop:freshness}
+  For all quorums $Q \in \mathbb{Q}$, a read-modify-write $rmw$ is assigned a 
+  qstamp $\tau_{rmw}$ larger than the minimum qstamp in $Q$ when $rmw$ is invoked.
+\end{property}
+\begin{property}{(Propagation)}
+  \label{prop:propagation}
+  When a read-modfiy-write $rmw$ completes, $\exists Q \in \mathbb{Q}$ such that
+  the qstamp at each replica in $Q$ is greater than or equal to the qstamp $\tau_{rmw}$
+  assigned to $rmw$.
+\end{property}
+\begin{property}{(Uniqueness)}
+  \label{prop:uniqueness}
+  No two read-modify-writes $rmw_1$ and $rmw_2$ are assigned the same qstamp.
+\end{property}
+\begin{property}{(Assignment)}
+  \label{prop:assignment}
+  A read-modify-write $rmw$ that observes an update $u$ with qstamp $\tau_u = (ts_u, id_u, rmwc_u)$
+  is assigned the qstamp $\tau_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
+\end{property}
+
+We use these four properties in our proof of correctness (\S\ref{appendix:correctness}),
+so the proof does not depend on behaviors of a particular consensus variant. In
+Section~\ref{sec:rmw-proof}, we prove that the protocol based on single-decree
+Paxos guarantees the properties.
+
 \section{Proof of Linearizability}
 \label{appendix:correctness}
 We begin with some definitions that are useful for analyzing the system.
@@ -47,13 +82,9 @@ We begin with some definitions that are useful for analyzing the system.
     $Q \in \mathbb{Q}$ of $Write2Reply$ messages. Line~\ref{lst:line:write-replica-2-apply} of
     algorithm~\ref{alg:write-2-recv} implies that each $s \in Q$ has applied $\tau_{op}$. Thus,
     $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
-
-    \paragraph{Case 2:} ($op \in \rmws{\sigma/o}$)
-    Similarly, since $op$ has completed, line~\ref{lst:line:rmw-coordinator-commit-wait} of
-    algorithm~\ref{alg:rmw-recv-appendix} implies that the coordinator has received a
-    quorum $Q \in \mathbb{Q}$ of $CommitReply$ messages. Line~\ref{lst:line:rmw-replica-commit-apply}
-    of algorithm~\ref{alg:rmw-replica-commit-appendix} implies  that each $s \in Q$ has applied
-    $\tau_{op}$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
+    
+    \paragraph{Case 2:} ($op \in \rmws{\sigma/o}$) Property~\ref{prop:propagation}
+    implies the thesis.
 
     \paragraph{Case 3:} ($op \in \reads{\sigma/o}$)
     Similarly, since $op$ has completed, it either returned on line~\ref{lst:line:read-fast-return}
@@ -86,46 +117,9 @@ $u_1 <_\sigma u_2 \implies \tau_{u_1} < \tau_{u_2}$.
     of algorithm~\ref{alg:write-client}, $\tau_{u_2} = (\tau_{max}.ts + 1, c_{id}, 0) > \tau_{max} \geq \tau_s
     \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$.
 
-    \paragraph{Case 2:} ($u_2\in \rmws{\sigma}$) Similarly, let $Q_{u_2}\in\mathbb{Q}$ be the quorum
-    of $Promise$ messages that the coordinator for $u_2$ waits to receive for the last time on
-    line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}. Consider an
-    $s\in Q_{u_1}\cap Q_{u_2}$. Because $u_1$ completes before $u_2$ is invoked,
-    $\tau_s[o]\geq\tau_{u_1}$ when the $Promise$ message for $u_2$ arrives at $s$, so
-    $s$ returns a tag $\tau_s\geq\tau_{u_1}$ in its $Promise$ message. By line~\ref{lst:line:rmw-tag} of
-    algorithm~\ref{alg:rmw-recv-appendix}, $\tau_{u_2} = (ts_{max},id_{max},rmwc_{max}+1)
-    > \tau_{max} \geq \tau_s \geq \tau_{u_1}$. This implies that $\tau_{u_2} > \tau_{u_1}$.
-\end{proof}
-\end{lemma}
-
-\begin{lemma}
-\label{lemma:unique-rmw-tags}
-Consider a schedule $\sigma$ and an object $o \in O$. For all rmws $rmw_1,rmw_2
-\in \rmws{\sigma/o}$ such that $rmw_1 \neq rmw_2$, $\tau_{rmw_1} \neq \tau_{rmw_2}$.
-\begin{proof}
-  Let $c_1$ and $c_2$ be the coordinators of $rmw_1$ and $rmw_2$ respectively.
-  Assume for a contradiction that $\tau_{rmw_1} = \tau_{rmw_2}$.
-  Without loss of generality, assume that the ballot number $b_1$ for $rmw_1$ is less than the ballot number
-  $b_2$ for $rmw_2$. Line~\ref{lst:line:rmw-wait-promise} of algorithm~\ref{alg:rmw-recv-appendix}
-  implies that $c_2$ received $Promise$ messages for $b_2$ from a quorum $Q_2 \in \mathbb{Q}$ of replicas.
-  Line~\ref{lst:line:rmw-wait-accept} of algorithm~\ref{alg:rmw-recv-appendix} implies that $c_1$
-  received $Accept$ messages for $b_1$ from a quorum $Q_1 \in \mathbb{Q}$ of replicas. For an
-  $s \in Q_1 \cap Q_2$ there are two cases:
-  \begin{enumerate}
-    \item{$s$ received a $Prepare$ message for $b_2$ after receiving an $Accept$ message for $b_1$:
-      there are two sub cases.
-      \begin{enumerate}
-        \item If $s$ received the $Prepare$ message after it received a $Commit$ message for $b_1$,
-          then $s$ returns a tag $\tau \geq \tau_{rmw_1}$ to $s_2$ and $s_2$ chooses a tag for $rmw_2$
-          larger than $\tau$. This implies that $\tau_{rmw_2} > \tau_{rmw_1}$, which is a contradiction.
-        \item Otherwise, if $s$ received the $Prepare$ message before it receives a $Commit$ message
-          for $b_1$, then $s$ returns $rmw_1$ as an accepted proposal and $s_2$ must propose $rmw_1$ for
-          $b_2$. This implies that $rmw_1 = rmw_2$, which is a contradiction.
-      \end{enumerate}
-    }
-    \item{$s$ received a $Prepare$ message for $b_2$ before receiving an $Accept$ message for $b_1$:
-      $s$ promises to not accept any proposals with ballot smaller than $b_2$. However, $s$ later accepts a
-      proposal with ballot $b_1 < b_2$, which is a contradiction.}
-  \end{enumerate}
+    \paragraph{Case 2:} ($u_2\in \rmws{\sigma}$) Property~\ref{prop:freshness} implies
+    that $\tau_{u_2}$ is greater than the minimum tag in $Q_{u_1}$. This implies
+    that $\tau_{u_2} > \tau_{u_1}$.
 \end{proof}
 \end{lemma}
 
@@ -148,7 +142,7 @@ Consider a schedule $\sigma$ and an object $o \in O$. For all rmws $rmw_1,rmw_2
     definition~\ref{definition:tag}, $\tau_{u_1}.rmwc = 0$ and $\tau_{u_2}.rmwc > 0$.
     This implies that $\tau_{u_1} \neq \tau_{u_2}$.
 
-    \paragraph{Case 3:} ($u_1,u_2\in\rmws{\sigma/o}$) Lemma~\ref{lemma:unique-rmw-tags}
+    \paragraph{Case 3:} ($u_1,u_2\in\rmws{\sigma/o}$) Property~\ref{prop:uniqueness}
     implies that $\tau_{u_1}\neq\tau_{u_2}$.
   \end{proof}
 \end{lemma}
@@ -232,15 +226,10 @@ updates.
             message. By line~\ref{lst:line:write-max-ts} of algorithm~\ref{alg:write-client},
             $\tau_{u} = (\tau_{max}.ts + 1, c_{id}, 0) > \tau_{max} \geq \tau_s \geq \tau_{op_{obs}} =
             \tau_{u'}$. This implies that $u' \po op_{obs} \po u$.
-          \item If $u\in\rmws{\sigma/o}$, let $Q_u\in\mathbb{Q}$ be the quorum
-            of $Promise$ messages that the coordinator for $u_2$ waits to receive for the last time on
-            Line~\ref{lst:line:rmw-wait-promise} of Algorithm~\ref{alg:rmw-recv-appendix}.
-            Consider an $s\in Q_{op_{obs}}\cap Q_u$. Because $op_{obs}$ completes before $u$ is
-            invoked, $\tau_s[o]\geq\tau_{op_{obs}}$ when the $Prepare$ message for $u$ arrives at
-            $s$, so $s$ returns a tag $\tau_s\geq\tau_{op_{obS}}$ in its $Promise$
-            message. By line~\ref{lst:line:rmw-max-ts} of algorithm~\ref{alg:rmw-recv-appendix},
-            $\tau_{u} = (\tau_{max}.ts, \tau_{max}.id, \tau_{max}.rmwc + 1) > \tau_{max} \geq
-            \tau_s \geq \tau_{op_{obs}} = \tau_{u'}$. This implies that $u' \po op_{obs} \po u$.
+          \item If $u\in\rmws{\sigma/o}$, Property~\ref{prop:freshness} implies
+            that $\tau_u$ is greater than the minimum tag in $Q_{op_{obs}}$.
+            This implies that $\tau_{u} > \tau_{op_{obs}} = \tau_{u'}$. This
+            implies that $u' \po op_{obs} \po u$.
         \end{enumerate}
       \item If $op_{obs}\in rmws(\sigma)$, Lemma~\ref{lemma:rt-ww-constraint} implies that
         $op_{obs} \po u$.
@@ -292,11 +281,10 @@ updates.
     inserted immediately after $u$ in $\po$ there is no $u'$ such that
     $u \po u'\po op_{obs}$. This implies that there is no $u'$ such that
     $u <_T u' <_T op_{obs}$.
-    \paragraph{Case 2:} ($op_{obs} \in \rmws{\sigma/o}$) By
-    Line~\ref{lst:line:rmw-tag} of Algorithm~\ref{alg:rmw-recv-appendix},
-    $\tau_{op_{obs}} = (ts_u,id_u,rmwc_u+1)$. Suppose for a contradiction
-    that $\exists u'$ with tag such that $u \po u' \po op_{obs}$.
-    By the construction of $\po$, this implies that $\tau_u <
+    \paragraph{Case 2:} ($op_{obs} \in \rmws{\sigma/o}$)
+    Property~\ref{prop:assignment} implies that $\tau_{op_{obs}} = (ts_u,id_u,rmwc_u+1)$.
+    Suppose for a contradiction that $\exists u'$ with tag such that
+    $u \po u' \po op_{obs}$. By the construction of $\po$, this implies that $\tau_u <
     \tau_{u'} < \tau_{op_{obs}}$. If $ts_u < ts_{u'}$, this is a contradiction
     because $ts_{op_{obs}} = ts_u < ts_{u'}$, but $\tau_{u'} < \tau_{op_{obs}}$. If
     $ts_u = ts_{u'}$ and $id_u < id_{u'}$, this is a contradiction because $ts_{op_{obs}}
