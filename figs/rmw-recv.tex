@@ -28,9 +28,9 @@ $own \gets \textbf{false}$\;
 }
 \CommitPhase{}
 \textbf{send} $Commit(o,prop.v',prop.\tau)$ to all $s \in S$\;
-\textbf{wait} until receive $CommitReply$ from all $s \in Q''$ for
-  some $Q'' \in \mathbb{Q}$\; \label{lst:line:rmw-coordinator-commit-wait}
 \If{$own$}{
+  \textbf{wait} until receive $CommitReply$ from all $s \in Q''$ for
+  some $Q'' \in \mathbb{Q}$\; \label{lst:line:rmw-coordinator-commit-wait}
   \textbf{return} $prop.v$\;
 }
 \Else{
