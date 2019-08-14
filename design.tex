@@ -290,79 +290,113 @@ replicas and waits for a quorum to reply.
 
 \subsection{Read-Modify-Write Protocol}
 \label{sec:rmw}
+%\titlecap{\timestamp{}s} enable a modular implementa
+A consequence of the fact that \timestamp{}s isolate the performance of the
+read and write protocols from the performance of the rmw protocol is that the
+correctness of the rmw protocol does not depend on implementation-specific
+properties of its underlying consensus protocol. Instead, we identify
+four generic properties that the rmw protocol must provide to ensure the system's
+correctness.
 
-\begin{algorithm}[t]
-  \input{figs/rmw-recv}
-  \label{alg:rmw-coordinate}
-\end{algorithm}
+\paragraph{Freshness:} The \timestamp{} that is assigned to a $rmw$ for an
+object $o \in O$ is larger than the \timestamp{} for $o$ at any replica $s \in S$
+when $rmw$ is invoked.
+\paragraph{Propagation:} When a $rmw$ for an object $o \in O$ completes, there
+exists a quorum $Q \in \mathbb{Q}$ such that the \timestamp{} at each replica
+$s \in Q$ is greater than or equal to the \timestamp{} assigned to $rmw$.
+\paragraph{Uniqueness:} No two rmws $rmw_1$ and $rmw_2$ for the same object
+$o \in O$ are assigned the same \timestamp{}.
+\paragraph{Legality:} A $rmw$ that observes an update $u$ with \timestamp{}
+$\tau_u = (ts_u, id_u, rmwc_u)$ is assigned the \timestamp{}
+$\tau_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
 
-%\begin{algorithm}[ht]
-%  \input{figs/rmw-server-prepare}
-%  \label{alg:rmw-server-prepare}
-%\end{algorithm}
+%Note that the intersection \textbf{Uniqueness} and \textbf{Legality} can only
+%be provided by a consensus protocol.
+While \timestamp{}s enable modularity of the consensus protocol underlying the
+rmw protocol, we do not have a black-box approach for incorporating any consensus
+protocol into \sys{}. Because the focus of this work is replication over wide-area
+networks, we describe the rmw protocol using EPaxos~\cite{epaxos} as the base consensus
+protocol. We have separately explored the modifications necessary to use single-decree
+Paxos~\cite{paxos} and believe that a similar set of
+modifications would work for MultiPaxos~\cite{multipaxos}.
 
-%\begin{algorithm}[ht]
-%  \input{figs/rmw-server-propose}
-%  \label{alg:rmw-server-propose}
-%\end{algorithm}
+\paragraph{EPaxos} To provide the four properties using EPaxos as the base consensus protocol, we
+make the following modifications:
+\begin{itemize}
+  \item In addition to the list of dependencies $deps$ and the sequence number
+    $seq$ of an instance, we add an attribute representing the base update $(v,t)$
+    of the rmw associated with the instance. If a replica has not previously
+    recorded attributes for an instance and is asked to attach what it thinks are
+    the correct attributes, it attaches its current value $v[o]$ and \timestamp{}
+    $t[o]$ for the base update attribute. When it is necessary to compute a
+    union of attributes for an instance, the base update attribute is chosen to
+    be the pair with the largest \timestamp{}.
+  \item A replica maintains a separate $prevBaseUpdate$ field for each object $o \in O$
+    that is used during the execution procedure. When a rmw is executed by
+    the EPaxos execution procedure, it dynamically chooses its base update to be
+    either $prevBaseUpdate[o]$ or the base update attribute associated with the
+    instance of the rmw. The base update with the larger \timestamp{} is chosen.
+    A new \timestamp{} is generated for the value that results from applying the
+    rmw to the value of the base update by using the same $ts$ and $id$ fields
+    and incrementing the $rmwc$ field by exactly one. Finally, along with applying
+    the new value and \timestamp{} to $v[o]$ and $t[o]$, the $prevBaseUpdate[o]$
+    field is updated to the resulting value and new \timestamp{} of the most recently
+    executed rmw.
+  \item Replicas do not respond to a client's rmw request until a quorum have
+    executed the rmw.
+\end{itemize}
 
-%\begin{algorithm}[ht]
-%  \input{figs/rmw-server-commit}
-%  \label{alg:rmw-server-commit}
-%\end{algorithm}
-The rmw protocol is comprised of three phases: prepare, propose,
-and commit. The prepare and propose phases resemble the first and second phases
-of single decree Paxos~\cite{paxos}, so we name them as such. In the common
-case, rmws terminate after executing each of the three phases once. However,
-concurrent rmws accessing the same object can cause a coordinator to repeat the
-coordination from the prepare phase. This is done to ensure that each rmw is
-assigned a unique \timestamp{}. Pseudocode for the coordinator is shown in
-Algorithm~\ref{alg:rmw-coordinate}.
+These modifications to EPaxos guarantee the four generic properties from the
+beginning this section (\S\ref{sec:rmw}). We prove this formally in a technical
+report~\cite{tupaqtr}, but give informal proofs here to provide intuition for
+our design choices.
 
-\wlnew{Can you provide a high-level summary of the protocol here? I tried and i think it might be too complex, but it's roughly basic paxos + dependency application + determine base operation in 1st (prepare) phase + 3rd commit phase on path? I think that might be worth saying, but we need to explain why the 3rd commit phase is on path for us, but not for Basic Paxos (or multi-paxos).}
+\begin{proposition}
+  \sys{}'s rmw protocol guarantees \textbf{Freshness}.
+  \begin{proof}
+    The proof of EPaxos'
+    correctness~\cite{epaxostr} shows that the attributes with which a rmw is committed are the
+    union of at least $\lceil\frac{n}{2}\rceil$ sets of attributes computed
+    by as many replicas. Thus, the base update attribute will be computed as the
+    maximum \timestamp{} of at least $\lceil\frac{n}{2}\rceil$ replicas when $rmw$
+    is invoked. The \timestamp{}
+    assigned to a rmw is determined at execution time by choosing the larger of
+    the $prevBaseUpdate$ and the base update attribute and incrementing the
+    $rmwc$ field by one. Thus, the \timestamp{} assigned to $rmw$ is larger
+    than the base update attribute which is larger than the \timestamp{} at
+    any replica when $rmw$ is invoked.
+  \end{proof}
+\end{proposition}
 
-\paragraph{Prepare Phase.} The coordinator sends \textit{Prepare} messages to every
-replica containing the targeted object $o$ and a unique ballot number $b$ that is
-larger than any ballot number that the coordinator has seen. When a replica 
-receives a \textit{Prepare} message, it promises to not accept any proposals
-with ballot smaller than $b$ unless it has already promised to do so with a
-higher ballot $b_{promised}[o] > b$. It then responds with $b_{promised}[o]$,
-its current value and \timestamp{} for $o$, and the current proposal it has accepted
-for $o$. When the coordinator receives promises from a quorum, it continues
-to the second phase.
+\begin{proposition}
+  \sys{}'s rmw protocol guarantees \textbf{Propagation}.
+  \begin{proof}
+    A $rmw$ completes when a quorum have executed the $rmw$. Since the \timestamp{}
+    assigned to $rmw$ is applied to a replica when a replica executes $rmw$, each
+    replica in the quorum that have executed $rmw$ will have a \timestamp{} greater
+    than or equal to the \timestamp{} assigned to $rmw$ when it completes.
+  \end{proof}
+\end{proposition}
 
-\paragraph{Propose Phase.} The coordinator determines if it can propose its own
-rmw or if there is an outstanding rmw from another coordinator
-by examining the set of accepted proposals returned during
-the prepare phase. If no replica that responded already has an accepted
-proposal for $o$, the coordinator can form a proposal for its own rmw with the
-old value, new value, and the new \timestamp{} (Line~\ref{lst:line:rmw-tag}
-of Algorithm~\ref{alg:rmw-coordinate}). The coordinator sends this proposal
-to each replica.
+\begin{proposition}
+  \sys{}'s rmw protocol guarantees \textbf{Uniqueness}.
+  \begin{proof}
+    EPaxos' \textbf{Execution consistency} implies that either $rmw_1$ is executed
+    before $rmw_2$ or vice versa. Without loss of generality, assume the former.
+    Because the execution procedure chooses the maximum \timestamp{} from $prevBaseUpdate[o]$
+    and the base update attribute of $rmw_2$ and $prevBaseUpdate[o]$ is updated to
+    the larger newly assigned \timestamp{}, $rmw_2$'s \timestamp{} is larger than
+    $rmw_1$'s \timestamp{} by induction. This implies that the \timestamp{}s are
+    not equal.
+  \end{proof}
+\end{proposition}
 
-Upon receiving a \textit{Propose} message a replica accepts the proposal
-by setting $accepted[o]$ to $(b,v,v',t')$ only if $b$ is as large as any promises
-the replica has previously made. If the coordinator receives affirmative
-\textit{Accept} messages from a quorum, it continues to the third phase.
-
-\paragraph{Commit Phase.} The coordinator sends \textit{Commit} messages to every
-replica containing $o$, $v'$, and $t'$. When a replica receives a
-\textit{Commit} message it applies $(o,v',t')$. In addition, it resets its
-accepted proposal $accepted[o]$ to $\bot$ if the \textit{Commit} message contains
-a \timestamp{} larger than the current \timestamp{}.
-
-\paragraph{Retries.} The coordinator may not be able to commit the rmw in the first
-iteration of the three-phase protocol. For example, during the prepare phase, the coordinator
-may be unable to extract promises from a quorum for its ballot $b$ because another
-coordinator already extracted a quorum of promises with a higher ballot $b' > b$; or during the propose
-phase, the coordinator may not be allowed to propose its own rmw because
-a response in the first phase returned an accepted proposal. In general, the coordinator
-must restart coordination when it fails to commit its own operation.
-
-In order to make some progress, a coordinator can propose the proposal with the
-maximum ballot number that it receives in the prepare phase. As an optimization
-for the common case, we only do so if the coordinator is on its second attempt
-or higher for executing the rmw.
+\begin{proposition}
+  \sys{}'s rmw protocol guarantees \textbf{Legality}.
+  \begin{proof}
+    Straightforward from the \timestamp{} assignment in the modified execution procedure.
+  \end{proof}
+\end{proposition}
 
 \subsection{Correctness}
 \sys{} provides linearizability for read, write, and rmw operations, which requires
