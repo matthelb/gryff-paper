@@ -184,45 +184,63 @@ only effects the performance of concurrent rmws.
 %situation, \sys{}'s Paxos-like prepare and propose phases ensure that each write or rmw
 %is the base update for at most a single rmw. We discuss this in more detail in \S\ref{sec:rmw}.
 
-\wlnew{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
+\wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
 \section{\sys{} Protocol}
 \label{sec:proto}
 \sys{} implements a collection of shared objects (\S\ref{subsec:model}) with
-linearizability\cite{linearizability}. Operations make use of the majority
-quorum system such that if $n = 2f + 1$, then each quorum contains exactly $f+1$
-replicas. Reads and writes are always guaranteed to terminate despite up
-to $f$ replica failures. RMWs can make progress when fewer than $f$ replicas
-have failed, although termination is not guaranteed when concurrent rmws attempt
-to modify the same object~\cite{flp}. As with consensus protocols, progress for
-rmws can be guaranteed by assuming the existence of the $\Omega$ failure
-detector~\cite{omegafailure} or by assuming the system is partially
-synchronous~\cite{dls}.
+the following properties:
+\paragraph{Linearizability:}{a legal total order of operations exists such
+that if operation $a$ completes before operation $b$ is invoked, $a$ is
+before $b$ in the total order.}
+
+\noindent\mbtext{\textbf{Durability}: once its completion has been externalized to
+an application, an executed operation must survive crashes.}{}
+\mb{I've seen this property stated in other papers. Not sure if it is necessary to include in ours.}
+
+\paragraph{Read/Write Liveness:}{every read or write operation invoked by a correct processor eventually completes.}
+\paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system becomes synchronous,
+every rmw operation invoked by a correct processor eventually completes.}
+
+These properties hold assuming the crash failure model. For $n = 2f + 1$
+replicas, up to $f$ replicas are allowed to fail. We provide an overview (\S\ref{subsec:overview})
+of \sys{} before describing the read/write (\S\ref{subsec:read-write}) and rmw (\S\ref{subsec:rmw})
+protocols in more detail. Then, we argue that the protocols provide the aforementioned
+properties (\S\ref{subsec:correctness}).
 
 \subsection{Overview}
-There are two logical roles for processors in \sys{}: coordinators and replicas.
-A coordinator executes the read, write, and rmw protocols by gathering information
-from a quorum and then potentially propagating new information
-to a quorum before completing. The quorum intersection property and \timestamp{}
-assignment ensure linearizability~\cite{linearizability}
+\label{subsec:overview}
+\sys{} provides fault tolerance by maintaining a copy $v[o]$ of each shared object $o$ at
+each replica. To consistently reason about the values of an object across
+different replicas, each replica associates a \timestamp{} $t[o]$ with an object $o$
+representing the logical point in time at which the replica last observed that
+the object was updated. We say that a replica \emph{applies} a value $v$ and
+\timestamp{} $t$ for an object $o$ if it overwrites its $v[o]$ and $t[o]$
+with $v$ and $t$ conditioned on $t$ being larger than $t[o]$.
 
-Each coordinator is assigned a unique $id$ on startup. For each object
-$o \in O$, each replica maintain a value $v[o]$ and a \timestamp{} $t[o]$
-representing the current value for the object and the \timestamp{} associated with the
-update that wrote the value, respectively. In addition, for each object, a replica
-maintains a ballot $b_{promised}[o]$ and an accepted proposal $accepted[o]$ that
-are used in the rmw protocol to prevent two rmws from reading and modifying the same
-value. $v[o]$ and $accepted[o]$ are initialized to $\bot$, $b_{promised}$
-is initialized to $0$, and $t[o]$ is initialized to $(0,0,0)$ for all $o \in O$.
+The read, write, and rmw protocols are driven by logical coordinators. We assume that
+a coordinator has a unique \textit{identifier} that it can use to distinguish its operations
+from the operations of other coordinators.
 
-In each of the three protocols, we say that a replica \emph{applies} a
-value $v$ and \timestamp{} $t$ for an object $o$ if it overwrites
-its current value $v[o]$ and \timestamp{} $t[o]$ with $v$ and $t$ conditioned
-on $t > t[o]$. When values and \timestamp{}s are applied via
-this process, the \timestamp{} stored for each object at each replica
-monotonically increases over the course of the execution.
+A coordinator begins an operation by
+observing the most recent value and \timestamp{} of the targeted object at the
+replicas. If the operation updates the object, a new \timestamp{} is generated to
+be larger than the most recent \timestamp{}. The updated value and this new \timestamp{}
+are then persisted by applying the value and \timestamp{} at the replicas.
+
+The correctness of \sys{} relies on the quorum intersection property and the
+manner in which \timestamp{}s are compared and generated. Coordinators observe
+and persist values and \timestamp{}s to quorums of replicas. The quorum intersection
+property guarantees that, when an operation completes, any subsequent operation will
+observe the persisted state of the previous operation on at least one common replica.
+Because \timestamp{}s are generated in increasing order and the largest observed
+\timestamp{} is used by coordinators to determine the most recent value of an object,
+the common replica will ensure that the subsequent operation executes on a value
+that is at least as recent as the one generated by the previous operation.
+
 
 \subsection{Read \& Write Protocols}
+\label{subsec:read-write}
 \begin{algorithm}[t]
   \input{figs/read-client}
   \label{alg:read-coordinator}
@@ -232,64 +250,44 @@ monotonically increases over the course of the execution.
   \label{alg:write-coordinator}
 \end{algorithm}
 
-The read and write protocols incorporate {\timestamp}s (\S\ref{subsec:secret})
-so that reads and writes execute concurrently with rmws without breaking
-the semantics of each operation type. Figures~\ref{alg:read-coordinator}
-and~\ref{alg:write-coordinator} show pseudocode for coordinators of reads and
-writes.
+Figures~\ref{alg:read-coordinator} and~\ref{alg:write-coordinator} show pseudocode
+for coordinators of reads and writes. Reads often take only one phase and always
+finish after at most two phases. Writes take two phases.
 
-\paragraph{Read Phase 1.} There are at most two phases. In the first phase, the
-coordinator sends \textit{Read1} messages to all of the replicas to determine the
-current \timestamp{} for $o$. When a replica receives
-a $Read1$ message, it responds with its current \timestamp{} and its current
+\paragraph{Read Phase 1.} In the first read phase, the coordinator sends \textit{Read1}
+messages to all of the replicas to determine the most recent value and \timestamp{} for $o$.
+When a replica receives a $Read1$ message, it responds with its current \timestamp{} and its current
 value for $o$. The coordinator waits to receive a \textit{Read1Reply} from a
 quorum. It determines the value to return by computing the
 maximum \timestamp{} out of the \timestamp{}s returned by replicas in the quorum and choosing
 the value associated with that \timestamp{}.
 
-\paragraph{Read Phase 2.} To ensure that operations invoked after the read completes are ordered after
-the read, the coordinator must know that the chosen value
-and \timestamp{} exist on a quorum before it completes.
-If every replica in the quorum from the first phase returned the same
-\timestamp{} and value, the condition is already satisfied and the coordinator
-can complete the read (Line~\ref{lst:line:read-2-cond} of Algorithm~\ref{alg:read-coordinator}).
-Otherwise, the coordinator must complete the second phase
-by sending \textit{Read2} messages with the chosen value and \timestamp{} to all
-replicas and waiting for a quorum to reply. A replica
-receiving a \textit{Read2} message will reply once it has applied the value
-and \timestamp{}.
+\paragraph{Read Phase 2.} In the absence of concurrent writes and rmws, the values and \timestamp{}s
+in the quorum from the first phase will be identical. In this case, the coordinator can complete the
+read without a second phase because it knows that the value and \timestamp{} that it observed are
+already persisted at a quorum. Otherwise, the coordinator must complete the second phase
+by sending \textit{Read2} messages with the observed value and \timestamp{} to all
+replicas and wait for a quorum to reply. A replica receiving a \textit{Read2} message will
+reply once it has applied the value and \timestamp{}.
 
-Read operations often only take a single phase to complete, which benefits
-tail latency. Sections~\ref{sec:proxy} and~\ref{sec:consistency} describe
-two separate modifications that allow reads to always complete in a single
-phase.
-
-\paragraph{Write Phases 1 \& 2.} The two phases for writes resemble the structure of the
-phases in the read protocol. Instead of choosing a value to return, the
-coordinator of a write uses the logical timestamp of the maximum \timestamp{}
-returned in the first phase as the base for the new \timestamp{} that it will
-associate with the value to be written
-(Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}).
-
-The coordinator must then propagate the new \timestamp{} and value to a quorum.
-Since the \timestamp{} and value are new, it must always ensure this condition by completing
-a second phase that sends \textit{Write2} messages with the new value and \timestamp{} to all
-replicas and waits for a quorum to reply.
-
-% Participant protocol for read, write, and rmw operations is too simple to
-% require an algorithm. Each message handler essentially returns a value from
-% a map lookup or performs a conditional write.
-%\begin{algorithm}[t]
-%  \input{figs/read-recv}
-%  \input{figs/read-2-recv}
-%  \input{figs/write-1-recv}
-%  \input{figs/write-2-recv}
-%  \caption{On receiving message from $c_{id}$}
-%  \label{alg:read-write-replica}
-%\end{algorithm}[t]
+\paragraph{Write Phases 1 \& 2.} The structure of the write protocol resembles that of the
+read protocol except that the goal of the second phase is to persist a new value. The coordinator
+determines the previous value and \timestamp{} of the object, as in the read protocol, by computing
+the maximum \timestamp{} returned in the first phase. It then generates a new \timestamp{} by
+incrementing the timestamp of the observed \timestamp{} as the $\textit{ts}$ and using its own
+identifier as the $\textit{id}$
+(Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). The value to be written
+and the new \timestamp{} are persisted sending by \textit{Write2} messages to the
+replicas and waiting for a quorum to reply.
 
 \subsection{Read-Modify-Write Protocol}
-\label{sec:rmw}
+\label{subsec:rmw}
+
+\begin{figure}
+  \input{figs/epaxos-modifications}
+  \caption{Modifications required to use EPaxos as the base consensus protocol for TUPAQ rmws.}
+\end{figure}
+
 %\titlecap{\timestamp{}s} enable a modular implementa
 A consequence of the fact that \timestamp{}s isolate the performance of the
 read and write protocols from the performance of the rmw protocol is that the
@@ -316,38 +314,38 @@ While \timestamp{}s enable modularity of the consensus protocol underlying the
 rmw protocol, we do not have a black-box approach for incorporating any consensus
 protocol into \sys{}. Because the focus of this work is replication over wide-area
 networks, we describe the rmw protocol using EPaxos~\cite{epaxos} as the base consensus
-protocol. We have separately explored the modifications necessary to use single-decree
-Paxos~\cite{paxos} and believe that a similar set of
-modifications would work for MultiPaxos~\cite{multipaxos}.
+protocol. \mbtext{We have separately explored the modifications necessary to use single-decree
+Paxos and believe that a similar set of
+modifications would work for MultiPaxos.}{}\mb{too mushy}
 
-\paragraph{EPaxos} To provide the four properties using EPaxos as the base consensus protocol, we
+\paragraph{EPaxos.} To provide the four properties using EPaxos as the base consensus protocol, we
 make the following modifications:
 \begin{itemize}
-  \item In addition to the list of dependencies $deps$ and the sequence number
-    $seq$ of an instance, we add an attribute representing the base update $(v,t)$
+  \item In addition to the list of dependencies $\textit{deps}$ and the sequence number
+    $\textit{seq}$ of an instance, we add an attribute representing the base update $\textit{base} = (v,t)$
     of the rmw associated with the instance. If a replica has not previously
     recorded attributes for an instance and is asked to attach what it thinks are
     the correct attributes, it attaches its current value $v[o]$ and \timestamp{}
     $t[o]$ for the base update attribute. When it is necessary to compute a
     union of attributes for an instance, the base update attribute is chosen to
     be the pair with the largest \timestamp{}.
-  \item A replica maintains a separate $prevBaseUpdate$ field for each object $o \in O$
+  \item A replica maintains a separate $\textit{prevBaseUpdate}$ field for each object $o \in O$
     that is used during the execution procedure. When a rmw is executed by
     the EPaxos execution procedure, it dynamically chooses its base update to be
-    either $prevBaseUpdate[o]$ or the base update attribute associated with the
-    instance of the rmw. The base update with the larger \timestamp{} is chosen.
+    the larger of $\textit{prevBaseUpdate}[o]$ and the base update attribute associated with the
+    instance of the rmw by comparing the respective \timestamp{}s.
     A new \timestamp{} is generated for the value that results from applying the
-    rmw to the value of the base update by using the same $ts$ and $id$ fields
-    and incrementing the $rmwc$ field by exactly one. Finally, along with applying
-    the new value and \timestamp{} to $v[o]$ and $t[o]$, the $prevBaseUpdate[o]$
-    field is updated to the resulting value and new \timestamp{} of the most recently
+    rmw to the value of the base update by using the same $\textit{ts}$ and $\textit{id}$ fields
+    and incrementing the $\textit{rmwc}$ field by exactly one. Finally, along with applying
+    the new value and \timestamp{} to $v[o]$ and $t[o]$, the $\textit{prevBaseUpdate}[o]$
+    field is updated to the resulting value and \timestamp{} of the most recently
     executed rmw.
   \item Replicas do not respond to a client's rmw request until a quorum have
     executed the rmw.
 \end{itemize}
 
 These modifications to EPaxos guarantee the four generic properties from the
-beginning this section (\S\ref{sec:rmw}). We prove this formally in a technical
+beginning this subsection (\S\ref{subsec:rmw}). We prove this formally in a technical
 report~\cite{tupaqtr}, but give informal proofs here to provide intuition for
 our design choices.
 
@@ -361,8 +359,8 @@ our design choices.
     maximum \timestamp{} of at least $\lceil\frac{n}{2}\rceil$ replicas when $rmw$
     is invoked. The \timestamp{}
     assigned to a rmw is determined at execution time by choosing the larger of
-    the $prevBaseUpdate$ and the base update attribute and incrementing the
-    $rmwc$ field by one. Thus, the \timestamp{} assigned to $rmw$ is larger
+    the $\textit{prevBaseUpdate}$ and the base update attribute and incrementing the
+    $\textit{rmwc}$ field by one. Thus, the \timestamp{} assigned to $rmw$ is larger
     than the base update attribute which is larger than the \timestamp{} at
     any replica when $rmw$ is invoked.
   \end{proof}
@@ -383,8 +381,8 @@ our design choices.
   \begin{proof}
     EPaxos' \textbf{Execution consistency} implies that either $rmw_1$ is executed
     before $rmw_2$ or vice versa. Without loss of generality, assume the former.
-    Because the execution procedure chooses the maximum \timestamp{} from $prevBaseUpdate[o]$
-    and the base update attribute of $rmw_2$ and $prevBaseUpdate[o]$ is updated to
+    Because the execution procedure chooses the maximum \timestamp{} from $\textit{prevBaseUpdate}[o]$
+    and the base update attribute of $rmw_2$ and $\textit{prevBaseUpdate}[o]$ is updated to
     the larger newly assigned \timestamp{}, $rmw_2$'s \timestamp{} is larger than
     $rmw_1$'s \timestamp{} by induction. This implies that the \timestamp{}s are
     not equal.
@@ -399,62 +397,85 @@ our design choices.
 \end{proposition}
 
 \subsection{Correctness}
-\sys{} provides linearizability for read, write, and rmw operations, which requires
-that operations appear to be ordered consistently with their real-time order and
-that the semantics of each operation are respected in this ordering. We sketch
-the proof of correctness below, but omit a more detailed proof due to space constraints.
+\label{subsec:correctness}
+Again, our technical report contains formal proofs of the four properties from the beginning
+of this section (\S\ref{sec:proto}), but give an informal proof of \textbf{Linearizability}
+here to provide intuition for our design choices.
 
-\begin{proof}
-Construct an order based on the lexicographical
-order of \timestamp{}s of operations. If multiple reads observe the same operation,
-ties can be broken arbitrarily by time of completion. This order respects the
-semantics of read and rmw operations by construction.
+\begin{proposition}
+  \sys{} provides \textbf{Linearizability}.
+  \begin{proof}
+    To start, we only consider operations to a single object.
 
-Now consider two operations $op_1$ and $op_2$ such that $op_1$ completes before
-$op_2$ is invoked in real-time. The quorum intersection property ensures that
-at least one replica $s$ that receives a message from the last phase of $op_1$
-also receives a message from the first phase of $op_2$. The coordinator of $op_2$
-will choose a \timestamp{} that is greater than the \timestamp{} returned from $s$
-if $op_1$ is a write or rmw and this implies that $op_1$ is before $op_2$ in
-our constructed order. Otherwise, $op_1$ is a read and the coordinator choose
-a \timestamp{} greater than or equal to the \timestamp{} returned from $s$.
-Since $op_1$ completes before $op_2$ is invoked, $op_1$ is before $op_2$
-in the order.
+    Each operation that completes is assigned a \timestamp{}. For writes and rmws,
+    the \timestamp{} is the one associated with the value written by the operation.
+    For reads, the \timestamp{} is the one assigned to the operation that wrote
+    the value that the read returns.
 
-All that remains is to prove that no two write and rmw operations are assigned
-the same \timestamp{}. Write operations can only have the same \timestamp{} if
-they are executed by the same coordinator, but a coordinator will only execute
-one write at a time. If writes are ordered in real-time, the quorum intersection
-property and the \timestamp{} generation procedure ensures that they have different
-logical timestamps. Writes also cannot have the same \timestamp{} as rmws
-because the rmw counter is $0$ for writes and nonzero for rmws.
+    Writes and rmws are guaranteed to be assigned unique \timestamp{}s. Consider
+    two writes: if their coordinators are different, the $\textit{id}$ components of their
+    \timestamp{}s are different. If their coordinators are the same, then the
+    $\textit{ts}$ components of their \timestamp{}s are different because the operations must
+    not be concurrent and the later write is guaranteed to observe the \timestamp{}
+    of the earlier write. A write and a rmw cannot have the same \timestamp{} because
+    the $\textit{rmwc}$ component is always zero for writes and always non-zero for $rmws$ by
+    the \textbf{Legality} property of the rmw protocol. Finally, the \textbf{Uniqueness}
+    property of the rmw protocol implies that no two rmws are assigned the
+    same \timestamp{}.
 
-Now, consider two rmws $rmw_1$ and $rmw_2$ whose coordinators
-are $s_1$ and $s_2$. Assume for a contradiction that
-$t_{rmw_1} = t_{rmw_2}$. Without loss of generality, assume that the ballot
-number $b_1$ for $rmw_1$ is less than the ballot number $b_2$ for $rmw_2$.
+    This means we can construct a total order of writes and rmws using the lexicographical
+    order of their \timestamp{}s. We can extend this to a total order of all operations by
+    ordering reads after the operations that they observe (in the case of multiple reads
+    observing the same operation, the reads can be arbitrarily ordered by invocation time).
 
-Coordinator $s_2$ received $\textit{Promises}$ for $b_2$ from a
-quorum and coordinator $s_1$ received $\textit{Accepts}$ for $b_1$ from
-a quorum, so some replica $s$ sent both a promise and accept for $rmw_2$ and $rmw_1$
-respectively. There are two cases:
-\begin{itemize}
-  \item{$s$ received a $\textit{Prepare}$ for $b_2$ after receiving an
-    $\textit{Accept}$ for $b_1$: there are two sub cases. (1) If $s$
-    received the $\textit{Prepare}$ after it received a $\textit{Commit}$
-    $b_1$, then $s$ returns a \timestamp{} $t \geq t_{rmw_1}$ to
-    $s_2$ and $s_2$ chooses a \timestamp{} $t_{rmw_2} > t$, which is a contradiction. (2)
-    If $s$ received the $\textit{Prepare}$ before it received a
-    $\textit{Commit}$ for $b_1$, then $s$ returns $rmw_1$ as an accepted
-    proposal and $s_2$ cannot propose $rmw_1$ for $b_2$, which is a contradiction.}
-  \item{$s$ received a $\textit{Prepare}$ for $b_2$ before receiving an
-    $\textit{Accept}$ for $b_1$: $s$ promises to not accept any proposals
-    with ballot smaller than $b_2$. However, $s$ later accepts a proposal with
-    ballot $b_1 < b_2$, which is a contradiction.}
-    \vspace{-2ex}
-\end{itemize}
-  \vspace{-2ex}
-\end{proof}
+    See that this total order is legal. Reads are ordered immediately after
+    the operations that they observe or after reads that observe the same operation.
+    The \textbf{Legality} property of the rmw protocol guarantees that rmws are
+    ordered immediately after the operations that they observe because the $rmwc$
+    component of the \timestamp{} is the lowest order, so no other \timestamp{}s --and thus,
+    no other writes or rmws-- can be ordered in between the rmw and the operation it
+    observes.
+
+    Now consider two operations $op_1$ and $op_2$ such that $op_1$ completes before
+    $op_2$ is invoked in real-time. The second phase of the read and write protocols
+    and the \textbf{Propagation} property of the rmw protocol ensures that the \timestamp{}
+    assigned to $op_1$ is applied at a quorum of replicas when $op_1$ completes. The
+    first phase of the read and write protocols requires that $op_2$ collects \timestamp{}s
+    from a (possibly different) quorum of replicas. These two quorums must intersect in
+    at least one replica by
+    the quorum intersection property. Both the read and write protocols use the maximum
+    \timestamp{} observed in the quorum from the first phase, which is at least as large
+    as the \timestamp{} at the replica in the intersection, to choose a \timestamp{}
+    to assign to $op_2$. A read will be assigned the same \timestamp{} and a write
+    will be assigned a larger \timestamp{}. If $op_2$ is a rmw, the \textbf{Freshness}
+    property of the rmw protocol ensures that it will be assigned a \timestamp{} larger
+    than the \timestamp{} assigned to $op_1$. In any case, by the construction of the
+    total order, $op_1$ will be ordered before $op_2$.
+
+    Because linearizability is a local property, the fact that a linearizable total order
+    of operations to a single object exists implies that a linearizable total order of operations
+    to all objects in the collection of shared objects exists.
+  \end{proof}
+\end{proposition}
+
+%\begin{proposition}
+%  \sys{} provides \textbf{Durability}.
+%  \begin{proof}
+%  \end{proof}
+%\end{proposition}
+
+%\begin{proposition}
+%  \sys{} provides \textbf{Read/Write Liveness}.
+%  \begin{proof}
+%  \end{proof}
+%\end{proposition}
+
+%\begin{proposition}
+%  \sys{} provides \textbf{RMW Liveness w/ Partial Synchrony}.
+%  \begin{proof}
+%  \end{proof}
+%\end{proposition}
+
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 
 \wl{There is a lot here to flesh out and explain!  I recommend you start with motivation, use an example or two to keep things easy to understand, highlight your key insights, and use diagrams to explain things so they are easy to understand.}
