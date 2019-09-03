@@ -1,0 +1,11 @@
+\begin{algorithm}[H]
+\caption{Coordinator::shortcircuit($n$)}
+\begin{algorithmic}[1]
+\For{$i \in ongoingReqs$, $i < n$}
+\State $ongoingReqs$[$n$].shortRead = $true$
+\EndFor
+\For{$j \in ongoingReqs$[$n$].shortWrites}
+\State $ongoingReqs$[$j$].shortWrite = true
+\EndFor
+\end{algorithmic}
+\end{algorithm}
