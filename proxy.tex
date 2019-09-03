@@ -1,51 +1,21 @@
-\section{Proxying Operations}
+\section{Optimizations}
 \label{sec:proxy}
-\sys{}'s coordinator protocols can be executed either directly by clients or
+\sys{}'s protocols, as described in the previous section, provide reads
+with 1 RTT latency when there are no concurrent updates and at most 2 RTT latency,
+writes with 2 RTT latency, and rmws with 2 RTT latency when there are no concurrent
+rmws and 3 RTT latency otherwise (plus additional blocking when rmws wait for their
+dependencies to execute before executing themselves). We describe improvements to
+these base protocols that improve latency in both the common case and in the tail.
+
+\sys{}'s read/write protocols can be executed either directly by clients or
 indirectly through replicas that act as proxies for client requests. In
-geo-replicated settings, the benefits of coordinating operations via replicas
-outweighs the drawbacks, so we enable this during experiments (\S\ref{sec:eval}).
+geo-replicated settings, the additional LAN round trip from client to replica
+and back is negligible with respect to the wide-area latency and it presents
+opportunities to reduce the number of wide-area round trips in both the read (\S\ref{subsec:proxy-reads})
+and write (\S\ref{subsec:fast-overwrites}) protocols.
 
-\subsection{To Proxy or Not to Proxy?}
-Proxying operations at replicas has a number of drawbacks:
-\begin{itemize}
-  \item{Coordinators no longer share their fate with clients, so additional fault
-    tolerance mechanisms are required to handle coordinator failures. In contrast,
-    when clients coordinate their own operations, nothing needs to be done when
-    a coordinator fails because the invoking client has also (permanently) failed.}
-  \item{An additional round trip is required in the normal case to forward an
-    operation to a replica and to forward the result back to the invoking
-    client. In low-latency settings, such as intra-datacenter replication,
-    this additional round trip is equally as costly as the round trips required
-    for the coordinator protocols.}
-\end{itemize}
-
-However, proxying also offers some benefits:
-\begin{itemize}
-  \item{Participants need only maintain persistent connections between
-    themselves and, in the normal case, the clients from which they will be
-    forwarded requests. In a geo-replicated setting, there is typically one
-    replica in each data center and the clients in that data center need only
-    have active connections to the local replica.}
-  \item{Ballot numbers for the rmw protocol can be chosen more intelligently
-    since, outside of network partitions, replicas receive the most
-    up-to-date ballots in \textit{Prepare} and \textit{Accept} messages for
-    each rmw that is executed. When clients coordinate rmws, they may often
-    fail to receive enough promises in the first prepare phase due to a ballot
-    number that is too small.}
-\end{itemize}
-
-Later in this section, we describe how the first drawback can be mitigated with
-very little overhead (\S\ref{sec:proxy-faults}). The second drawback is
-inconsequential when the communication delay between replicas significantly
-exceeds the communication delay between clients and at least one replica,
-as is the case in geo-replicated settings. Thus, even without making adjustments
-to the core coordinator protocols, the benefits of proxying outweigh the drawbacks.
-
-\subsection{Proxying Increases Fast Read Rate}
-Perhaps the largest benefit to proxying is that simple modifications to the read
-protocol can leverage the co-location of coordinators and replicas to increase
-the likelihood that reads complete in a single round trip from coordinator to
-replicas.
+\subsection{Proxying Reads}
+\label{subsec:proxy-reads}
 
 \paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
 for $o$, the proxy can include in the $Read1$ messages its current value $v[o]$
@@ -56,7 +26,7 @@ ensuring that every replica that receives the $Read1$ messages will have a
 \timestamp{} (and the associated value) at least as large as the current \timestamp{}
 at the proxy.
 
-When the proxy has observed the most up-to-date value and tag for
+When the proxy has observed the most recent value and \timestamp{} for
 $o$, the read is guaranteed to be fast because the tag and value is propagated
 to a quorum with the $Read1$ messages. When the $Read1Reply$ messages return to
 the proxy, every message in the quorum will contain the same \timestamp{}
@@ -82,18 +52,13 @@ always provide one wide-area round trip writes when $n=3$. In both cases, the
 coordinator and the replica in the quorum adopt each other's state so that
 the quorum always contains the same state at the end of the first phase.
 
-\subsection{Fault Tolerance}
-\label{sec:proxy-faults}
-Since coordinators no longer share their fate with clients, a client may forward its
-operation to another replica if it times out waiting for a response from a
-replica to which it previously forwarded its operation. 
+\subsection{Fast Overwrites}
+\label{subsec:fast-overwrites}
 
-\paragraph{Reads \& Writes.} Read operations need no special handling since
-they are idempotent. A backup coordinator may re-execute the read regardless of
-when the original coordinator failed or whether or not the original coordinator
-failed at all.
-
-Write operations require a simple modification.
+\paragraph{Fault tolerance.} Since coordinators no longer share their fate with
+clients, a client may forward its operation to another replica if it times out
+waiting for a response from a replica to which it previously forwarded its
+operation. Writes require a simple modification.
 % CUT FOR SPACE
 %to ensure that a write is not partially
 %executed with some \timestamp{} $t$ and then later re-executed with a larger \timestamp{} $t'>t$.
@@ -112,28 +77,49 @@ if the original coordinator fails in the second phase.
 %The new coordinator then starts from the beginning of the second
 %phase by using $t$.
 
-\paragraph{RMWs require extra state.} RMW operations also require a modification
-to ensure that they are not executed multiple times by different coordinators.
-\textit{Prepare} and \textit{Propose} messages must include a unique request id
-generated by the invoking client. Before a replica resets its accepted
-proposal when receiving a \textit{Commit}, it must map the accepted proposal to
-the corresponding unique request id in a recovery map.
+\subsection{RMWs}
+In canonical EPaxos, a client can be notified of the completion of its rmw request
+once a single replica executes the rmw and obtains the result. In contrast, a quorum
+of replicas must execute a rmw in \sys{} before the request can be acknowledged.
+The difference is due to how reads are handled: canonical EPaxos requires reads to
+go through the same consensus protocol in order to obtain a consistent result
+whereas \sys{} allows reads to directly read the state from a quorum.
 
-% CUT FOR SPACE
-%If the rmw was not yet accepted at a quorum when the original coordinator failed,
-%it is safe for a backup coordinator to re-execute the rmw with a different
-%\timestamp{}. Otherwise, the backup coordinator observes the
-%accepted proposal at more than zero replicas. If any of the replicas
-%contain the accepted proposal in the recovery map, the backup
-%coordinator needs to redo the commit phase before returning the result to the
-%client. Otherwise, the backup coordinator will redo the propose phase with the accepted proposal. In either
-%case, the rmw will only be assigned a single tag.
+A consequence of waiting for a quorum to execute a rmw before notifying the client
+is that, even when a rmw commits on the fast path and has no unexecuted dependencies,
+the client experiences two wide-area round trips while the \textit{Commit} messages
+arrive at a quorum and the execution acknowledgement messages arrive back at
+the local coordinating replica.
 
-Note that the recovery map requires additional memory at each replica proportional
-to the number of clients. This is unavoidable to ensure exactly-once
-semantics \mb{too strong? i don't have a proof, but i can cite a well known
-paper that does the same thing}, but the approach is asymptotically equivalent
-to other systems~\cite{rifl}. As in these other systems, the recovery map can
-be garbage collected when clients issue operations following the rmw, as this
-indicates to the replicas that the client has acknowledged the completion of the
-rmw.
+While separating the shared register operations in \sys{} from rmws necessitates
+this extra waiting, it also makes practical a countermeasure that normally would
+inhibit the overall throughput of the system. Crash-tolerant consensus protocols
+with one-to-many and many-to-one message patterns from coordinator to other
+replicas and back can instead use a many-to-many message pattern between all
+replicas to reduce the number of one-way message delays. This increases the number
+of message processed by each replica in the system, which in turn reduces the
+overall throughput.
+
+However, if this optmization is only applied to the rmw protocol in \sys{} and
+there are few rmws relative to reads and writes, then the overall impact on the
+system throughput is negligible. Thus, \sys{} can improve its rmw latency to
+1.5 RTT when there are no concurrent rmws and 2.5 RTT otherwise.
+
+More specifically, the optimization works as follows: when a replica receives
+a \textit{PreAccept} message to which it would reply with the same attributes,
+it broadcasts its \textit{PreAcceptOK} message to all replicas (including itself).
+If a replica receives a $|\mathcal{F}|-1$ matching \textit{PreAcceptOK} messages
+and the initial \textit{PreAccept} message from the coordinator, it can immediately
+commit the rmw and its attributes without waiting for a \textit{Commit} message from
+the coordinator. This is safe because the coordinator will arrive at the same decision
+after receiving the \textit{PreAcceptOK}s. Similarly, if a rmw takes the slow path, the
+\textit{AcceptOK} messages can be broadcast from each participating replica and replicas
+can commit as soon as they receive $f+1$ \textit{AcceptOK}s.
+
+Furthermore, when $n=3$, this optimization allows rmws to complete in 1 RTT on the fast
+path and 2 RTT on the slow path because the coordinator and the other replica in the
+quorum can immediately commit the rmw at the end of the fast or slow path and these two
+replicas constitute a quorum.
+
+
+
