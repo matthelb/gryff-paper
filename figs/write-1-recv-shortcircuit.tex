@@ -1,0 +1,13 @@
+\begin{algorithm}[H]
+\caption{Coordinator::Process $Write1(t_s)$ from server $s$}
+\begin{algorithmic}[1]
+\While{$Write1(t_w)$ previously received $\&\&$ !timeout} \Comment{wait while write(s) are in-progress}
+\State \textbf{wait} until receive $Write2(v_w,t_w)$
+\State apply $v_w$ and $t_w$
+\If{$t_w > t_s$} \Comment{check if completed write can overwrite this write}
+\State \textbf{send} $Write1Reply(v_w,t_w)$
+\EndIf
+\EndWhile
+\State \textbf{send} $Write1Reply(null,t_{last \, applied})$ to $s$
+\end{algorithmic}
+\end{algorithm}
