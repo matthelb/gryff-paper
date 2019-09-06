@@ -1,28 +1,27 @@
-\begin{algorithm}[H]
+\begin{algorithm*}
 \caption{Coordinator::READ(\textit{o}) for server $s$}
-\begin{algorithmic}[1]
-\State \textit{n} $\gets$ \textit{counter()}
-\State \textit{ongoingReqs}[\textit{n}] = (type=\textit{read},shortRead=\textit{false},shortWrite=\textit{false},shortWrites=[],val=\textit{null})
-\State \textbf{send} \textit{Read1(o)} to all $s \in S$ \Comment{first round of read}
-\State \textbf{wait} until receive \textit{Read1Reply}$(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$ $\parallel$ $ongoingReqs$[$n$].short == $true$
-\If{$ongoingReqs$[$n$].shortRead == $true$} \Comment{check if read can be shortcircuited}
-\State $v \gets$ $ongoingReqs$[$n$].val
-\State $ongoingReqs$[$n$] = $null$
-\State \textbf{return} $v$
-\EndIf
-\State $t_{max} \gets \max_{s\in Q} t_s$
-\State $v \gets v_s: t_s = t_{max}$
-\If{$\forall s \in Q: t_s = t_{max}$} \Comment{check if read can be completed in one round}
-\State $ongoingReqs$[$n$] = $null$
-\Else
-\State \textbf{send} \textit{Read2}$(o,v,t_{max})$ to all $s \in S$ \Comment{second round of read}
-\State \textbf{wait} until receive \textit{Read2Reply}$(t_s)$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ $\parallel$ $ongoingReqs$[$n$].short == $true$
-\If{$ongoingReqs$[$n$].shortRead == $true$} \Comment{check if read can be shortcircuited}
-\State $v \gets$ $ongoingReqs$[$n$].val
-\State $ongoingReqs$[$n$] = $null$
-\State \textbf{return} $v$
-\EndIf
-\EndIf
-\State \textbf{return} $v$
-\end{algorithmic}
-\end{algorithm}
+\textit{n} $\gets$ \textit{counter()}\;
+\textit{ongoingReqs}[\textit{n}] = (type=\textit{read},shortRead=\textit{false},shortWrite=\textit{false},shortWrites=[],val=\textit{null})\;
+\textbf{send} \textit{Read1(o)} to all $s \in S$ \tcp*{first round of read}
+  \textbf{wait} until receive \textit{Read1Reply}$(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q} \lor ongoingReqs[n].short = \textbf{true}$\;
+  \If(\tcp*[f]{check if read can be shortcircuited}){$ongoingReqs$[$n$].shortRead == $true$}{
+    $v \gets$ $ongoingReqs$[$n$].val\;
+    $ongoingReqs$[$n$] = $null$\;
+    \textbf{return} $v$\;
+  }
+  $t_{max} \gets \max_{s\in Q} t_s$\;
+  $v \gets v_s: t_s = t_{max}$\;
+  \If(\tcp*[f]{check if read can be completed in one round}){$\forall s \in Q: t_s = t_{max}$}{
+    $ongoingReqs$[$n$] = $null$\;
+  }
+  \Else{
+    \textbf{send} \textit{Read2}$(o,v,t_{max})$ to all $s \in S$ \tcp*{second round of read}
+    \textbf{wait} until receive \textit{Read2Reply}$(t_s)$ from all $s \in Q'$ for some $Q' \in \mathbb{Q} \lor ongoingReqs[n].shortRead = \textbf{true}$\;
+    \If(\tcp*[f]{check if read can be shortcircuited}){$ongoingReqs$[$n$].shortRead == $true$}{
+      $v \gets$ $ongoingReqs$[$n$].val\;
+      $ongoingReqs$[$n$] = $null$\;
+      \textbf{return} $v$\;
+    }
+  }
+\textbf{return} $v$\;
+\end{algorithm*}

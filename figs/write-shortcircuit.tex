@@ -1,31 +1,30 @@
-\begin{algorithm}[H]
+\begin{algorithm*}
 \caption{Coordinator::WRITE(\textit{o,v}) for server $s$}
-\begin{algorithmic}[1]
-\State $n \gets counter()$
-\State $ongoingReqs$[$n$] = (type=$write$,shortRead=$false$,shortWrite=$false$,shortWrites=[],val=$null$)
-\If{Write($o,v_x$) with write number $w.n_x$ by $s$ in-progress}
-\State $ongoingReqs$[$n_x$].shortWrites.add(n)
-\While{!timeout} \Comment{wait to see if write can be shortcircuited}
-\State \textbf{group} write requests that come in concurrently
-\If{$ongoingReqs$[$n$].shortWrite == $true$}
-\State $ongoingReqs$[$n$] = $null$
-\State \textbf{return}
-\EndIf
-\EndWhile
-\EndIf
-\State \textbf{send} \textit{Write1}$(t_{last \, applied})$ for all grouped writes to all $s \in S$ \Comment{first round of write}
-\State \textbf{wait} until receive \textit{Write1Reply}$(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$
-\State $v_{max}, t_{max} \leftarrow$ max$_{s \in Q}v_s,t_s$
-\If{$\exists s \in Q : t_s = t_{max}$}
-\State apply $v_{max}$ and $t_{max}$ \Comment{fast overwrite}
-\Else 
-\State \textbf{send} \textit{Write2}$(o,v,t_{max})$ to all $s \in S$ \Comment{second round of write}
-\State \textbf{wait} until receive \textit{Write2Reply}$(t_s)$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$
-\State apply $v$ and $t_{max}$
-\State \textbf{wait} for check with client that write with qstamp $t_s$ hasn't finished elsewhere
-\EndIf
-\State shortcircuit($n$) \Comment{concurrent reads and writes can be shortcircuited}
-\State $ongoingReqs$[$n$] = $null$
-\State \textbf{return}
-\end{algorithmic}
-\end{algorithm}
+$n \gets counter()$\;
+$ongoingReqs$[$n$] = (type=$write$,shortRead=$false$,shortWrite=$false$,shortWrites=[],val=$null$)\;
+\If{Write($o,v_x$) with write number $w.n_x$ by $s$ in-progress}{
+  $ongoingReqs$[$n_x$].shortWrites.add(n)\;
+  \While(\tcp*[f]{wait to see if write can be shortcircuited}){!timeout}{
+    \textbf{group} write requests that come in concurrently\;
+    \If{$ongoingReqs$[$n$].shortWrite == $true$}{
+      $ongoingReqs$[$n$] = $null$\;
+    }
+    \textbf{return}\;
+  }
+}
+\textbf{send} \textit{Write1}$(t_{last \, applied})$ for all grouped writes to all $s \in S$ \tcp*{first round of write}
+\textbf{wait} until receive \textit{Write1Reply}$(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
+$v_{max}, t_{max} \leftarrow$ max$_{s \in Q}v_s,t_s$\;
+  \If{$\exists s \in Q : t_s = t_{max}$}{
+    apply $v_{max}$ and $t_{max}$ \tcp*{fast overwrite}
+  }
+  \Else{ 
+    \textbf{send} \textit{Write2}$(o,v,t_{max})$ to all $s \in S$ \tcp*{second round of write}
+    \textbf{wait} until receive \textit{Write2Reply}$(t_s)$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\;
+    apply $v$ and $t_{max}$\;
+    \textbf{wait} for check with client that write with qstamp $t_s$ hasn't finished elsewhere\;
+  }
+shortcircuit($n$) \tcp*{concurrent reads and writes can be shortcircuited}
+$ongoingReqs$[$n$] = $null$\;
+\textbf{return}\;
+\end{algorithm*}

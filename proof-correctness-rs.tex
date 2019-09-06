@@ -167,16 +167,3 @@ We can now state an important lemma that will allow us to prove the system corre
     \end{itemize}
   \end{proof}
 \end{theorem}
-
-\begin{theorem}
-  The system implements a collection of shared objects with linearizability.
-  \begin{proof}
-    The $Read2$ round ensures that Lemma~\ref{lemma:update-quorum} also holds
-    $\forall r\in\reads{\sigma}$. Thus the same proof structures in Lemmas~\ref{lemma:rt-ww-constraint}
-    and~\ref{lemma:rt-wr-constraint} can be used to prove $\forall
-    r\in\reads{\sigma/o},op\in\ops{\sigma/o}\ldotp r <_\sigma op \implies r <_o op$.
-    This implies any extension of $<_o$ to a total order is linearizable. Because linearizability is
-    a local property, this implies the entire collection of shared objects is linearizable.
-  \end{proof}
-\end{theorem}
-
