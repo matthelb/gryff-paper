@@ -15,7 +15,7 @@ $ongoingReqs$[$n$] = (type=$write$,shortRead=$false$,shortWrite=$false$,shortWri
 \textbf{send} \textit{Write1}$(t_{last \, applied})$ for all grouped writes to all $s \in S$ \tcp*{first round of write}
 \textbf{wait} until receive \textit{Write1Reply}$(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
 $v_{max}, t_{max} \leftarrow$ max$_{s \in Q}v_s,t_s$\;
-  \If{$\exists s \in Q : t_s = t_{max}$}{
+  \If{$\exists s \in Q : t_s = t_{max}$ $\&\&$ $v_{max} \neq null$}{
     apply $v_{max}$ and $t_{max}$ \tcp*{fast overwrite}
   }
   \Else{ 
