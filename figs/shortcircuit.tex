@@ -2,6 +2,7 @@
 \caption{Coordinator::shortcircuit($n$)}
   \For{$i \in ongoingReqs$, $i < n$}{
     $ongoingReqs$[$n$].shortRead = $true$
+    $ongoingReqs$[$n$].val = $val$
   }
   \For{$j \in ongoingReqs$[$n$].shortWrites}{
     $ongoingReqs$[$j$].shortWrite = true
