@@ -1,10 +1,16 @@
 \begin{algorithm*}
 \caption{Coordinator::shortcircuit($n$, $val$)}
-  \For{$i \in ongoingReqs$, $i < n$}{
-    $ongoingReqs$[$n$].shortRead = $true$
-    $ongoingReqs$[$n$].val = $val$
-  }
-  \For{$j \in ongoingReqs$[$n$].shortWrites}{
-    $ongoingReqs$[$j$].shortWrite = true
-  }
+\For{$i \in$ sort($ongoingReqs$[$n$].shortReads)}
+                \If{$fastOverwrite$ $\&\&$ $i >= n$}
+                    \State \textbf{return}
+                \Else
+                    \State $ongoingReqs$[$n$].shortRead = $true$
+                    \State $ongoingReqs$[$n$].v = $v$
+                \EndIf
+            \EndFor
+            \For{$j \in ongoingReqs$[$n$].shortWrites}
+                \If{$!ongoingReqs$[$j$].sentWrite2}
+                    \State $ongoingReqs$[$j$].shortWrite = true
+                \EndIf
+            \EndFor
 \end{algorithm*}
