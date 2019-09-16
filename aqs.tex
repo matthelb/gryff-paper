@@ -1,0 +1,12 @@
+\section{Non-Linearizable AQS Execution}
+\label{appendix:aqs-non-linearizable}
+
+\begin{figure}
+  %\includegraphics[\linewidth]{figs/aqs-non-linearizable.pdf}
+  \label{fig:aqs-non-linearizable}
+\end{figure}
+
+AQS~\cite{aqs} attempts to exploit the same observation that \sys{} does about the
+relationship between shared register and consensus protocols to improve performance
+under the Byzantine failure model. In Figure~\ref{fig:aqs-non-linearizable}, we
+demonstrate an explicit execution of AQS that exhibits non-linearizable behavior.
