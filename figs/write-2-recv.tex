@@ -1,5 +1,8 @@
 \DontPrintSemicolon
-\When{receive $Write2(o,v,\tau)$ from $c_{id}$}{
-$\textsc{Apply}{(o,v,\tau)}$\; \label{lst:line:write-server-2-apply}
-\textbf{send} $Write2Reply$ to $c_{id}$\;
+\When{receive $\textit{Write2}(o,v,\tau)$ from $s$}{
+$\textit{overwrote} \gets \textsc{Apply}{(o,v,\tau)}$\; \label{lst:line:write-server-2-apply}
+\If{received $\textit{Write1}(o,\tau')$ from $s'$ and $\tau > \tau'$ and have not yet responded}{
+  \textbf{send} $\textit{Write1Reply}(v,\tau)$ to $s'$\;
+}
+\textbf{send} $\textit{Write2Reply}(\textit{overwrote})$ to $s$\;
 }

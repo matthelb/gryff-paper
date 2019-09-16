@@ -1,17 +1,15 @@
-\begin{algorithm*}
-\caption{Coordinator::shortcircuit($n$, $val$)}
-  \For{$i \in$ sort($ongoingReqs$[$n$].shortReads)}{
-    \If{$fastOverwrite$ $\&\&$ $i >= n$}{
+\caption{Coordinator::$\textsc{Shortcircuit}(n,v,\textit{fastOverwrite})$}
+  \For{$i \in$ sort($ongoingReqs[n].shortReads$)}{
+    \If{$\textit{fastOverwrite} \land i \geq n$}{
       \Return
     }
-    \Else {
-      $ongoingReqs$[$n$].shortRead = $true$\;
-      $ongoingReqs$[$n$].v = $v$\;
+    \Else{
+      $ongoingReqs[n].shortRead = \textbf{true}$\;
+      $ongoingReqs[n].v = v$\;
     }
   }
-  \For{$j \in ongoingReqs$[$n$].shortWrites}{
-    \If{$!ongoingReqs$[$j$].sentWrite2}{
-      $ongoingReqs$[$j$].shortWrite = true\;
+  \For{$j \in ongoingReqs[n].shortWrites$}{
+    \If{$\lnot ongoingReqs[j].sentWrite2$}{
+      $ongoingReqs[j].shortWrite = \textbf{true}$\;
     }
   }
-\end{algorithm*}

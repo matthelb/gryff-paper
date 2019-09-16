@@ -2,6 +2,10 @@
 \If{$\tau > \tau[o]$}{ \label{lst:line:tag-monotonic-increase-check} 
   $\tau[o] \gets \tau$\; \label{lst:line:tag-monotonic-increase-update}
     $v[o] \gets v$\;
+  \Return $\textbf{true}$\;
+}
+\Else{
+  \Return $\textbf{false}$\;
 }
 \caption{Replica $::\textsc{Apply}(o,v,\tau)$}
 

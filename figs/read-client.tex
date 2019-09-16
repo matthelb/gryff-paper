@@ -2,8 +2,11 @@
 \SetKwInOut{ReadPhaseII}{Read Phase 2}
 \DontPrintSemicolon
 \ReadPhaseI{}
-\textbf{send} $Read1(o)$ to all $s \in S$\;
+\textbf{send} $Read1(o,v[o],\tau[o])$ to all $s \in S$\;
 \textbf{wait} until receive $Read1Reply(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
+\For{$s \in Q$}{
+  $\textsc{Apply}(o,v_s,t_s)$\;
+}
 $t_{max} \gets \max_{s\in Q} t_s$\;
 $v \gets v_s: t_s = t_{max}$\; \label{lst:line:read-max-ts}
 \If{$\forall s \in Q: t_s = t_{max}$}{ \label{lst:line:read-2-cond}
@@ -11,6 +14,11 @@ $v \gets v_s: t_s = t_{max}$\; \label{lst:line:read-max-ts}
 }
 \ReadPhaseII{}
 \textbf{send} $Read2(o,v,t_{max})$ to all $s \in S$\;
-\textbf{wait} until receive $Read2Reply$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:read-client-2-wait}
-\Return $v$ \label{lst:line:read-slow-return}
+\textbf{wait} until receive $Read2Reply$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$ or shortcircuited by some write with value $v'$\; \label{lst:line:read-client-2-wait}
+\If{shortcircuited by some write with value $v'$}{
+  \Return $v'$\;
+}
+\Else {
+  \Return $v$\; \label{lst:line:read-slow-return}
+}
 \caption{Coordinator::$\textsc{Read}(o)$}

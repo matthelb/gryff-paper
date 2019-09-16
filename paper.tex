@@ -302,7 +302,22 @@ bookmarksopen = {true}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{corollary}{Corollary}[section]
 \newtheorem{proposition}{Proposition}[section]
+\newtheorem{property}{Property}[section]
 
+\SetKwInput{KwReadPhaseI}{Read Phase 1:}
+\SetKwInput{KwWritePhaseI}{Write Phase 1:}
+\SetKwInput{KwReadPhaseII}{Read Phase 2:}
+\SetKwInput{KwWritePhaseII}{Write Phase 2:}
+
+\newcommand{\Var}[1]{\mathrm{#1}}
+\newcommand{\inv}[1]{\mathit{inv}(#1)}
+\newcommand{\resp}[1]{\mathit{resp}(#1)}
+\newcommand{\ops}[1]{\mathit{ops}(#1)}
+\newcommand{\reads}[1]{\mathit{reads}(#1)}
+\newcommand{\writes}[1]{\mathit{writes}(#1)}
+\newcommand{\rmws}[1]{\mathit{rmws}(#1)}
+\newcommand{\updates}[1]{\mathit{updates}(#1)}
+\newcommand{\observes}[1]{\mathit{observes}(#1)}
 
 \setlength{\droptitle}{-4em}
 
@@ -348,11 +363,8 @@ bookmarksopen = {true}
 %\bibliographystyle{abbrvnat_noaddr} % SPACE
 %\theendnotes % ENDNOTES
 }
-
 \appendix
-\input{appendix}
-
-
+\nps\input{appendix}
 }{% !onlyAbstract
 }
 
