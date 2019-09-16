@@ -8,7 +8,7 @@ $t_{max} \gets \max_{s \in Q} t_s$\; \label{lst:line:write-max-ts}
 \If{$\forall s \in Q \ldotp t_s = t_{max} \land v_s \neq \bot$}{
   $v' \gets v_s$ for some $s \in Q$\;
   $\textsc{Shortcircuit}(n,v',\textbf{true})$\;
-  \Return
+  \Return \label{lst:line:write-fast-overwrite}
 }
 \WritePhaseII{}
 $t \gets (ts_{max}+1,id,0)$\; \label{lst:line:write-tag}
@@ -19,4 +19,5 @@ $t \gets (ts_{max}+1,id,0)$\; \label{lst:line:write-tag}
 \If{$\forall s \in Q' \ldotp \textit{overwrote}_s = \textbf{true}$}{
   $\textsc{Shortcircuit}(n,v,\textbf{false})$\;
 }
+\Return \label{lst:line:write-normal-wr}
 \caption{Coordinator::$\textsc{Write}(o,v)$}

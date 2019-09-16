@@ -30,8 +30,7 @@ system to be correct.
 
 We use these four properties in our proof of correctness (\S\ref{appendix:correctness}),
 so the proof does not depend on behaviors of a particular consensus variant. In
-Section~\ref{sec:rmw-proof}, we prove that the protocol based on single-decree
-Paxos guarantees the properties.
+Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these properties.
 
 \section{Proof of Linearizability}
 \label{appendix:correctness}
@@ -48,22 +47,23 @@ We begin with some definitions that are useful for analyzing the system.
 \begin{definition}
   \label{definition:tag}
   Consider a schedule $\sigma$. For an operation $op \in \ops{\sigma}$,
-  $\tau_{op} = (ts_{op},id_{op},rmwc_{op})$ is the \emph{tag} assigned to $op$:
+  $\tau_{op} = (ts_{op},id_{op},rmwc_{op})$ is the \emph{\timestamp{}} assigned to $op$:
   \begin{itemize}
-    \item{If $op\in \writes{\sigma}$, $\tau_{op}$ is the tag determined on
-      line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}.}
-    \item{If $op\in \rmws{\sigma}$, $\tau_{op}$ is the tag determined on line~\ref{lst:line:rmw-tag}
-      of algorithm~\ref{alg:rmw-recv-appendix} for the proposal that is accepted and committed.}
-    \item{If $op\in \reads{\sigma}$, $\tau_{op}$ is the tag $\tau_u$ assigned to the update $u$
+    \item If $op\in \writes{\sigma}$, there are three sub-cases:
+      \begin{itemize}
+        \item If $op$ completes on line ~\ref{lst:line:write-normal-write} of algorithm~\ref{alg:write-client},
+          $\tau_{op}$ is the \timestamp{} determined on line~\ref{lst:line:write-tag} of
+          algorithm~\ref{alg:write-client}.
+        \item If $op$ completes on line ~\ref{lst:line:write-shortcircuit} of
+          algorithm~\ref{alg:shortcircuit}, $\tau_{op}$ is the \timestamp{} $\tau_w$ assigned to
+          the write $w$ that shortcircuited $op$.
+        \item If $op$ completes on line ~\ref{lst:line:write-fast-overwrite} of algorithm~\ref{alg:write-client},
+          $\tau_{op}$ is the \timestamp{} $\tau_w$ assigned to the write $w$ that fast overwrote $op$.
+      \end{itemize}
+    \item If $op\in \rmws{\sigma}$, $\tau_{op}$ is the \timestamp{} determined by Property~\ref{prop:assignment}.
+    \item{If $op\in \reads{\sigma}$, $\tau_{op}$ is the \timestamp{} $\tau_u$ assigned to the update $u$
     that $op$ observes.}
   \end{itemize}
-\end{definition}
-
-\begin{definition}
-  In a schedule $\sigma$, the \emph{ballot} for a read-modify-write operation
-  $rmw \in \rmws{\sigma}$ is the unique ballot number used by the coordinator of
-  $rmw$ in the round that it successfully proposes $rmw$ to a majority of
-  replicas.
 \end{definition}
 
 \begin{lemma}

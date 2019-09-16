@@ -10,6 +10,6 @@
   }
   \For{$j \in ongoingReqs[n].shortWrites$}{
     \If{$\lnot ongoingReqs[j].sentWrite2$}{
-      $ongoingReqs[j].shortWrite = \textbf{true}$\;
+      $ongoingReqs[j].shortWrite = \textbf{true}$\; \label{lst:line:write-shortcircuit}
     }
   }
