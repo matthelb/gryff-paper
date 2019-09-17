@@ -10,8 +10,8 @@
   4. All servers accept PRE-PREPARE messages because $w_\textit{1}$ is the most recent state observed. 
   5. All servers broadcast COMMIT messages to all other servers. 
   6. All servers apply $w_\textit{2}$ because $t_{s \textit{2.2}} > t_{s \textit{1.1}}$. 
-  7. All servers apply $rmw_\textit{3}$ because $t_{s \textit{2.9}} > t_{s \textit{2.2}}$. 
-  8. Client $c_\textit{4}$ issues and completes $r_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $t_{s \textit{2.9}}$.}
+  7. All servers apply $rmw_\textit{3}$ because $t_{s \textit{2.4}} > t_{s \textit{2.2}}$. 
+  8. Client $c_\textit{4}$ issues and completes $r_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $t_{s \textit{2.4}}$.}
   \label{fig:aqs-non-linearizable}
 \end{figure}
 
@@ -19,3 +19,35 @@ AQS~\cite{aqs} attempts to exploit the same observation that \sys{} does about t
 relationship between shared register and consensus protocols to improve performance
 under the Byzantine failure model. In Figure~\ref{fig:aqs-non-linearizable}, we
 demonstrate an explicit execution of AQS that exhibits non-linearizable behavior.
+
+Here, client $c_\textit{1}$ first issues and completes $w_\textit{1}$ with
+$t_{s \textit{1.1}}$ that is seen by all servers (Figure~\ref{fig:aqs-non-linearizable}.1).
+After this write has completed, client $c_\textit{2}$ begins $w_\textit{2}$ and sees
+$w_\textit{1}$ with $t_{s \textit{1.1}}$, so it chooses $t_{s \textit{2.2}}$ for
+$w_\textit{2}$ (Figure~\ref{fig:aqs-non-linearizable}.2). This write then pauses,
+and client $c_\textit{3}$ issues $rmw_\textit{3}$ to primary $s_\textit{4}$. The
+primary gathers state from all servers and picks $base\_state$ = 
+$\langle w_\textit{1},t_{s{\textit{1.1}}}  \rangle$ (Figure~\ref{fig:aqs-non-linearizable}.3).
+The primary then generates an updated state $v_l$ based on $w_\textit{1}$ and sends
+PRE-PREPARE messages to all servers. These messages are accepted by all servers because
+$w_\textit{1}$ is the most recent state they have observed (Figure~\ref{fig:aqs-non-linearizable}.4).
+All servers then broadcast PREPARE messages to all other servers, and the messages are
+received and accepted. All servers then broadcast COMMIT messages
+(Figure~\ref{fig:aqs-non-linearizable}.5) and $rmw_\textit{3}$ pauses. Client
+$c_\textit{2}$ now finishes $w_\textit{2}$ by sending out a second round of messages
+with $t_{s \textit{2.2}}$, and all servers accept and apply this write
+(Figure~\ref{fig:aqs-non-linearizable}.6). Shortly after, servers receive COMMIT
+messages from all other servers for $rmw_\textit{3}$, forming a commit certificate.
+All servers generate $t_l = succ(t_{s \textit{1.1}}, s_\textit{4}) = t_{s \textit{2.4}}$
+and apply $rmw_\textit{3}$ (Figure~\ref{fig:aqs-non-linearizable}.7).
+Client $c_\textit{4}$ now issues a read $r_\textit{4}$, and the read completes
+in one round, returning $t_{s \textit{2.4}}$ from $rmw_\textit{3}$ (Figure~\ref{fig:aqs-non-linearizable}.8). 
+
+There is no legal total order for this execution because $rmw_\textit{3}$ must follow 
+$w_\textit{1}$ with no writes in between because $rmw_\textit{3}$ picks $base\_state$ = 
+$\langle w_\textit{1},t_{s{\textit{1.1}}}  \rangle$. Thus, $rmw_\textit{3}$ must 
+be ordered before $w_\textit{2}$. We also must have $r_\textit{4}$ ordered after 
+both $rmw_\textit{3}$ and and $w_\textit{2}$ because it begins in real time after 
+both operations have finished. The read $r_\textit{4}$ sees $rmw_\textit{3}$ , so 
+$rmw_\textit{3}$ must be ordered after $w_\textit{2}$. Thus, there is no legal 
+total order of operations and linearizability is not satisfied.
