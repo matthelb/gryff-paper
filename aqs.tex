@@ -2,7 +2,16 @@
 \label{appendix:aqs-non-linearizable}
 
 \begin{figure}
-  %\includegraphics[\linewidth]{figs/aqs-non-linearizable.pdf}
+  \includegraphics[\linewidth]{figs/aqs-non-linearizable.pdf}
+  \caption{Labeled numbers represent the following events: 
+  1. Client $c_\textit{1}$ issues and completes $w_\textit{1}$ with $t_{s \textit{1.1}}$. 
+  2. Client $c_\textit{2}$ issues $w_\textit{2}$ and gets back $t_{s \textit{1.1}}$; the client then picks $t_{s \textit{2.2}}$ for $w_\textit{2}$. 
+  3. The primary $s_\textit{4}$ picks $base\_state$ = $\langle w_\textit{1},t_{s{\textit{1.1}}} \rangle$. 
+  4. All servers accept PRE-PREPARE messages because $w_\textit{1}$ is the most recent state observed. 
+  5. All servers broadcast COMMIT messages to all other servers. 
+  6. All servers apply $w_\textit{2}$ because $t_{s \textit{2.2}} > t_{s \textit{1.1}}$. 
+  7. All servers apply $rmw_\textit{3}$ because $t_{s \textit{2.9}} > t_{s \textit{2.2}}$. 
+  8. Client $c_\textit{4}$ issues and completes $r_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $t_{s \textit{2.9}}$.}
   \label{fig:aqs-non-linearizable}
 \end{figure}
 
