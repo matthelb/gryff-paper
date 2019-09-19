@@ -8,21 +8,20 @@ protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are
 used to ensure the Agreement property of the state machine approach~\cite{smrschneider}
 when implementing fault-tolerant services in wide-area networks~\cite{spanner,cockroachdb,azure,megastore}.
 These protocols provide the abstraction of a single shared command log.
-This enables strong synchronization primitives, e.g., rmws, because
+This supports strong synchronization primitives, e.g., rmws, because
 replicas execute the commands in their logs in order and no two replicas have different
 commands assigned to different log positions. In fact, consensus is not only
-sufficient, but necessary to implement the strongest of synchronization
-primitives~\cite{herlihywaitfree}.
+sufficient, but necessary to implement rmws~\cite{herlihywaitfree}.
 
 With this power comes a fundamental tradeoff: no consensus protocol can guarantee both
 safety and liveness in an asynchronous system where at least one processor can fail by crashing~\cite{flp}.
 Most protocols circumvent this impossibility by weakening their liveness guarantees such that
 pathological executions never terminate. On the one hand, executions like these are
-rare in practice: Paxos~\cite{paxos}, Viewstamped Replication~\cite{vr}, and other
+rare in practice: MultiPaxos~\cite{paxos}, Viewstamped Replication~\cite{vr}, and other
 protocols used in practice can run many consecutive instances of consensus to termination.
 
 On the other hand, the impossibility result typically manifests itself as inefficiencies in these
-protocols that impact their practical performance. For example, MultiPaxos~\cite{paxos}
+protocols that impact their performance. For example, MultiPaxos
 routes all commands through a leader that can decide the positions of the commands
 after a single round of communication. Serializing commands through a single replica
 %shifts the difficulty of solving consensus off the common path to the infrequent
@@ -40,30 +39,33 @@ no concurrent commands that target the same state (i.e., that are \emph{conflict
 However, unless conflicting concurrent commands are observed in the same order at
 all replicas involved with both decisions, the two rounds are required.
 Even when a command commits in one round, if it reads state, it may
-need to wait to execute due to in-flight dependencies.
+need to wait to execute due to in-flight dependencies. For example, a rmw that is
+ordered after a concurrent write to the same object must wait to receive a
+$\textit{Commit}$ message for the write, which may have been sent from a replica
+across the wide-area network, before it can execute the rmw and return the result
+to the client.
+
 % CUT FOR SPACE
 %then before the replica returns
 %to the client, it needs to execute all the commands that precede it. This can cause
 %delays when preceding commands have not yet arrived at the executing replica from
 %other replicas.
-\paragraph{The promise of shared registers.} Shared register protocols can replicate
-data in asynchronous systems with strong consistency and liveness. They are an attractive alternative
-to state-machine replication via consensus when  building a geo-replicated storage system
-if the data only needs to be accessed with reads and writes. For example, the ABD
-protocol~\cite{abd} provides linearizable reads and writes and allows conflicting
-writes to execute without delay or blocking.
+\paragraph{The promise of shared registers.} Shared register protocols~\cite{abd,dynastore,rambo,lynchmwmr}
+can replicate data in asynchronous systems with strong consistency and liveness. For example, the
+multi-writer variant~\cite{lynchmwmr} of ABD provides linearizable reads and writes while
+allowing conflicting writes to execute without delay or blocking.
 
-Furthermore, unlike read optimizations for replicated state machines that either
-require the management of read leases~\cite{paxosmadesimple,paxosquorumleases} or reveal stale
-values~\cite{zookeeper,chubby} to improve the best-case latency of reads, reads in ABD do
-not rely on strong assumptions about the extent to which the system is synchronous and
-always return consistent values.
+%Furthermore, unlike read optimizations for replicated state machines that either
+%require the management of read leases~\cite{paxosmadesimple,paxosquorumleases} or reveal stale
+%values~\cite{zookeeper,chubby} to improve the best-case latency of reads, reads in ABD do
+%not rely on strong assumptions about the extent to which the system is synchronous and
+%always return consistent values.
 
 These properties are essential for systems that need to provide low latency in
-wide-area networks and even more so for providing low tail latency. However,
-shared registers are fundamentally weaker than consensus protocols in that
-strong synchronization primitives cannot be implemented solely by composing
-registers~\cite{herlihywaitfree}.
+wide-area networks and even more so for systems that need to provide low tail
+latency. However, shared registers are fundamentally weaker than consensus
+protocols in shared registers cannot be cleverly leveraged to implement
+rmws~\cite{herlihywaitfree}.
 
 \wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}
 %\begin{itemize}

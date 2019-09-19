@@ -109,7 +109,7 @@ determine consistent values without interposing on concurrent updates.
 
 \sys{} is our system that implements this ordering mechanism to combine shared
 registers with consensus. It is the first such system to be proven correct,
-implemented, and empirically evaluated. \sys{} leverages a multi-writer variant
+implemented, and empirically evaluated. \sys{} leverages a multi-writer variant~\cite{lyncrmwmr}
 of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos} for
 rmws. In addition to the challenges associated with unifying these protocols,
 we introduce several optimizations to the protocols that further rein in tail
