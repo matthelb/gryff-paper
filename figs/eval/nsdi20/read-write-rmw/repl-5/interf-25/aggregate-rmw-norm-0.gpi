@@ -1,0 +1,18 @@
+set datafile separator ','
+set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xtics 60,120,540
+set ytics 0,0.2,1
+set xrange [60:540]
+set yrange [0:1]
+set xlabel 'Latency (ms)'
+set ylabel 'Fraction of RMWs'
+set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
+set output 'figs/eval/sosp/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf'
+load 'figs/eval/sosp/styles.gpi'
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-19-11-32/2019-04-24-01-15-32/out/plots/aggregate-rmw-norm.csv' title "TL" ls 1 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-19-11-32/2019-04-24-01-08-46/out/plots/aggregate-rmw-norm.csv' title "TRS" ls 2 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-19-11-32/2019-04-21-19-19-10/out/plots/aggregate-rmw-norm.csv' title "E" ls 3 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-17-55-08/2019-04-21-18-57-21/2019-04-21-19-11-32/2019-04-21-19-22-52/out/plots/aggregate-rmw-norm.csv' title "M" ls 4 with linespoints

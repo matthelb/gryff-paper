@@ -1,0 +1,21 @@
+set datafile separator ','
+set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xlabel '# of Subrequests'
+set ylabel 'Median Latency (ms)'
+set yrange [60:180]
+set ytics 60,30,180
+set xrange [0:105]
+set xtics 0,30,105
+set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
+set style line 1 pointinterval 1
+set style line 2 pointinterval 1
+set style line 3 pointinterval 1
+set style line 4 pointinterval 1
+set output 'figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf'
+load 'figs/eval/nsdi20/styles.gpi'
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/tail/2019-09-19-02-14-03/2019-09-19-02-14-03/plots/tail.csv' title 'TUPAQ' ls 1 pi 1 with linespoint, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/tail/2019-09-19-02-14-03/2019-09-19-02-53-43/plots/tail.csv' title 'EPaxos' ls 3 pi 1 with linespoint, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/tail/2019-09-19-02-14-03/2019-09-19-03-21-56/plots/tail.csv' title 'MultiPaxos' ls 4 pi 1 with linespoint

@@ -1,0 +1,15 @@
+gnuplot figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-r-norm-0.gpi 
+gnuplot figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.gpi 
+gnuplot figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.gpi 
+gnuplot figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.gpi 
+gnuplot figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.gpi 
+gnuplot figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.gpi 
+gnuplot figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-0.gpi 
+gnuplot figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.gpi 
+gnuplot figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-0.gpi 
+gnuplot figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.gpi 
+gnuplot figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-0.gpi 
+gnuplot figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.gpi 
+gnuplot figs/eval/nsdi20/tail-at-scale/repl-3/tail.gpi
+gnuplot figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.gpi
+gnuplot figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.gpi
