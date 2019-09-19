@@ -1,7 +1,4 @@
 \DontPrintSemicolon
 \When{receive $\textit{Write1}(o,\tau)$ from $s$}{
-\textbf{wait} for timeout\;
-\If{have not yet responded}{
-  \textbf{send} $\textit{Write1Reply}(\bot,\tau[o])$ to $s$
-}
+\textbf{send} $\textit{Write1Reply}(\bot,\tau[o])$ to $s$
 }

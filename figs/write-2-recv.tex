@@ -1,8 +1,4 @@
 \DontPrintSemicolon
 \When{receive $\textit{Write2}(o,v,\tau)$ from $s$}{
-$\textit{overwrote} \gets \textsc{Apply}{(o,v,\tau)}$\; \label{lst:line:write-server-2-apply}
-\If{received $\textit{Write1}(o,\tau')$ from $s'$ and $\tau > \tau'$ and have not yet responded}{
-  \textbf{send} $\textit{Write1Reply}(v,\tau)$ to $s'$\;
-}
-\textbf{send} $\textit{Write2Reply}(\textit{overwrote})$ to $s$\;
+\textbf{send} $\textit{\ac{Write2Reply}}$ to $s$\;
 }

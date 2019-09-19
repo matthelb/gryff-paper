@@ -49,17 +49,8 @@ We begin with some definitions that are useful for analyzing the system.
   Consider a schedule $\sigma$. For an operation $op \in \ops{\sigma}$,
   $\tau_{op} = (ts_{op},id_{op},rmwc_{op})$ is the \emph{\timestamp{}} assigned to $op$:
   \begin{itemize}
-    \item If $op\in \writes{\sigma}$, there are three sub-cases:
-      \begin{itemize}
-        \item If $op$ completes on line ~\ref{lst:line:write-normal-write} of algorithm~\ref{alg:write-client},
-          $\tau_{op}$ is the \timestamp{} determined on line~\ref{lst:line:write-tag} of
-          algorithm~\ref{alg:write-client}.
-        \item If $op$ completes on line ~\ref{lst:line:write-shortcircuit} of
-          algorithm~\ref{alg:shortcircuit}, $\tau_{op}$ is the \timestamp{} $\tau_w$ assigned to
-          the write $w$ that shortcircuited $op$.
-        \item If $op$ completes on line ~\ref{lst:line:write-fast-overwrite} of algorithm~\ref{alg:write-client},
-          $\tau_{op}$ is the \timestamp{} $\tau_w$ assigned to the write $w$ that fast overwrote $op$.
-      \end{itemize}
+    \item If $op\in \writes{\sigma}$, $\tau_{op}$ is the \timestamp{} determined on
+    line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}.
     \item If $op\in \rmws{\sigma}$, $\tau_{op}$ is the \timestamp{} determined by Property~\ref{prop:assignment}.
     \item{If $op\in \reads{\sigma}$, $\tau_{op}$ is the \timestamp{} $\tau_u$ assigned to the update $u$
     that $op$ observes.}
@@ -79,52 +70,24 @@ We begin with some definitions that are useful for analyzing the system.
     line~\ref{lst:line:tag-monotonic-increase-update}, so $\tau_s[o]$ monotonically increases
     for each $s$ and $o$. There are three cases:
     \begin{enumerate}
-      \item ($op \in \writes{\sigma/o}$) There are three sub-cases:
-        \begin{enumerate}
-          \item ($op$ is a normal write)
-            Since $op$ has completed, line~\ref{lst:line:write-client-2-wait} of
-            algorithm~\ref{alg:write-client} implies that the coordinator has received a quorum
-            $Q \in \mathbb{Q}$ of $Write2Reply$ messages. Line~\ref{lst:line:write-replica-2-apply} of
-            algorithm~\ref{alg:write-2-recv} implies that each $s \in Q$ has applied $\tau_{op}$. Thus,
-            $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
-          \item ($op$ is a shortcircuited write) Since $op$ was shortcircuited by another write $w$,
-            $op$ was assigned the same \timestamp{} as $w$. Furthermore, $w$ shortcircuited $op$ after
-            it received $\textit{Write2Reply}$ messages from a quorum $Q$. From the previous sub-case, this
-            implies that $\forall s \in Q \ldotp \tau_s[o] \geq \tau_w = \tau_{op}$.
-          \item ($op$ is a fast overwritten write) Since $op$ was fast overwritten by another write $w$,
-            $op$ was assigned the same \timestamp{} as $w$. The fast overwrite condition implies that
-            $\tau_w$ was applied at a quorum $Q_w$ of replicas before $op$ completed, so $\forall s \in
-            Q_w \ldotp \tau_s[o] \geq \tau_w$ when $op$ completed.
-        \end{enumerate}
+      \item ($op \in \writes{\sigma/o}$) 
+        Since $op$ has completed, line~\ref{lst:line:write-client-2-wait} of
+        algorithm~\ref{alg:write-client} implies that the coordinator has received a quorum
+        $Q \in \mathbb{Q}$ of $Write2Reply$ messages. Line~\ref{lst:line:write-replica-2-apply} of
+        algorithm~\ref{alg:write-2-recv} implies that each $s \in Q$ has applied $\tau_{op}$. Thus,
+        $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
       \item ($op \in \rmws{\sigma/o}$) Property~\ref{prop:propagation} implies the thesis.
-      \item ($op \in \reads{\sigma/o}$) There are two sub-cases:
-        \begin{enumerate}
-          \item ($op$ is a normal read)
-            Since $op$ has completed, it either returned on line~\ref{lst:line:read-fast-return}
-            or line~\ref{lst:line:read-slow-return} of algorithm~\ref{alg:read-client}. In the former case,
-            the condition on line~\ref{lst:line:read-2-cond} of algorithm~\ref{alg:read-client} implies that
-            $\forall s \in Q$, where $Q\in \mathbb{Q}$ is the quorum that first responded to the
-            coordinator of $op$, $\tau_s[o] = \tau_{op}$ when $s$ responded to the $Read1$ message of $op$.
-            This implies that when $op$ returns, $\forall s \in Q'\ldotp \tau_s[o] \geq \tau_{op}$. In the
-            latter case, line~\ref{lst:line:read-client-2-wait} of algorithm~\ref{alg:read-client} implies
-            that the coordinator has received a quorum $Q\in \mathbb{Q}$ of $Read2Reply$ messages.
-            Line~\ref{lst:line:read-replica-2-apply} of algorithm~\ref{alg:read-2-recv} implies that each
-            $s \in Q$ has applied $\tau_{op}$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
-          \item ($op$ is a shortcircuited read) Let $w$ be the write that shortcircuited $op$. There
-            are two sub-sub-cases:
-            \begin{enumerate}
-              \item ($w$ is a normal write)
-                Since $op$ was shortcircuited by $w$, $op$ returned the value written by $w$ and was
-                assigned the same \timestamp{} as $w$. The rest of this sub-sub-case is the same as
-                sub-case 1(b).
-              \item ($w$ is a fast overwritten write)
-                Let $w'$ be the write that fast overwrote $w$. Since $w'$ fast overwrote $w$ and $w$
-                shortcircuited $op$, $\tau_{op} = \tau_w = \tau_{w'}$. The fast overwrite condition
-                implies that $\tau_{w'}$ applied at a quorum $Q_{w'}$ of replicas before $w'$
-                fast overwrote $w$ and $w'$ fast overwrote $w$ before $w$ shortcircuited $op$. This
-                implies that $\forall s \in Q_w \ldotp \tau_s[o] \geq \tau_w$ when $op$ completed.
-            \end{enumerate}
-        \end{enumerate}
+      \item ($op \in \reads{\sigma/o}$) 
+        Since $op$ has completed, it either returned on line~\ref{lst:line:read-fast-return}
+        or line~\ref{lst:line:read-slow-return} of algorithm~\ref{alg:read-client}. In the former case,
+        the condition on line~\ref{lst:line:read-2-cond} of algorithm~\ref{alg:read-client} implies that
+        $\forall s \in Q$, where $Q\in \mathbb{Q}$ is the quorum that first responded to the
+        coordinator of $op$, $\tau_s[o] = \tau_{op}$ when $s$ responded to the $Read1$ message of $op$.
+        This implies that when $op$ returns, $\forall s \in Q'\ldotp \tau_s[o] \geq \tau_{op}$. In the
+        latter case, line~\ref{lst:line:read-client-2-wait} of algorithm~\ref{alg:read-client} implies
+        that the coordinator has received a quorum $Q\in \mathbb{Q}$ of $Read2Reply$ messages.
+        Line~\ref{lst:line:read-replica-2-apply} of algorithm~\ref{alg:read-2-recv} implies that each
+        $s \in Q$ has applied $\tau_{op}$. Thus, $\forall s \in Q \ldotp \tau_s[o] \geq \tau_{op}$.
     \end{enumerate}
   \end{proof}
 \end{lemma}
@@ -142,36 +105,16 @@ We begin with some definitions that are useful for analyzing the system.
         Property~\ref{prop:freshness} implies
         that $\tau_u$ is greater than the minimum tag in $Q_{op}$. This implies
         that $\tau_u > \tau_{op}$.
-      \item ($u \in \writes{\sigma/o}$) There are three sub-cases:
-        \begin{enumerate}
-          \item ($u$ is a normal write)
-            Let $Q_u\in\mathbb{Q}$ be the quorum
-            of $Write1Reply$ messages that the coordinator for $u$ waits to receive on
-            line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}. Consider an
-            $s\in Q_u\cap Q_{op}$. Because $op$ completes before $u$ is invoked,
-            $\tau_s[o]\geq\tau_{op}$ when the $Write1$ message for $u$ arrives at $s$, so
-            $s$ returns a tag $\tau_s\geq\tau_{op}$ in its $Write1Reply$ message. By
-            line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}, $\tau_u =
-            (\tau_{max}.ts + 1, c_{id}, 0) > \tau_{max} \geq \tau_s \geq \tau_{op}$. This implies
-            that $\tau_u > \tau_{op}$.
-          \item ($u$ is a shortcircuited write)
-            Let $w$ be the write that shortcircuits $u$ and let $\textit{write-phase-2}(w)$ be the
-            event when the coordinator for $w$ sends out its $\textit{Write2}$ messages.
-            By the conditions for shortcircuiting, $u$ must have arrived at the coordinator for
-            $w$ before $\textit{write-phase-2}(w)$: $inv(u) < \textit{write-phase-2}(w)$.
-            By assumption, $resp(op) < inv(u)$. This implies that
-            $resp(op) < inv(u) < \textit{write-phase-2}(w)$. Let $Q_w$ be the quorum from which
-            the coordinator for $w$ receives $\textit{Write2Reply}$ messages and let $s$ be a
-            replica in the intersection of $Q_w$ and $Q_{op}$. When the $\textit{Write2}$ message
-            for $w$ arrived at $s$, $\tau_s[o] \geq \tau_{op}$. By the conditions for shortcircuiting,
-            $\tau_w > \tau_s[o] > \tau_{op}$.
-          \item ($u$ is a fast overwritten write) Let $Q_u$ be the quorum from which the coordinator
-            for $u$ receives $\textit{Write1Reply}$ messages and $s \in Q_u \cap Q_{op}$. When the
-            $\textit{Write1Reply}$ message for $u$ arrives at $s$, $\tau_s[o] \geq \tau_{op}$.
-            Because $u$ is fast overwritten by $w$, the $\textit{Write2}$ message for $w$ arrived
-            at $s$ after the $\textit{Write1}$ message for $u$ and $\tau_w > \tau_s[o]$ when the
-            $\textit{Write2}$ message was processed. This implies that $\tau_u = \tau_w > \tau_{op}$.
-        \end{enumerate}
+      \item ($u \in \writes{\sigma/o}$) 
+        Let $Q_u\in\mathbb{Q}$ be the quorum
+        of $Write1Reply$ messages that the coordinator for $u$ waits to receive on
+        line~\ref{lst:line:write-client-1-wait} of algorithm~\ref{alg:write-client}. Consider an
+        $s\in Q_u\cap Q_{op}$. Because $op$ completes before $u$ is invoked,
+        $\tau_s[o]\geq\tau_{op}$ when the $Write1$ message for $u$ arrives at $s$, so
+        $s$ returns a tag $\tau_s\geq\tau_{op}$ in its $Write1Reply$ message. By
+        line~\ref{lst:line:write-tag} of algorithm~\ref{alg:write-client}, $\tau_u =
+        (\tau_{max}.ts + 1, c_{id}, 0) > \tau_{max} \geq \tau_s \geq \tau_{op}$. This implies
+        that $\tau_u > \tau_{op}$.
     \end{enumerate}
   \end{proof}
 \end{lemma}
@@ -181,40 +124,17 @@ We begin with some definitions that are useful for analyzing the system.
   Consider a schedule $\sigma$ and an object $o \in O$. For all operations $op \in \ops{\sigma/o}$
   and update $r \in \reads{\sigma/o}$, $op <_\sigma r \implies \tau_{op} \leq \tau_r$.
   \begin{proof}
-    Let $u$ be the update that $r$ observes. There are two cases:
-    \begin{enumerate}
-      \item ($r$ is a normal read)
-        If $u = op$, then by definition of $\tau_r$, $\tau_r = \tau_u = \tau_{op}$.
-        Otherwise, by Lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_{op} \in \mathbb{Q}$
-        such that when $op$ completes, $\tau_s[o] \geq \tau_{op}$ for every $s \in Q_{op}$.
-        Let $Q_r \in \mathbb{Q}$ be the quorum of $\textit{Read1Reply}$ messages that the
-        coordinator for $r$ waits to receive on line~\ref{lst:line:read-client-1-wait}
-        of Algorithm~\ref{alg:read-client}. Consider an $s\in Q_{op} \cap Q_r$. Because $op$
-        completes before $r$ is invoked, $\tau_s[o] \geq \tau_u$ when the $\textit{Read1}$ message
-        for $r$ arrives at $s$, so $s$ returns a tag $\tau_s \geq \tau_{op}$ in its $\textit{Read1Reply}$
-        message. By line~\ref{lst:line:read-max-ts} of Algorithm~\ref{alg:read-client}, $\tau_r = \tau_u =
-        \tau_{max} \geq \tau_s \geq \tau_{op}$.
-      \item ($r$ is a shortcircuited read) Let $w = u$ be the write that shortcircuits $r$. There are
-        two sub-cases:
-        \begin{enumerate}
-          \item ($w$ is a normal write) Let $\textit{write-phase-2}(w)$ be the
-            event when the coordinator for $w$ sends out its $\textit{Write2}$ messages.
-            By the conditions for shortcircuiting, $r$ must have arrived at the coordinator for
-            $w$ before $\textit{write-phase-2}(w)$: $inv(r) < \textit{write-phase-2}(w)$.
-            By assumption, $resp(op) < inv(r)$. This implies that
-            $resp(op) < inv(r) < \textit{write-phase-2}(w)$. Let $Q_w$ be the quorum from which
-            the coordinator for $w$ receives $\textit{Write2Reply}$ messages and let $s$ be a
-            replica in the intersection of $Q_w$ and $Q_{op}$. When the $\textit{Write2}$ message
-            for $w$ arrived at $s$, $\tau_s[o] \geq \tau_{op}$. By the conditions for shortcircuiting,
-            $\tau_u = \tau_w > \tau_s[o] > \tau_{op}$.
-          \item ($w$ is a fast overwritten write) Let $w'$ be the write that fast overwrote $w$.
-            The fast overwrite condition requires that $inv(r) < inv(w)$. By assumption $resp(op) < inv(r)$,
-            so $resp(op) < inv(w)$. Let $Q_w$ be the quorum from which the coordinator for $w$ receives
-            $\textit{Write1Reply}$ messages and let $s$ be a replica in the intersection of $Q_w$ and $Q_{op}$.
-            When the $\textit{Write1}$ message for $w$ arrived at $s$, $\tau_s[o] \geq \tau_{op}$. By the
-            conditions for fast overwriting, $\tau_w = \tau_{w'} > \tau_s[o] \geq \tau_{op}$.
-        \end{enumerate}
-    \end{enumerate}
+    Let $u$ be the update that $r$ observes. If $u = op$, then by definition of
+    $\tau_r$, $\tau_r = \tau_u = \tau_{op}$. 
+    Otherwise, by Lemma~\ref{lemma:update-quorum}, there exists a quorum $Q_{op} \in \mathbb{Q}$
+    such that when $op$ completes, $\tau_s[o] \geq \tau_{op}$ for every $s \in Q_{op}$.
+    Let $Q_r \in \mathbb{Q}$ be the quorum of $\textit{Read1Reply}$ messages that the
+    coordinator for $r$ waits to receive on line~\ref{lst:line:read-client-1-wait}
+    of Algorithm~\ref{alg:read-client}. Consider an $s\in Q_{op} \cap Q_r$. Because $op$
+    completes before $r$ is invoked, $\tau_s[o] \geq \tau_u$ when the $\textit{Read1}$ message
+    for $r$ arrives at $s$, so $s$ returns a tag $\tau_s \geq \tau_{op}$ in its $\textit{Read1Reply}$
+    message. By line~\ref{lst:line:read-max-ts} of Algorithm~\ref{alg:read-client}, $\tau_r = \tau_u =
+    \tau_{max} \geq \tau_s \geq \tau_{op}$.
   \end{proof}
 \end{lemma}
 
@@ -223,10 +143,6 @@ on $\ops{\sigma/o}$ as follows:
 \begin{itemize}
   \item $\forall op_1,op_2 \in \ops{\sigma/o} \ldotp \tau_{op_1} < \tau_{op_2}
     \implies op_1 \po op_2$.
-  \item $\forall w \in \writes{\sigma/o}$ such that $w$ is shortcircuited or fast overwritten
-    by a write $w' \in \updates{\sigma/o}$, $w \po w'$.
-  \item $\forall w_1,w_2 \in \writes{\sigma/o}$ such that $w_1$ and $w_2$ are shortcircuited or
-    fast overwritten by the same write $w'$, $inv(w_1) < inv(w_2) \implies w_1 \po w_2$.
   \item $\forall r \in \reads{\sigma/o}$ such that $r$ observes an update
     $u \in \updates{\sigma/o}$, $u \po r$. $\forall u' \in \updates{\sigma/o}$
     such that $u <_{\sigma,o} u'$, $r \po u'$.
@@ -235,10 +151,8 @@ on $\ops{\sigma/o}$ as follows:
   \item $\forall op_1,op_2,op_3 \in \ops{\sigma/o}\ldotp op_1 \po op_2 \land
     op_2 \po op_3 \implies op_1 \po op_3$.
 \end{itemize}
-Less formally, $\po$ orders operations to $o$ by their \timestamp{}s, inserts writes
-to $o$ that are shortcircuited or fast overwritten in between the shortcircuiting or
-fast overwriting writes and the previous writes, and inserts reads to $o$ in between
-the updates that the reads observe and subsequent updates.
+Less formally, $\po$ orders operations to $o$ by their \timestamp{}s and inserts reads to
+$o$ in between the updates that the reads observe and subsequent updates.
 
 \begin{lemma}
   \label{lemma:rt-ww-constraint}
