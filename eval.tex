@@ -70,7 +70,8 @@ We evaluate \sys{} against MultiPaxos and EPaxos.
 MultiPaxos~\cite{paxos}, VR~\cite{vr}, Raft~\cite{raft} and other protocols
 with similar architectures are used in commercial storage systems to provide
 linearizable replicated storage~\cite{spanner,cockroachdb,etcd,ramcloud}. While
-it \ac{I'm not sure what "it" refers to here?} has drawbacks for geo-replicated storage~(\S\ref{sec:background}), its popularity
+leader-based protocols have drawbacks
+for geo-replicated storage~(\S\ref{sec:background}), their popularity
 amongst practitioners allows us to evaluate how well \sys{} improves upon
 standard practice.
 
