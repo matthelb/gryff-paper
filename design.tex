@@ -68,7 +68,7 @@ Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to the
 same object concurrently. Linearizability
 stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
 after $w_1$ completes in real time. Yet, because writes do not depend on their
-preceding operations, there is no stipulation for how $w_2$ and $w_3$ be ordered
+preceding operations, there is no stipulation for how $w_2$ and $w_3$ are ordered
 with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
 $w_1 \rightarrow w_3 \rightarrow w_2$ are valid orders.
 
