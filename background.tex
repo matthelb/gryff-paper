@@ -7,9 +7,8 @@
 protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are
 used to ensure the Agreement property of the state machine approach~\cite{smrschneider}
 when implementing fault-tolerant services in wide-area networks~\cite{spanner,cockroachdb,azure,megastore}.
-These protocols provide the abstraction of a single shared command log.
-This supports strong synchronization primitives, e.g., rmws, because
-replicas execute the commands in their logs in order and no two replicas have different
+These protocols provide the abstraction of a shared command log.
+This supports rmws because replicas execute their logs in order and no two replicas have different
 commands assigned to different log positions. In fact, consensus is not only
 sufficient, but necessary to implement rmws~\cite{herlihywaitfree}.
 
