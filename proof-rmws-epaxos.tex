@@ -32,7 +32,7 @@
     \min_{s\in Q'} q_s[o]$. This implies that $q_{base} \geq \min_{s\in Q'} q_s[o]$
     for any quorum $Q'$.
 
-    An $rmw$ is assigned a \timestamp{} that is larger than the maximum of its base
+    A $rmw$ is assigned a \timestamp{} that is larger than the maximum of its base
     $q_{base}$ and the $\textit{prevBaseUpdate[o].q}$ when it was executed. This implies
     that $q_{rmw} \geq \min_{s \in Q'} q_s[o]$.
   \end{proof}

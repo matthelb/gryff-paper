@@ -13,7 +13,7 @@ these base protocols that improve latency in both the common case and in the tai
 Shared register protocols are often coordinated directly by clients because of the
 robustness to failures that comes with fate sharing between coordinators and clients.
 \sys{}'s read and write protocols coordinate reads and writes through a proxying replica
-in order to improve performance by sharing information both intra- and inter-operations.
+in order to improve performance by sharing information for both intra- and inter-operations.
 This proxying setup is standard in geo-replicated systems because, in the normal case,
 the latency from the extra round trip from a client to its nearest correct replica is
 negligible compared to the latency between machines in separate geographic regions.
@@ -54,7 +54,7 @@ with the $Read1$ messages from $s$.
 likelihood that a read terminates after its first phase because the proxying
 replica is privy to more information---i.e., the number of replicas that contain
 the same value and \timestamp{}---than the client. Moreover, it allows \sys{}
-to always provide 1 RTT round trip reads when $n=3$ since the proxy
+to always provide 1 RTT reads when $n=3$ since the proxy
 and any single other replica comprise a quorum. This optimization is, in
 some sense, the dual of the optimization that EPaxos~\cite{epaxos} uses to
 always provide one wide-area round trip writes when $n=3$. In both cases, the
@@ -154,5 +154,5 @@ can commit as soon as they receive $f+1$ \textit{AcceptOK}s.
 
 Furthermore, when $n=3$, this optimization allows rmws to complete in 1 RTT on the fast
 path and 2 RTT on the slow path because the coordinator and the other replica in the
-quorum can immediately commit the rmw at the end of the fast or slow path and these two
+quorum can immediately commit the rmw at the end of the fast or slow path as these two
 replicas constitute a quorum.
