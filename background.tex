@@ -37,7 +37,7 @@ difficulty to other performance inefficiencies. EPaxos~\cite{epaxos} allows any
 replica to decide the position of a command in a single wide-area round trip when there are
 no concurrent commands that target the same state (i.e., that are \emph{conflicting}).
 However, unless conflicting concurrent commands are observed in the same order at
-all replicas involved with both decisions, the two rounds are required.
+all replicas involved with both decisions, two rounds are required.
 Even when a command commits in one round, if it reads state, it may
 need to wait to execute due to in-flight dependencies. For example, a rmw that is
 ordered after a concurrent write to the same object must wait to receive a
@@ -64,7 +64,7 @@ allowing conflicting writes to execute without delay or blocking.
 These properties are essential for systems that need to provide low latency in
 wide-area networks and even more so for systems that need to provide low tail
 latency. However, shared registers are fundamentally weaker than consensus
-protocols in shared registers cannot be cleverly leveraged to implement
+protocols \ac{so shared registers ... ?} in shared registers cannot be cleverly leveraged to implement
 rmws~\cite{herlihywaitfree}.
 
 \wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}
