@@ -1,0 +1,5 @@
+set style line 1 linetype 1 linecolor "red" linewidth 4 dashtype 1 pointinterval 6 pointtype 1
+set style line 2 linetype 1 linecolor "green" linewidth 4 dashtype 2 pointinterval 6 pointtype 2
+set style line 3 linetype 1 linecolor "blue" linewidth 4 dashtype 1 pointinterval 6 pointtype 3
+set style line 4 linetype 4 linecolor "purple" linewidth 4 dashtype 1 pointinterval 6 pointtype 4
+

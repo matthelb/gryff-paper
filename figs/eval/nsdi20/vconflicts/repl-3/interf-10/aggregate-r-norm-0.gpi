@@ -1,0 +1,17 @@
+set datafile separator ','
+set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xtics 60,60,240
+set ytics 0,0.2,1
+set xrange [60:240]
+set yrange [0:1]
+set xlabel 'Latency (ms)'
+set ylabel 'Fraction of Reads'
+set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
+set output 'figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-0.pdf'
+load 'figs/eval/nsdi20/styles.gpi'
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-04-24/out/plots/aggregate-r-norm.csv' title "T" ls 1 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-07-53/out/plots/aggregate-r-norm.csv' title "E" ls 3 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-11-22/out/plots/aggregate-r-norm.csv' title "M" ls 4 with linespoints
