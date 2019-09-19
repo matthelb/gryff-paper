@@ -2,22 +2,12 @@
 \SetKwInOut{WritePhaseII}{Write Phase 2}
 \DontPrintSemicolon
 \WritePhaseI{}
-\textbf{send} $Write1(o,\tau[o])$ to all $s \in S$\;
-\textbf{wait} until receive $Write1Reply(v_s,t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:write-client-1-wait}
-$t_{max} \gets \max_{s \in Q} t_s$\; \label{lst:line:write-max-ts}
-\If{$\forall s \in Q \ldotp t_s = t_{max} \land v_s \neq \bot$}{
-  $v' \gets v_s$ for some $s \in Q$\;
-  $\textsc{Shortcircuit}(n,v',\textbf{true})$\;
-  \Return \label{lst:line:write-fast-overwrite}
-}
+\textbf{send} $Write1(o)$ to all $s \in S$\;
+\textbf{wait} until receive $Write1Reply(q_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:write-client-1-wait}
 \WritePhaseII{}
-$t \gets (ts_{max}+1,id,0)$\; \label{lst:line:write-tag}
+$q_{max} \gets \max_{s \in Q} q_s$\; \label{lst:line:write-max-ts}
+$q \gets (q_{max}.ts+1,id,0)$\; \label{lst:line:write-tag}
 \textbf{send} $Write2(o,v,t)$ to all $s \in S$\; \label{lst:line:write-max-no-ts}
-\textbf{wait} until receive $Write2Reply(\textit{overwrote}_s)$ from all
-    $s \in Q'$ for some $Q' \in \mathbb{Q}$ or shortcircuited by another
-    write\; \label{lst:line:write-client-2-wait}
-\If{$\forall s \in Q' \ldotp \textit{overwrote}_s = \textbf{true}$}{
-  $\textsc{Shortcircuit}(n,v,\textbf{false})$\;
-}
-\Return \label{lst:line:write-normal-wr}
+\textbf{wait} until receive $\textit{Write2Reply}$ from all
+    $s \in Q'$ for some $Q' \in \mathbb{Q}$ write\; \label{lst:line:write-client-2-wait}
 \caption{Coordinator::$\textsc{Write}(o,v)$}

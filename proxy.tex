@@ -17,6 +17,31 @@ and write (\S\ref{subsec:fast-overwrites}) protocols.
 \subsection{Proxying Reads}
 \label{subsec:proxy-reads}
 
+Shared register protocols are often coordinated directly by clients because of the
+robustness to failures that comes with fate sharing between coordinators and clients.
+\sys{}'s read and write protocols coordinate reads and writes through a proxying replica
+in order to improve performance by sharing information both intra- and inter-operations.
+This proxying setup is standard in geo-replicated systems because, in the normal case,
+the latency from the extra round trip from a client to its nearest correct replica is
+negligible compared to the latency between machines in separate geographic regions.
+
+In a standard shared register protocol, such as the multi-writer variant of ABD~\cite{abd}
+introduced by Lynch and Shvartsman~\cite{lynchmwmr}, object versions and values are only
+propagated in the second phase of reads and writes because clients are only privy to versions
+and values from their own operations. When operations are coordinated by a proxying replica,
+the replica can propagate the versions of values of the objects it stores in the first phase
+of reads and writes to help all of the replicas reach the same state faster. Similarly, the
+proxying replica can update its own versions and values with information received from other
+replicas in the first phase before deciding how to proceed.
+
+This eager propagation mechanism increases the likelihood that a read terminates after its
+first phase because it makes it more likely that a quorum contain the same version and
+value. In a standard shared register protocol, a read can only terminate after the first
+phase if $f + 1$ out of $2f + 1$ replies in the first phase contain the same version and
+value. Instead, \sys{} can terminate after the first phase when $f$ replies are the same.
+When $f = 1$ ($n = 3$), every read can terminate after the first phase
+
+
 \paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
 for $o$, the proxy can include in the $Read1$ messages its current value $v[o]$
 and current \timestamp{} $t[o]$. Upon receiving a $Read1$ message with this
@@ -52,20 +77,18 @@ always provide one wide-area round trip writes when $n=3$. In both cases, the
 coordinator and the replica in the quorum adopt each other's state so that
 the quorum always contains the same state at the end of the first phase.
 
-\subsection{Fast Overwrites}
-\label{subsec:fast-overwrites}
-
-\paragraph{Fault tolerance.} Since coordinators no longer share their fate with
-clients, a client may forward its operation to another replica if it times out
-waiting for a response from a replica to which it previously forwarded its
-operation. Writes require a simple modification.
+% TODO: writes can be coordinated by clients to save space on explanation
+%\paragraph{Fault tolerance.} Since coordinators no longer share their fate with
+%clients, a client may forward its operation to another replica if it times out
+%waiting for a response from a replica to which it previously forwarded its
+%operation. Writes require a simple modification.
 % CUT FOR SPACE
 %to ensure that a write is not partially
 %executed with some \timestamp{} $t$ and then later re-executed with a larger \timestamp{} $t'>t$.
-Before a proxy sends out $Write2$ messages, it forwards the \timestamp{} $t$
-that it assigned to the write to the invoking client and waits for an
-acknowledgment. This ensures the client can forward $t$ to a new coordinator
-if the original coordinator fails in the second phase.
+%Before a proxy sends out $Write2$ messages, it forwards the \timestamp{} $t$
+%that it assigned to the write to the invoking client and waits for an
+%acknowledgment. This ensures the client can forward $t$ to a new coordinator
+%if the original coordinator fails in the second phase.
 % CUT FOR SPACE
 %Then there are two cases: (i) the client times out
 %before receiving $t$ and (ii) the client times out after receiving $t$. In the

@@ -1,5 +1,5 @@
 \DontPrintSemicolon
-\When{receive $\textit{Read1}(o,v,\tau)$ from $s$}{
-$\textsc{Apply}(o,v,\tau)$\;
-\textbf{send} $\textit{Read1Reply}(v[o],\tau[o])$ to $s$
+\When{receive $\textit{Read1}(o,v,q)$ from $s$}{
+$\textsc{Apply}(o,v,q)$\;
+\textbf{send} $\textit{Read1Reply}(v[o],q[o])$ to $s$
 }
