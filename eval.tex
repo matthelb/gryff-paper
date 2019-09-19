@@ -74,7 +74,7 @@ consistency as \sys{}-RS, and both of these systems as \sys{}.
 MultiPaxos~\cite{paxos}, VR~\cite{vr}, Raft~\cite{raft} and other protocols
 with similar architectures are used in commercial storage systems to provide
 linearizable replicated storage~\cite{spanner,cockroachdb,etcd,ramcloud}. While
-it has drawbacks for geo-replicated storage~(\S\ref{sec:background}), its popularity
+it \ac{I'm not sure what "it" refers to here?} has drawbacks for geo-replicated storage~(\S\ref{sec:background}), its popularity
 amongst practitioners allows us to evaluate how well \sys{} improves upon
 standard practice.
 
@@ -87,8 +87,8 @@ frequently.
 
 We implemented \sys{} in Go using the framework from EPaxos to facilitate
 apples-to-apples comparisons between protocols. Our \sys{} implementation proxies
-client requests at local replicas, but does not include the fault tolerance
-mechanisms for writes. We use the existing implementation of MultiPaxos in
+client requests at local replicas but does not include the fault tolerance
+mechanisms for writes. Additionally, we use the existing implementation of MultiPaxos in
 the framework for our experiments.
 
 \subsection{Experimental Setup}
@@ -132,7 +132,7 @@ operations from many clients, but only moderately saturates the system. We avoid
 in order to isolate the protocol mechanisms that affect tail latency from hardware and software
 limitations at various levels in our stack. Clients perform operations in a closed loop.
 
-\paragraph{Measurement.} Each experiment was run for 180 seconds and we exclude
+\paragraph{Measurement.} Each experiment is run for 180 seconds and we exclude
 results from the first 15 seconds and last 15 seconds to avoid artifacts from
 start-up and cool-down. The latency for an individual operation is measured as
 the time between when a client invokes the operation and when it is notified of
@@ -148,7 +148,7 @@ the operation's completion.
 
 \paragraph{Conflicting Operations.} When two operations target the same object in a storage
 system, we say the operations \emph{conflict}. We use \emph{conflict percentage} as a parameter in our workloads
-to control the percentage of operations from each client that will target the same key. Workloads
+to control the percentage of operations from each client that target the same key. Workloads
 are highly skewed if and only if their conflict percentage is high.
 
 \subsection{Tail Latency}
@@ -355,7 +355,7 @@ We run the same workload with $n=5$, but omit the resulting graph due to space c
 \sys{}-RS and Multi-Paxos exhibit behavior similar to the $n=3$ case. \sys{}-Lin
 can no longer always complete read operations in a single wide-area round trip,
 but due to the low conflict percentage, still achieves 1 RTT reads for each
-write percentage. EPaxos cannot always commit in 1 RTT. This especially
+write percentage \ac{I'm not sure what 1RTT read for each write percentage means?}. EPaxos cannot always commit in 1 RTT. This especially
 impacts EPaxos' p99 write latency, which becomes approximately the same as
 \sys{} ($288\,$ms).
 
@@ -425,7 +425,7 @@ uses the broadcast optimization at low cost to throughput to achieve 1 RTT
 rmws when there are no conflicts. While \sys{} must still block the execution
 of rmws until all dependencies have been received and executed, \sys{} experiences
 significantly less blocking than EPaxos. This is because writes do not need to
-be recorded as dependencies in \sys{}'s rmw protocol, but do need to in EPaxos.
+be recorded as dependencies in \sys{}'s rmw protocol, but do need to be in EPaxos.
 %Figures~\ref{fig:read-write-rmw-rmws}
 %and~\ref{fig:read-write-rmw-rmws-5-repl} demonstrate how clients in each
 %region experience higher latency with \sys{}-Lin and \sys{}-RS than with MultiPaxos.
@@ -476,7 +476,7 @@ This experiment uses a 99\%/0.9\%/0.1\% read/write/rmw workload with
 increments of 15. Figure~\ref{fig:tail-at-scale-repl-3} summarizes the results.
 
 \paragraph{Fast reads improve median end-to-end latency.} \sys{}'s median latency is lower than that of
-EPaxos and MultiPaxos when fewer than half of tail at scale requests are expected to contain a write or
+EPaxos and MultiPaxos when fewer than half of the tail at scale requests are expected to contain a write or
 rmw operation. Even when each tail at scale request ($m=105$) is expected to have at least one write
 operation, \sys{}'s median latency is lower than MultiPaxos and EPaxos because MultiPaxos'
 median client is not co-located with the leader and EPaxos' median latency is influenced
@@ -488,7 +488,7 @@ similar to the $n=3$ case. However, \sys{}-Lin cannot always complete reads in
 1 RTT, so the longer tail of the read latency distribution causes the median
 latency of these tail at scale requests to increase at a smaller number of sub-requests.
 Similarly, EPaxos can no longer always commit in 1 RTT, so its tail latency is
-determined by the 2 RTT in addition to the execution delay.
+determined by 2 RTT in addition to the execution delay.
 
 Compared to EPaxos' p50 latency, \sys{}'s is up to $63\,$ms lower
 for $n=3$ and up to $200\,$ms lower for $n=5$.
