@@ -82,7 +82,7 @@ guarantees, even in asynchronous systems with failures~\cite{abd}.
 Given that stronger synchronization primitives both simplify the complexity of
 concurrent programs and are used infrequently~\cite{ccra}, there is
 an opportunity to realize performance improvements in these applications by using
-consensus only when necessary in strongly consistent storage systems.
+consensus only when necessary.
 
 \wl{Here's where you could call them Quorum Systems and cite that paper for the first time.}
 
@@ -92,52 +92,50 @@ worth citing them directly in the introduction due to their overlap with us?}
 
 We are not the first to make this observation: Active Quorum Systems~\cite{aqs}
 hypothesized that combining shared register protocols with consensus could
-lead to better performance without sacrificing strong synchronization.
+lead to better performance without sacrificing strong synchronization. However,
+AQS' proof of correctness is incomplete and its mechanism for combining shared
+registers and consensus allows for non-linearizable~\cite{linearizability}
+executions.
 
-Our novel insight is that consensus and shared registers can be unified
-in a way that insulates the desirable performance properties of reads and
-writes from the complexity and performance degradation associated with
-ordering stronger operations. This manner of unification is achieved with
-\emph{\timestamp{}s}: an ordering mechanism that precisely captures the
-ordering constraints imposed by linearizability~\cite{linearizability} for
-reads, writes, and rmws while only enforcing additional constraints when
-necessary for stronger synchronization semantics. \titlecap{\timestamp{}s} allow
+Our key insight is that protocol-level mechanisms for enforcing the interaction
+between reads/writes and rmws are not robust and are difficult to reason about. Instead,
+we argue that the interaction be enforced at a deeper level, within the ordering
+mechanism itself, for simpler reasoning and improved performance isolation. We
+introduce \emph{\timestamp{}s}, a novel ordering mechanism for distributed storage,
+as a demonstration of this insight. \titlecap{\timestamp{}s} allow
 writes and rmws to concurrently modify the same state without serializing
 through a leader or incurring additional round trips. Reads use \timestamp{}s to
 determine consistent values without interposing on concurrent updates.
 
-\sys{} is our system that demonstrates this insight. It is the first implementation
-of a system that leverages the gap between consensus and shared registers to improve
-performance. \sys{} provides reads, writes, and rmws with fault tolerance in
-order to support workloads for large-scale web applications. Its operations can
-be coordinated by replicas in geo-replicated settings to reduce the
-frequency that its operations incur multiple wide-area round trips.
-
-In addition, we introduce a new strong consistency model, regular sequential
-consistency, that lies between linearizability and sequential consistency~\cite{lamportseq}.
-Regular sequential reads can always complete in a single round trip, which
-allows for optimal read tail latency - a property not achievable in linearizable
-systems~\cite{fastreads}. We discuss an alternate design of \sys{} that
-provides regular sequential consistency and include this system in our evaluation.
+\sys{} is our system that implements this ordering mechanism to combine shared
+registers with consensus. It is the first such system to be proven correct,
+implemented, and empirically evaluated. \sys{} leverages a multi-writer variant
+of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos} for
+rmws. In addition to the challenges associated with unifying these protocols,
+we introduce several optimizations to the protocols that further rein in tail
+latency by reducing the frequency of operations taking multiple wide-area round
+trips.
 
 We implemented \sys{} in the same framework as EPaxos~\cite{epaxos} and
 MultiPaxos~\cite{paxos} and evaluated its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
-and low tail latency for workloads representative of large-scale web applications~\cite{ycsb,spanner,facebooktao}.
-\sys{} improves p99 read latency between $0\,$ms and $118\,$ms
-relative to EPaxos, but has $72\,$ms higher median write latency and $89\,$ms higher
-p99 write latency. This tradeoff, however, allows \sys{} to improve median
-end-to-end request latency by up to $63\,$ms.
+and low tail latency for workloads representative of large-scale web
+applications~\cite{ycsb,spanner,facebooktao}.
+\sys{} improves p99 read latency between $0\,$ms and $118\,$ms and p99 rmw latency
+between $X\,$ms and $Y\,$ms relative to EPaxos, but has $72\,$ms higher median
+write latency and $89\,$ms higher p99 write latency. This tradeoff, however,
+allows \sys{} to improve median end-to-end request latency by up to $63\,$ms.
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
   \item A novel mechanism, \timestamp{}s, that enables efficient unification of
     consensus with shared registers. (\S\ref{sec:ordering})
-  \item The design (\S\ref{sec:proto}), implementation, and evaluation (\S\ref{sec:eval})
-    of \sys{}, a system that uses \timestamp{}s to reduce the tradeoff between
-    strong consistency and low tail latency.
-  \item A new tradeoff between linearizability and sequential consistency, regular sequential consistency,
-    that allows reads to always complete in 1 RTT without admitting non-sequential executions. (\S\ref{sec:consistency})
+  \item The design (\S\ref{sec:proto}) of \sys{} which combines a shared register
+    protocol~\cite{lynchmwmr} with EPaxos~\cite{epaxos} to provide reads, writes,
+    and rmws.
+  \item The implementation and evaluation (\S\ref{sec:eval})
+    of \sys{} demonstrating the advantages to latency in a geo-replicated setting
+    that unifying consensus and shared registers provide.
 \end{itemize}
 
 \wl{Propose making 3rd bullet ``The design, implementation, and evaluation of...'' and cutting the 4th bullet. We just said we did an eval, and I now think of eval as more a necessary thing for the first 3 bullets than a contribution that stands on its own. Plus saves space.

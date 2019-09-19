@@ -31,7 +31,20 @@ replicas in a particular quorum system and the size of such a set.
 
 \section{Unifying RMWs \& Reads/Writes}
 
-\begin{figure}
+\paragraph{Routing everything through consensus.} A natural way to implement
+this programming model in a distributed system is to
+use state machine replication~\cite{smr} via consensus. Reads, writes, and rmws
+are deterministic commands that observe and update the state machine
+representing the collection of shared objects.
+
+While this approach is reasonable, it suffers from the theoretical limitations
+of consensus: operations have unbounded latency. Furthermore, the drawbacks
+are not solely theoretical. In practice, we observe that treating reads, writes,
+and rmws as equals by encapsulating them in generic state machine replication
+commands couples the more complex ordering constraints of rmws with the ordering
+of reads and writes.
+
+\begin{figure}[h]
   \centering
   \begin{subfigure}{0.35\linewidth}
     \centering
@@ -49,19 +62,6 @@ replicas in a particular quorum system and the size of such a set.
   Dashed arrows are operation semantic constraints.}
   \label{fig:order}
 \end{figure}
-
-\paragraph{Routing everything through consensus.} A natural way to implement
-this programming model in a distributed system is to
-use state machine replication~\cite{smr} via consensus. Reads, writes, and rmws
-are deterministic commands that observe and update the state machine
-representing the collection of shared objects.
-
-While this approach is reasonable, it suffers from the theoretical limitations
-of consensus: operations have unbounded latency. Furthermore, the drawbacks
-are not solely theoretical. In practice, we observe that treating reads, writes,
-and rmws as equals by encapsulating them in generic state machine replication
-commands couples the more complex ordering constraints of rmws with the ordering
-of reads and writes.
 
 Figure~\ref{fig:order} demonstrates this phenonmenon. Consider the execution in
 Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to the
@@ -191,10 +191,6 @@ the following properties:
 that if operation $a$ completes before operation $b$ is invoked, $a$ is
 before $b$ in the total order.}
 
-\noindent\mbtext{\textbf{Durability}: once its completion has been externalized to
-an application, an executed operation must survive crashes.}{}
-\mb{I've seen this property stated in other papers. Not sure if it is necessary to include in ours.}
-
 \paragraph{Read/Write Liveness:}{every read or write operation invoked by a correct processor eventually completes.}
 \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system becomes synchronous,
 every rmw operation invoked by a correct processor eventually completes.}
@@ -212,8 +208,8 @@ each replica. To consistently reason about the values of an object across
 different replicas, each replica associates a \timestamp{} $q[o]$ with an object $o$
 representing the logical point in time at which the replica last observed that
 the object was updated. We say that a replica \emph{applies} a value $v$ and
-\timestamp{} $t$ for an object $o$ if it overwrites its $v[o]$ and $q[o]$
-with $v$ and $t$ conditioned on $t$ being larger than $q[o]$.
+\timestamp{} $q$ for an object $o$ if it overwrites its $v[o]$ and $q[o]$
+with $v$ and $q$ conditioned on $q$ being larger than $q[o]$.
 
 The read, write, and rmw protocols are driven by logical coordinators. We assume that
 a coordinator has a unique \textit{identifier} that it can use to distinguish its operations
@@ -296,8 +292,8 @@ properties of its underlying consensus protocol. Instead, we identify
 four generic properties that the rmw protocol must provide to ensure the system's
 correctness.
 
-\paragraph{Freshness:} The \timestamp{} that is assigned to a $rmw$ for an
-object $o \in O$ is larger than the \timestamp{} for $o$ at any replica $s \in S$
+\paragraph{Freshness:} For all quorums $Q \in \mathbb{Q}$, a read-modify-write
+$rmw$ is assigned a qstamp $\tau_{rmw}$ larger than the minimum qstamp in $Q$
 when $rmw$ is invoked.
 \paragraph{Propagation:} When a $rmw$ for an object $o \in O$ completes, there
 exists a quorum $Q \in \mathbb{Q}$ such that the \timestamp{} at each replica
@@ -313,10 +309,8 @@ $\tau_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
 While \timestamp{}s enable modularity of the consensus protocol underlying the
 rmw protocol, we do not have a black-box approach for incorporating any consensus
 protocol into \sys{}. Because the focus of this work is replication over wide-area
-networks, we describe the rmw protocol using EPaxos~\cite{epaxos} as the base consensus
-protocol. \mbtext{We have separately explored the modifications necessary to use single-decree
-Paxos and believe that a similar set of
-modifications would work for MultiPaxos.}{}\mb{too mushy}
+networks, we describe how we modified EPaxos~\cite{epaxos} to work within the rmw protocol.
+protocol.
 
 \paragraph{EPaxos.} To provide the four properties using EPaxos as the base consensus protocol, we
 make the following modifications:
@@ -326,7 +320,7 @@ make the following modifications:
     of the rmw associated with the instance. If a replica has not previously
     recorded attributes for an instance and is asked to attach what it thinks are
     the correct attributes, it attaches its current value $v[o]$ and \timestamp{}
-    $t[o]$ for the base update attribute. When it is necessary to compute a
+    $q[o]$ for the base update attribute. When it is necessary to compute a
     union of attributes for an instance, the base update attribute is chosen to
     be the pair with the largest \timestamp{}.
   \item A replica maintains a separate $\textit{prevBaseUpdate}$ field for each object $o \in O$
@@ -337,17 +331,21 @@ make the following modifications:
     A new \timestamp{} is generated for the value that results from applying the
     rmw to the value of the base update by using the same $\textit{ts}$ and $\textit{id}$ fields
     and incrementing the $\textit{rmwc}$ field by exactly one. Finally, along with applying
-    the new value and \timestamp{} to $v[o]$ and $t[o]$, the $\textit{prevBaseUpdate}[o]$
+    the new value and \timestamp{} to $v[o]$ and $q[o]$, the $\textit{prevBaseUpdate}[o]$
     field is updated to the resulting value and \timestamp{} of the most recently
     executed rmw.
   \item Replicas do not respond to a client's rmw request until a quorum have
     executed the rmw.
 \end{itemize}
+\noindent We highlight the modifications to the EPaxos fast path in
+Algorithms~\ref{alg:epaxos-coordinate} and~\ref{alg:epaxos-preaccept}. Because
+these modifications do not modify the control flow of EPaxos, the proof of
+correctness~\cite{epaxostr} is not affected.
 
 These modifications to EPaxos guarantee the four generic properties from the
-beginning this subsection (\S\ref{subsec:rmw}). We prove this formally in a technical
-report~\cite{tupaqtr}, but we give informal proofs here to provide intuition for
-our design choices.
+beginning this subsection (\S\ref{subsec:rmw}). We prove this formally in
+Appendix~\cite{appendix:correctness}, but we give informal proofs here to provide
+intuition for our design choices.
 
 \begin{proposition}
   \sys{}'s rmw protocol guarantees \textbf{Freshness}.
@@ -357,12 +355,16 @@ our design choices.
     union of at least $\lceil\frac{n}{2}\rceil$ sets of attributes computed
     by as many replicas. Thus, the base update attribute will be computed as the
     maximum \timestamp{} of at least $\lceil\frac{n}{2}\rceil$ replicas when $rmw$
-    is invoked. The \timestamp{}
+    is invoked. Consider a quorum $Q \in \mathbb{Q}$ and let $Q_{rmw}$ be a
+    quorum that is contained within the $\lceil\frac{n}{2}\rceil$ replicas from
+    which the set of attributes is computed. Let $s$ be a replica in the intersection
+    of $Q$ and $Q_{rmw}$. The \timestamp{}
     assigned to a rmw is determined at execution time by choosing the larger of
     the $\textit{prevBaseUpdate}$ and the base update attribute and incrementing the
     $\textit{rmwc}$ field by one. Thus, the \timestamp{} assigned to $rmw$ is larger
     than the base update attribute which is larger than the \timestamp{} at
-    any replica when $rmw$ is invoked.
+    $s$ when $rmw$ is invoked. Furthermore, the \timestamp{} at $s$ when $rmw$
+    is invoked is larger than the minimum \timestamp{} in $Q$.
   \end{proof}
 \end{proposition}
 

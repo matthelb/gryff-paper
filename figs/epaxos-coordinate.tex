@@ -1,4 +1,4 @@
-\caption{Coordinator::$\textsc{Request}(\gamma)$ at replica $L$ for object $\gamma.o$}
+\DontPrintSemicolon
   increment instance number $i_L \gets i_L + 1$\;
   $\textit{seq}_\gamma \gets 1+\max(\{\textrm{cmds}_L[Q][j].\textit{seq} | Q.j
       \in \textrm{Interf}_{L,\gamma}\} \cup \{0\})$\;
@@ -6,7 +6,7 @@
   \hl{$\textit{base}_\gamma \gets (v[o],t[o])$}\;
   $\textrm{cmds}_L[L][i_L] \gets (\gamma,\textit{seq}_\gamma,
       {deps}_\gamma,$\hl{$\textit{base}_\gamma$}$, \textbf{pre-accepted})$\;
-  \textbf{wait} $\textit{PreAccept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
+  \textbf{send} $\textit{PreAccept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
       $\hl{$\textit{base}_\gamma$}$,L.i_L)$ to all other replicas in $\mathcal{F}$,
       where $\mathcal{F}$ is a fast quorum that includes $L$\;
 
@@ -18,10 +18,11 @@
         $\hl{$\textit{base}_\gamma$}$)$ at $L.i$\;
   }
   \Else{
-    update $\textit{deps}_\gamma \gets \mathrm{Union}(\textit{deps}_\gamma$ from all replies)\;
-    update $\textit{seq}_\gamma \gets \max(\{\textit{seq}_\gamma$ of all replies\})\;
-    \hl{update $\textit{base}_\gamma \gets base_{\gamma,R}$ such that
+    $\textit{deps}_\gamma \gets \mathrm{Union}(\textit{deps}_\gamma$ from all replies)\;
+    $\textit{seq}_\gamma \gets \max(\{\textit{seq}_\gamma$ of all replies\})\;
+    \hl{$\textit{base}_\gamma \gets base_{\gamma,R}$ such that
         $\forall R' \in \mathcal{F}\ldotp \textit{base}_{\gamma,R}.t \geq \textit{base}_{\gamma,R'.t}$}\;
     run Paxos-Accept phase for $(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
         $\hl{$\textit{base}_\gamma$}$)$ at $L.i$\;
   }
+\caption{Coordinator::$\textsc{Request}(\gamma)$ at replica $L$ for object $\gamma.o$}
