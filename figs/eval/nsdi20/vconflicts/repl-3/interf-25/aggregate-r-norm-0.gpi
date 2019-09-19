@@ -10,9 +10,8 @@ set yrange [0:1]
 set xlabel 'Latency (ms)'
 set ylabel 'Fraction of Reads'
 set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
-set output 'figs/eval/sosp/vconflicts/repl-3/interf-25/aggregate-r-norm-0.pdf'
-load 'figs/eval/sosp/styles.gpi'
-plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-19-27-22/2019-04-21-20-26-17/2019-04-21-20-26-17/2019-04-21-20-29-51/out/plots/aggregate-r-norm.csv' title "TL" ls 1 with linespoints, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-19-27-22/2019-04-21-20-26-17/2019-04-21-20-26-17/2019-04-21-20-26-21/out/plots/aggregate-r-norm.csv' title "TRS" ls 2 with linespoints, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-19-27-22/2019-04-21-20-26-17/2019-04-21-20-26-17/2019-04-21-20-33-21/out/plots/aggregate-r-norm.csv' title "E" ls 3 with linespoints, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/sosp/2019-04-21-17-55-08/2019-04-21-19-27-22/2019-04-21-20-26-17/2019-04-21-20-26-17/2019-04-21-20-36-52/out/plots/aggregate-r-norm.csv' title "M" ls 4 with linespoints
+set output 'figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-0.pdf'
+load 'figs/eval/nsdi20/styles.gpi'
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-26-24/2019-09-19-10-26-24/2019-09-19-10-26-28/out/plots/aggregate-r-norm.csv' title "T" ls 1 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-26-24/2019-09-19-10-26-24/2019-09-19-10-29-58/out/plots/aggregate-r-norm.csv' title "E" ls 3 with linespoints, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-26-24/2019-09-19-10-26-24/2019-09-19-10-33-28/out/plots/aggregate-r-norm.csv' title "M" ls 4 with linespoints
