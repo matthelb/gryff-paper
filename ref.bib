@@ -202,8 +202,8 @@
 }
 
 @inproceedings{azure,
- author={Calder, Brad and Wang, Ju and Ogus, Aaron and Nilakantan, Niranjan and Skjolsvold, Arild and McKelvie, Sam and Xu, Yikang and Srivastav, Shashwat and Wu, Jiesheng and Simitci, Huseyin and Haridas, Jaidev and Uddaraju, Chakravarthy and Khatri, Hemal and Edwards, Andrew and Bedekar, Vaman and Mainali, Shane and Abbasi, Rafay and Agarwal, Arpit and Haq, Mian Fahim ul and Haq, Muhammad Ikram ul and Bhardwaj, Deepali and Dayanand, Sowmya and Adusumilli, Anitha and McNett, Marvin and Sankaran, Sriram and Manivannan, Kavitha and Rigas, Leonidas},
  title="{Windows Azure Storage: A Highly Available Cloud Storage Service with Strong Consistency}",
+ author={Calder, Brad and Wang, Ju and Ogus, Aaron and Nilakantan, Niranjan and Skjolsvold, Arild and McKelvie, Sam and Xu, Yikang and Srivastav, Shashwat and Wu, Jiesheng and Simitci, Huseyin and Haridas, Jaidev and Uddaraju, Chakravarthy and Khatri, Hemal and Edwards, Andrew and Bedekar, Vaman and Mainali, Shane and Abbasi, Rafay and Agarwal, Arpit and Haq, Mian Fahim ul and Haq, Muhammad Ikram ul and Bhardwaj, Deepali and Dayanand, Sowmya and Adusumilli, Anitha and McNett, Marvin and Sankaran, Sriram and Manivannan, Kavitha and Rigas, Leonidas},
  booktitle=SOSP,
  year={2011},
 } 
@@ -323,6 +323,27 @@
   year={2004},
 }
 
+@inproceedings{emulab,
+ title="{An Integrated Experimental Environment for Distributed Systems and Networks}",
+ author={White, Brian and Lepreau, Jay and Stoller, Leigh and Ricci, Robert and Guruprasad, Shashi and Newbold, Mac and Hibler, Mike and Barb, Chad and Joglekar, Abhijeet},
+ booktitle=OSDI,
+ year=2002,
+}
+
+@inproceedings{cap,
+  title="{Towards Robust Distributed Systems}",
+  author={Brewer, Eric A},
+  booktitle=PODC,
+  year={2000}
+}
+
+@inproceedings{aqs,
+  title="{Active Quorum Systems}",
+  author={Bessani, Alysson and Sousa, Paulo and Correia, Miguel},
+  booktitle=HOTDEP,
+  year={2010}
+}
+
 % Journal Articles
 
 @article{dls,
@@ -435,21 +456,6 @@
   pages={199--216},
   year={1993}
 }
-
-@inproceedings{cap,
-  title="{Towards Robust Distributed Systems}",
-  author={Brewer, Eric A},
-  booktitle=PODC,
-  year={2000}
-}
-
-@inproceedings{aqs,
-  title="{Active Quorum Systems}",
-  author={Bessani, Alysson and Sousa, Paulo and Correia, Miguel},
-  booktitle=HOTDEP,
-  year={2010}
-}
-
 
 @article{shao2011multiwriter,
   title="{Multiwriter consistency conditions for shared memory registers}",
@@ -565,6 +571,28 @@
   publisher={SIAM}
 }
 
+@article{ccra,
+  title="{Toward a Cloud Computing Research Agenda}",
+  author={Birman, Ken and Chockler, Gregory and van Renesse, Robbert},
+  journal={ACM SIGACT News},
+  volume={40},
+  number={2},
+  pages={68--80},
+  year={2009},
+  publisher={ACM}
+}
+
+@article{vukolicquorums,
+  title="{Quorum systems: With applications to storage and consensus}",
+  author={Vukoli{\'c}, Marko},
+  journal={Synthesis Lectures on Distributed Computing Theory},
+  volume={3},
+  number={1},
+  pages={1--146},
+  year={2012},
+  publisher={Morgan \& Claypool Publishers}
+}
+
 @techreport{gpaxos,
   title="{Generalized consensus and paxos}",
   author={Lamport, Leslie},
@@ -586,29 +614,6 @@
   institution={Technical Report TR-180-88, Princeton University}
 }
 
-@article{ccra,
-  title="{Toward a Cloud Computing Research Agenda}",
-  author={Birman, Ken and Chockler, Gregory and van Renesse, Robbert},
-  journal={ACM SIGACT News},
-  volume={40},
-  number={2},
-  pages={68--80},
-  year={2009},
-  publisher={ACM}
-}
-
-
-@article{vukolicquorums,
-  title="{Quorum systems: With applications to storage and consensus}",
-  author={Vukoli{\'c}, Marko},
-  journal={Synthesis Lectures on Distributed Computing Theory},
-  volume={3},
-  number={1},
-  pages={1--146},
-  year={2012},
-  publisher={Morgan \& Claypool Publishers}
-}
-
 % Misc
 @misc{cockroachdb,
   key={CockroachDB},
@@ -628,12 +633,4 @@
 @misc{riak,
   key={Riak},
   howpublished={\url{https://riak.com/products/riak-kv/}}
-}
-
-
-@inproceedings{emulab,
- author={Brian White and Jay Lepreau and Leigh Stoller and Robert Ricci and Shashi Guruprasad and Mac Newbold and Mike Hibler and Chad Barb and Abhijeet Joglekar},
- title="{An Integrated Experimental Environment for Distributed Systems and Networks}",
- booktitle=OSDI,
- year=2002,
 }
