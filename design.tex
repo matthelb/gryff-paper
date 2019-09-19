@@ -191,10 +191,6 @@ the following properties:
 that if operation $a$ completes before operation $b$ is invoked, $a$ is
 before $b$ in the total order.}
 
-\noindent\mbtext{\textbf{Durability}: once its completion has been externalized to
-an application, an executed operation must survive crashes.}{}
-\mb{I've seen this property stated in other papers. Not sure if it is necessary to include in ours.}
-
 \paragraph{Read/Write Liveness:}{every read or write operation invoked by a correct processor eventually completes.}
 \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system becomes synchronous,
 every rmw operation invoked by a correct processor eventually completes.}
@@ -212,8 +208,8 @@ each replica. To consistently reason about the values of an object across
 different replicas, each replica associates a \timestamp{} $q[o]$ with an object $o$
 representing the logical point in time at which the replica last observed that
 the object was updated. We say that a replica \emph{applies} a value $v$ and
-\timestamp{} $t$ for an object $o$ if it overwrites its $v[o]$ and $q[o]$
-with $v$ and $t$ conditioned on $t$ being larger than $q[o]$.
+\timestamp{} $q$ for an object $o$ if it overwrites its $v[o]$ and $q[o]$
+with $v$ and $q$ conditioned on $q$ being larger than $q[o]$.
 
 The read, write, and rmw protocols are driven by logical coordinators. We assume that
 a coordinator has a unique \textit{identifier} that it can use to distinguish its operations
@@ -313,10 +309,8 @@ $\tau_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
 While \timestamp{}s enable modularity of the consensus protocol underlying the
 rmw protocol, we do not have a black-box approach for incorporating any consensus
 protocol into \sys{}. Because the focus of this work is replication over wide-area
-networks, we describe the rmw protocol using EPaxos~\cite{epaxos} as the base consensus
-protocol. \mbtext{We have separately explored the modifications necessary to use single-decree
-Paxos and believe that a similar set of
-modifications would work for MultiPaxos.}{}\mb{too mushy}
+networks, we describe how we modified EPaxos~\cite{epaxos} to work within the rmw protocol.
+protocol.
 
 \paragraph{EPaxos.} To provide the four properties using EPaxos as the base consensus protocol, we
 make the following modifications:
