@@ -154,7 +154,6 @@ are highly skewed if and only if their conflict percentage is high.
 \subsection{Tail Latency}
 \label{sec:varying-conflicts}
 
-\newlength{\graphwidth}
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
     \global\graphwidth=\linewidth
@@ -420,10 +419,13 @@ replicas in the intersections of their fast quorums in different orders.
 %client to leader (IR to CA) plus the RTT from leader to its nearest quorum (CA and VA)
 %is more than 2 RTT to the IR's nearest quorum (IR and VA).
 
-\paragraph{RMWs are slow in \sys{}.} The rmw protocol in \sys{} requires
-3 RTT to the nearest quorum in the common case, but can take more round trips
-when concurrent rmws access the same object. This should happen rarely
-in practice because large scale web applications use rmws sparingly~\cite{ccra}.
+\paragraph{RMWs are fast in \sys{}.}
+Because large scale web applications use rmws sparingly~\cite{ccra}, \sys{}
+uses the broadcast optimization at low cost to throughput to achieve 1 RTT
+rmws when there are no conflicts. While \sys{} must still block the execution
+of rmws until all dependencies have been received and executed, \sys{} experiences
+significantly less blocking than EPaxos. This is because writes do not need to
+be recorded as dependencies in \sys{}'s rmw protocol, but do need to in EPaxos.
 %Figures~\ref{fig:read-write-rmw-rmws}
 %and~\ref{fig:read-write-rmw-rmws-5-repl} demonstrate how clients in each
 %region experience higher latency with \sys{}-Lin and \sys{}-RS than with MultiPaxos.
@@ -434,7 +436,7 @@ in practice because large scale web applications use rmws sparingly~\cite{ccra}.
 EPaxos dominates \sys{} for write latency. For $n=3$, the p50 write latency
 of \sys{} is $72\,$ms higher and the p99 write latency is $89\,$ms
 higher than EPaxos. The p50 rmw latency of \sys{}
-is $89\,$ms higher and the p99 latency is $9\,$ms lower
+is $X\,$ms lower and the p99 latency is $Y\,$ms lower
 than the corresponding latencies of EPaxos.
 
 \subsection{Tail at Scale}
