@@ -8,7 +8,7 @@
 \begin{lemma}
   \label{lemma:rmw-monotonic-tag}
   Consider two read-modify-writes $rmw_1$ and $rmw_2$ such that $rmw_2$ is executed
-  immediately after $rmw_1$ in the EPaxos execution order. Then $\tau_{rmw_1} < \tau_{rmw_2}$.
+  immediately after $rmw_1$ in the EPaxos execution order. Then $q_{rmw_1} < q_{rmw_2}$.
 \end{lemma}
 
 \begin{lemma}
@@ -23,17 +23,18 @@
 
     Let $Q$ be the quorum of at least $\lfloor\frac{n}{2}\rfloor + 1$ replicas
     from which the base update of a read-modify-write is computed. Then consider
-    any other quorum $Q'$. By the modifications to EPaxos, the qstamp $\tau_{base}$
-    of the base update for $rmw$ is chosen to be $\max_{s\in Q} \tau_s$ where
-    $\tau_s$ is the qstamp at replica $s$ that is used in the computation.
-    Lemma~\ref{lemma:monotonic-tags} implies that $\tau_s$ is larger than $\tau_s[o]$
-    for each replica $s$ when $rmw$ is invoked. Thus, $\max_{s\in Q} \tau_s \geq \max_{s\in Q} \tau_s[o]$. 
-    Further, $\max_{s\in Q} \tau_s[o] \geq \min_{s\in Q\cap Q'} \tau_s[o] \geq
-    \min_{s\in Q'} \tau_s[o]$. This implies that $\tau_{base} \geq \min_{s\in Q'} \tau_s[o]$
+    any other quorum $Q'$. By the modifications to EPaxos, the qstamp $q_{base}$
+    of the base update for $rmw$ is chosen to be $\max_{s\in Q} q_s$ where
+    $q_s$ is the qstamp from replica $s$ that is used in the computation and
+    $q_s \geq q_s[o]$ when $rmw$ was invoked.
+    Thus, $\max_{s\in Q} q_s \geq \max_{s\in Q} q_s[o]$. 
+    Further, $\max_{s\in Q} q_s[o] \geq \min_{s\in Q\cap Q'} q_s[o] \geq
+    \min_{s\in Q'} q_s[o]$. This implies that $q_{base} \geq \min_{s\in Q'} q_s[o]$
     for any quorum $Q'$.
 
-    Lemma~\ref{lemma:unwritten} implies that the qstamp $\tau_{rmw}$ assigned to $rmw$
-    is larger than the base qstamp $\tau_{base}$.
+    An $rmw$ is assigned a \timestamp{} that is larger than the maximum of its base
+    $q_{base}$ and the $\textit{prevBaseUpdate[o].q}$ when it was executed. This implies
+    that $q_{rmw} \geq \min_{s \in Q'} q_s[o]$.
   \end{proof}
 \end{lemma}
 
@@ -42,9 +43,9 @@
   \begin{proof}
     A read-modify-write $rmw$ only completes when every replica in some quorum
     $Q\in\mathbb{Q}$ has executed it. In executing a $rmw$, a replica $s$ applies
-    the tag $\tau_{rmw}$ of the $rmw$ by overwriting its tag $\tau_s[o]$ for the
-    targeted object $o$ if $\tau_{rmw}$ is greater than $\tau_s[o]$. This implies
-    that every replica in $Q$ will have a tag greater than or equal to $\tau_{rmw}$
+    the tag $q_{rmw}$ of the $rmw$ by overwriting its tag $q_s[o]$ for the
+    targeted object $o$ if $q_{rmw}$ is greater than $q_s[o]$. This implies
+    that every replica in $Q$ will have a tag greater than or equal to $q_{rmw}$
     when $rmw$ completes.
   \end{proof}
 \end{lemma}
@@ -59,19 +60,19 @@
     sequence of zero or more read-modify-writes to $o$ that are executed serially
     between $rmw'_1$ and $rmw'_n$. We prove the thesis by induction.
 
-    Base case: $\tau_{rmw'_1} < \tau_{rmw'_2}$. Since $rmw'_2$ is executed immediately
+    Base case: $q_{rmw'_1} < q_{rmw'_2}$. Since $rmw'_2$ is executed immediately
     after $rmw'_1$, the base update for $rmw'_2$ is chosen as the value with
-    the larger qstamp between $\tau_{rmw'_1}$ and $rmw'_2$'s committed base update
-    $\tau_{base}$. If $\tau_{rmw'_1} > \tau_{base}$, then the qstamp assigned to
-    $rmw'_2$ is $\tau_{rmw'_2} = (ts_{rmw'_1}, id_{rmw'_1}, rmwc_{rmw'_1} + 1) > \tau_{rmw'_1}$.
-    Otherwise, $\tau_{rmw'_2} = (ts_{base}, id_{base}, rmwc_{base} + 1) > \tau_{base} > \tau_{rmw'_1}$.
-    In either case, $\tau_{rmw'_2} > \tau_{rmw'_1}$.
+    the larger qstamp between $q_{rmw'_1}$ and $rmw'_2$'s committed base update
+    $q_{base}$. If $q_{rmw'_1} > q_{base}$, then the qstamp assigned to
+    $rmw'_2$ is $q_{rmw'_2} = (ts_{rmw'_1}, id_{rmw'_1}, rmwc_{rmw'_1} + 1) > q_{rmw'_1}$.
+    Otherwise, $q_{rmw'_2} = (ts_{base}, id_{base}, rmwc_{base} + 1) > q_{base} > q_{rmw'_1}$.
+    In either case, $q_{rmw'_2} > q_{rmw'_1}$.
 
-    Inductive step: $\tau_{rmw'_i} < \tau_{rmw'_{i+1}}$. The proof is the same as
+    Inductive step: $q_{rmw'_i} < q_{rmw'_{i+1}}$. The proof is the same as
     the base case.
 
-    The inductive proof implies that $\tau_{rmw_1} < \tau_{rmw_2}$, which implies
-    that $\tau_{rmw_1} \neq \tau_{rmw_2}$.
+    The inductive proof implies that $q_{rmw_1} < q_{rmw_2}$, which implies
+    that $q_{rmw_1} \neq q_{rmw_2}$.
   \end{proof}
 \end{lemma}
 

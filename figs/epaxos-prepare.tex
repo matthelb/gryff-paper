@@ -1,0 +1,8 @@
+\DontPrintSemicolon
+\If{$\textit{epoch}.b.Q$ is larger than the most recent ballot number $\textit{epoch}.x.Y$
+    accepted for instance $L.i$}{
+  \textbf{send} $\textit{PrepareOK}(\mathrm{cmds}_R[s][i],\textit{epoch}.x.Y,L.i)$ to $s$
+}
+\Else{
+  \textbf{send} $\textit{NACK}$ to $s$
+}

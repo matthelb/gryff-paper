@@ -1,4 +1,5 @@
 \DontPrintSemicolon
-\When{receive $\textit{Write2}(o,v,\tau)$ from $s$}{
+\When{receive $\textit{Write2}(o,v,q)$ from $s$}{
+$\textsc{Apply}(o,v,q)$\; \label{lst:line:write-replica-2-apply}
 \textbf{send} $\textit{Write2Reply}$ to $s$\;
 }

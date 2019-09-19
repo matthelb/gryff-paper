@@ -32,15 +32,16 @@ replicas in a particular quorum system and the size of such a set.
 \section{Unifying RMWs \& Reads/Writes}
 
 \paragraph{Routing everything through consensus.} A natural way to implement
-this programming model in a distributed system is to
+the shared object programming model in a distributed system is to
 use state machine replication~\cite{smrschneider} via consensus. Reads, writes, and rmws
 are deterministic commands that observe and update the state machine
 representing the collection of shared objects.
 
 While this approach is reasonable, it suffers from the theoretical limitations
 of consensus: operations have unbounded latency. Furthermore, the drawbacks
-are not solely theoretical. In practice, we observe that treating reads, writes,
-and rmws as equals by encapsulating them in generic state machine replication
+are not solely theoretical. In practice, we observe that not distinguishing
+between reads, writes,
+and rmws by encapsulating them in generic state machine replication
 commands couples the more complex ordering constraints of rmws with the ordering
 of reads and writes.
 
@@ -63,7 +64,7 @@ of reads and writes.
   \label{fig:order}
 \end{figure}
 
-Figure~\ref{fig:order} demonstrates this phenonmenon. Consider the execution in
+Figure~\ref{fig:order} demonstrates these different constraints. Consider the execution in
 Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to the
 same object concurrently. Linearizability
 stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
@@ -100,7 +101,7 @@ first to observe that the natural way of implementing this
 programming model incurs performance overheads. Many state machine replication
 systems contain optimizations for read-only~\cite{pbft,raft} and
 write-only~\cite{epaxos} operations that, on an intuitive level, order reads or
-writes by inserting them at the appropriate places in the total order of rmws
+writes by inserting them at the appropriate positions in the total order of rmws
 maintained by the state machine replication protocol.
 
 For example, in PBFT~\cite{pbft}, replicas handle read-only requests by
@@ -120,7 +121,7 @@ unusually slow.
 \section{\sys{}'s Ordering Mechanism}
 \label{sec:secret}
 
-These observations motivate our decision to instead support this programming
+These observations motivate our decision to instead support the shared object programming
 model by using a shared register protocol to efficiently order reads and writes
 and inserting rmws into the resulting ordering. This design allows reads and
 writes to enjoy the performance benefits of using a less powerful protocol:
@@ -128,18 +129,18 @@ namely, read and write latency is bounded and control flow is limited to fewer
 and simpler paths.
 
 However, shared register ordering mechanisms implicitly allow updates to be
-arbitrarily re-ordered. Consider the multi-writer variant~\cite{lyncmwmr} of the
-seminal ABD shared register protocol~\cite{abd}. Each write $w$ is assigned a \emph{tag}
+arbitrarily re-ordered. Consider the multi-writer variant~\cite{lynchmwmr} of ABD.
+Each write $w$ is assigned a \emph{tag}
 $\tau_w = (\textit{ts},\textit{id})$ where $\tau_w.\textit{ts}$ is a logical timestamp
 and $\tau_w.\textit{id}$ is the unique identifier of the coordinator of $w$.
 Writes are ordered lexicographically by their tags such that $w_1$ is ordered
 before $w_2$ if and only if $\tau_{w_1}.\textit{ts} < \tau_{w_2}.\textit{ts}$ or
 $\tau_{w_1}.\textit{ts} = \tau_{w_2}.\textit{ts}$ and $\tau_{w_1}.\textit{id} <
 \tau_{w_2}.\textit{id}$. Writes concurrent with each other may be assigned the
-same logical timestamp in their tags, so the coordinators' unique identifiers
+same logical timestamp, so the coordinators' unique identifiers
 act as a tiebreaker to determine an ordering. Arbitrary re-ordering of concurrent
-writes by coordinator identifier is safe because, as shown in the example from
-earlier, the result of a write does not depend on the preceding operation.
+writes by coordinator identifier is safe because
+the result of a write does not depend on the preceding operation.
 
 In contrast, rmws cannot be arbitrarily re-ordered. One solution is to enforce
 this at the protocol level: if a write $w_1$ with $\tau_{w_1} = (2,0)$ is concurrent
@@ -158,7 +159,7 @@ a tag that immediately succeeds the tag of its base update. Then by definition
 of the space of all tags, no tag (re: update) can exist between the rmw and its
 base.
 
-The problem, thus, the problem at the protocol level becomes enforcing this
+The problem at the protocol level, thus, becomes enforcing this
 requirement on the assignment of tags to rmws instead of on preventing other
 updates from being assigned in between tags.
 
@@ -175,8 +176,8 @@ between $rmw$ and the preceding operation because no \timestamp{} exists
 between $q_{rmw}$ and $q_u$.
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
-is assigned \timestamp~$(1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_2$
-will assign $rmw$ \timestamp~$(1,1,1)$. Concurrently, $c_3$ will assign $w_2$
+is assigned \timestamp~$(1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_3$
+will assign $rmw$ \timestamp~$(1,1,1)$. Concurrently, $c_2$ will assign $w_2$
 \timestamp~$(2,2,0)$. The lexicographical ordering of the \timestamp{}s of these
 three operations matches the desired ordering of the operations based on the
 linearizability constraints and the semantic constraints.
@@ -185,7 +186,7 @@ linearizability constraints and the semantic constraints.
 
 \section{\sys{} Protocol}
 \label{sec:proto}
-\sys{} implements a collection of shared objects (\S\ref{subsec:model}) with
+\sys{} implements a collection of shared objects (\S\ref{sec:model}) with
 the following properties:
 \paragraph{Linearizability:}{a legal total order of operations exists such
 that if operation $a$ completes before operation $b$ is invoked, $a$ is
@@ -340,7 +341,8 @@ make the following modifications:
 \noindent We highlight the modifications to the EPaxos fast path in
 Algorithms~\ref{alg:epaxos-coordinate} and~\ref{alg:epaxos-preaccept}. Because
 these modifications do not modify the control flow of EPaxos, the proof of
-correctness~\cite{epaxostr} is not affected.
+correctness~\cite{epaxostr} is not affected. Note that the slow path, recovery
+path, and execution algorithm are not shown.
 
 These modifications to EPaxos guarantee the four generic properties from the
 beginning this subsection (\S\ref{subsec:rmw}). We prove this formally in
@@ -400,9 +402,9 @@ intuition for our design choices.
 
 \subsection{Correctness}
 \label{subsec:correctness}
-Again, our technical report contains formal proofs of the four properties from the beginning
-of this section (\S\ref{sec:proto}), but we give an informal proof of \textbf{Linearizability}
-here to provide intuition for our design choices.
+Again, Appendix~\ref{appendix:correctness} contains formal proofs of the correctness properties
+from the beginning of this section (\S\ref{sec:proto}), but we give an informal proof of
+\textbf{Linearizability} here to provide intuition for our design choices.
 
 \begin{proposition}
   \sys{} provides \textbf{Linearizability}.

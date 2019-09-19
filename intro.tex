@@ -129,13 +129,13 @@ allows \sys{} to improve median end-to-end request latency by up to $63\,$ms.
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
   \item A novel mechanism, \timestamp{}s, that enables efficient unification of
-    consensus with shared registers. (\S\ref{sec:ordering})
-  \item The design (\S\ref{sec:proto}) of \sys{} which combines a shared register
+    consensus with shared registers. (\S\ref{sec:secret})
+  \item The design of \sys{} which combines a shared register
     protocol~\cite{lynchmwmr} with EPaxos~\cite{epaxos} to provide reads, writes,
-    and rmws.
-  \item The implementation and evaluation (\S\ref{sec:eval})
+    and rmws. (\S\ref{sec:proto}, \S\ref{sec:proxy})
+  \item The implementation and evaluation
     of \sys{} demonstrating the advantages to latency in a geo-replicated setting
-    that unifying consensus and shared registers provide.
+    that unifying consensus and shared registers provide. (\S\ref{sec:eval})
 \end{itemize}
 
 \wl{Propose making 3rd bullet ``The design, implementation, and evaluation of...'' and cutting the 4th bullet. We just said we did an eval, and I now think of eval as more a necessary thing for the first 3 bullets than a contribution that stands on its own. Plus saves space.

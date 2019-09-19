@@ -9,6 +9,11 @@
 \end{algorithm}
 
 \begin{algorithm}
+  \input{figs/epaxos-coordinate}
+  \label{alg:epaxos-coordinate-appendix}
+\end{algorithm}
+
+\begin{algorithm}
   \input{figs/rmw-server-apply}
   \label{alg:replica-apply}
 \end{algorithm}
@@ -18,6 +23,21 @@
   \input{figs/read-2-recv}
   \input{figs/write-1-recv}
   \input{figs/write-2-recv}
+  \When{receive $\textit{PreAccept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
+  $\hl{$\textit{base}_\gamma$}$,L.i)$ from $s$}{
+    \input{figs/epaxos-preaccept}
+  }
+  \When{receive $\textit{Accept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
+  $\hl{$\textit{base}_\gamma$}$,L.i)$ from $s$}{
+    \input{figs/epaxos-accept}
+  }
+  \When{receive $\textit{Commit}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
+  $\hl{$\textit{base}_\gamma$}$,L.i)$ from $s$}{
+    \input{figs/epaxos-commit}
+  }
+  \When{receive $\textit{Prepare}(\textit{epoch}.b.Q,L.i)$ from $s$}{
+    \input{figs/epaxos-prepare}
+  }
   \label{alg:replica-recv}
   \caption{Replica message handlers.}
 \end{algorithm}
