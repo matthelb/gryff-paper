@@ -38,18 +38,17 @@ sequential consistency, OCCULT~\cite{occult}, COPS~\cite{cops}, and GentleRain~\
 provide causal consistency. ABD-Reg~\cite{vukolicquorums} provides regularity.
 Moreover, some systems provide hybrid consistency: Pileus~\cite{pileus}, Gemini~\cite{redblue},
 and ICG~\cite{incrementalconsistency} allow some operations to be strongly consistent and other operations to be
-weakly consistent. \sys{} with regular sequential consistency is strongly consistent~\cite{vukolicreg},
-though it admits some executions that linearizability would prevent.
+weakly consistent. \sys{} provides linearizabiliy so that developers can more easily reason about
+the order in which their applications' operations will be executed.
 
 \paragraph{Consensus and shared registers.}
 Active Quorum Systems (AQS)~\cite{aqs}, to our knowledge, was the first attempt
-to combine consensus with shared registers. The main technique in AQS for
+to combine consensus with shared registers. We found that AQS~\cite{aqs} allows
+for non-linearizable executions (Appendix~\ref{appendix:aqs-non-linearizable}).
+The main technique in AQS for
 ordering rmws is to direct all rmws through a primary replica for serialization.
-\sys{} allows any replica to act as a coordinator for a rmw, which reduces the
-number of wide-area message delays needed for executing rmws for clients not
-co-located with the AQS primary. AQS also makes weaker assumptions about the
-nature of failures in the system by allowing clients and servers to exhibit Byzantine behavior. Finally,
-\sys{} is implemented and evaluated.
+In contrast, \sys{} uses \timestamp{}s instead of a primary in a consensus protocol to
+unify consensus and shared registers. \sys{} is proven correct, implemented, and evaluated.
 
 Cassandra~\cite{cassandra} provides reads and writes with tunable consistency
 and implements a compare-and-swap for applications that occasionally need

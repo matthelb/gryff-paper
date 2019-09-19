@@ -120,11 +120,11 @@ We implemented \sys{} in the same framework as EPaxos~\cite{epaxos} and
 MultiPaxos~\cite{paxos} and evaluated its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
 and low tail latency for workloads representative of large-scale web
-applications~\cite{ycsb,spanner,facebooktao}.
-\sys{} improves p99 read latency between $0\,$ms and $118\,$ms and p99 rmw latency
-between $X\,$ms and $Y\,$ms relative to EPaxos, but has $72\,$ms higher median
-write latency and $89\,$ms higher p99 write latency. This tradeoff, however,
-allows \sys{} to improve median end-to-end request latency by up to $63\,$ms.
+applications~\cite{ycsb,spanner,facebooktao}. Under typical wide-area latencies
+for inter-continental replication, \sys{} improves p99 read latency by up to $118\,$ms
+and p50 rmw latency by up to $156\,$ms relative to EPaxos, but has up to $72\,$ms higher p50
+write latency and up to $89\,$ms higher p99 write latency. This tradeoff, however,
+allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]

@@ -7,7 +7,7 @@ $\textit{deps}_\gamma \gets \textit{deps}_\gamma \cup \mathrm{Interf}_{R,\gamma}
 }
 $\mathrm{cmds}_R[s][i] \gets (\gamma, \textit{seq}_\gamma,
   \textit{deps}_\gamma, $\hl{$\textit{base}_\gamma$}$, \textbf{pre-accepted})$\;
-\textbf{reply} $\textit{PreAcceptOK}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
+\textbf{send} $\textit{PreAcceptOK}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
   $\hl{$\textit{base}_\gamma$}$,L.i)$ to $s$\;
 \caption{Replica::$\textsc{PreAccept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
   $\hl{$\textit{base}_\gamma$}$,L.i)$ at replica $R$ from $s$}
