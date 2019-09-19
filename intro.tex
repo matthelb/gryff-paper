@@ -98,21 +98,23 @@ registers and consensus allows for non-linearizable~\cite{linearizability}
 executions.
 
 Our key insight is that protocol-level mechanisms for enforcing the interaction
-between reads/writes and rmws are not robust and are difficult to reason about. Instead,
-we argue that the interaction be enforced at a deeper level, within the ordering
-mechanism itself, for simpler reasoning and improved performance isolation. We
-introduce \emph{\timestamp{}s}, a novel ordering mechanism for distributed storage,
-as a demonstration of this insight. \titlecap{\timestamp{}s} allow
+between rmws and reads/writes are not robust and are difficult to reason about. Instead,
+we argue that the interaction be enforced at a deeper level, in the ordering
+mechanism itself, for simpler reasoning and improved performance isolation.
+
+We introduce \emph{\timestamp{}s}, a novel ordering mechanism for distributed storage,
+to leverage this insight. \titlecap{\timestamp{}s} allow
 writes and rmws to concurrently modify the same state without serializing
 through a leader or incurring additional round trips. Reads use \timestamp{}s to
 determine consistent values without interposing on concurrent updates.
 
-\sys{} is our system that implements this ordering mechanism to combine shared
-registers with consensus. It is the first such system to be proven correct,
-implemented, and empirically evaluated. \sys{} leverages a multi-writer variant~\cite{lyncrmwmr}
+\sys{} (\textbf{T}he \textbf{U}nification of e\textbf{P}axos \textbf{A}nd \textbf{Q}uorum-based
+shared registers) is our system that implements this ordering mechanism to achieve
+unification. It is the first such system to be proven correct,
+implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr}
 of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos} for
 rmws. In addition to the challenges associated with unifying these protocols,
-we introduce several optimizations to the protocols that further rein in tail
+we introduce several optimizations that further rein in tail
 latency by reducing the frequency of operations taking multiple wide-area round
 trips.
 

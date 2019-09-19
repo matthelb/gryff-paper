@@ -29,9 +29,10 @@ the objects in the collection. A \emph{quorum system} $\mathbb{Q}
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 replicas in a particular quorum system and the size of such a set.
 
-\section{Unifying RMWs \& Reads/Writes}
+\section{Challenges of Unification}
+\label{sec:challenge}
 
-\paragraph{Routing everything through consensus.} A natural way to implement
+\paragraph{Consensus for all operations.} A natural approach to implement
 the shared object programming model in a distributed system is to
 use state machine replication~\cite{smrschneider} via consensus. Reads, writes, and rmws
 are deterministic commands that observe and update the state machine
@@ -97,8 +98,8 @@ Figure~\ref{fig:rmw-order} because of the gap between shared registers and
 consensus~\cite{herlihywaitfree}.
 
 \paragraph{Inserting reads/writes into the consensus order.} We are not the
-first to observe that the natural way of implementing this
-programming model incurs performance overheads. Many state machine replication
+first to observe that the natural approach to implement this programming model
+incurs performance overheads. Many state machine replication
 systems contain optimizations for read-only~\cite{pbft,raft} and
 write-only~\cite{epaxos} operations that, on an intuitive level, order reads or
 writes by inserting them at the appropriate positions in the total order of rmws
@@ -112,58 +113,58 @@ constraining reads to the order induced by the message log, read liveness still
 depends on the liveness of operations routed through the full protocol.
 
 Another common optimization that inserts reads into the total order from a
-state machine replication protocol is read leases~\cite{paxosquorumleases}.
-However, similar to the read-only optimization in PBFT, reads using these mechanisms
-still inherit the performance limitations of consensus. Moreover, read leases
-can temporarily eliminate write availability when replicas fail or become
-unusually slow.
+state machine replication protocol is read leases~\cite{leases,paxosquorumleases}.
+However, similar to the read-only optimization in PBFT, reads using these
+mechanisms still inherit the performance limitations of consensus. For example,
+in Paxos Quorum Leases lease configurations are agreed on using Paxos. Furthermore,
+read leases can temporarily eliminate write availability when replicas fail or
+become unusually slow.
 
-\section{\sys{}'s Ordering Mechanism}
+\section{\titlecap{\timestamp{}s} for Correct Ordering}
 \label{sec:secret}
-
-These observations motivate our decision to instead support the shared object programming
-model by using a shared register protocol to efficiently order reads and writes
-and inserting rmws into the resulting ordering. This design allows reads and
-writes to enjoy the performance benefits of using a less powerful protocol:
-namely, read and write latency is bounded and control flow is limited to fewer
-and simpler paths.
+The challenges outlined in Section~\ref{sec:challenge} motivate our decision to
+instead support the shared object programming model by using a shared register
+protocol to efficiently order reads and writes and inserting rmws into the
+resulting ordering. This design allows reads and writes to enjoy the performance
+benefits of using a less powerful protocol: namely, read and write latency is
+bounded and control flow is limited to fewer and simpler paths.
 
 However, shared register ordering mechanisms implicitly allow updates to be
 arbitrarily re-ordered. Consider the multi-writer variant~\cite{lynchmwmr} of ABD.
 Each write $w$ is assigned a \emph{tag}
-$\tau_w = (\textit{ts},\textit{id})$ where $\tau_w.\textit{ts}$ is a logical timestamp
-and $\tau_w.\textit{id}$ is the unique identifier of the coordinator of $w$.
+$t_w = (\textit{ts},\textit{id})$ where $t_w.\textit{ts}$ is a logical timestamp
+and $t_w.\textit{id}$ is the unique identifier of the coordinator of $w$.
 Writes are ordered lexicographically by their tags such that $w_1$ is ordered
-before $w_2$ if and only if $\tau_{w_1}.\textit{ts} < \tau_{w_2}.\textit{ts}$ or
-$\tau_{w_1}.\textit{ts} = \tau_{w_2}.\textit{ts}$ and $\tau_{w_1}.\textit{id} <
-\tau_{w_2}.\textit{id}$. Writes concurrent with each other may be assigned the
+before $w_2$ if and only if $t_{w_1}.\textit{ts} < t_{w_2}.\textit{ts}$ or
+$t_{w_1}.\textit{ts} = t_{w_2}.\textit{ts}$ and $t_{w_1}.\textit{id} <
+t_{w_2}.\textit{id}$. Writes concurrent with each other may be assigned the
 same logical timestamp, so the coordinators' unique identifiers
 act as a tiebreaker to determine an ordering. Arbitrary re-ordering of concurrent
 writes by coordinator identifiers is safe because
 the result of a write does not depend on the preceding operation.
 
 In contrast, rmws cannot be arbitrarily re-ordered. One solution is to enforce
-this at the protocol level: if a write $w_1$ with $\tau_{w_1} = (2,0)$ is concurrent
-with a rmw $rmw$ that reads a write $w_2$ with $\tau_{w_2} = (1,0)$, then
-$w_1$ must not be allowed to complete with $\tau_{w_1}$. This approach is
+this at the protocol level: when the protocol assigns a tag $t_{rmw}$ to a rmw
+that reads some write with tag $t_w$, the protocol prevents  writes or rmws from
+being assigned tags between $t_{rmw}$ and $t_w$. This approach is
 simple to describe, but hard to reason about. The only attempt to combine shared
-registers and consensus of which we are aware, AQS~\cite{aqs}, uses this approach.
-AQS fails to prevent writes from appearing in between rmws and the writes that
-rmws read. We describe a non-linearizable execution of AQS in Appendix~\ref{appendix:aqs-non-linearizable}.
+registers and consensus of which we are aware, AQS~\cite{aqs}, uses this approach,
+but the protocol allows non-linearizable executions. We describe one such execution
+of AQS in Appendix~\ref{appendix:aqs-non-linearizable}.
 
-Instead, we make a simple, but powerful observation that rmw anti-dependency
-can be implicitly encoded deeper than at the protocol level and in the ordering
-mechanism itself. In the total ordering of the countable set of tags that a
-shared register ordering mechanism provides, we require that a rmw is assigned
-a tag that immediately succeeds the tag of its base update. Then the by definition
-of the space of all tags, no tag (re: update) can exist between the rmw and its
-base.
+Instead, we make a simple, but powerful, observation that the rmw constraint
+can be enforced deeper than at the protocol level, in the ordering
+mechanism itself. In the total ordering on the countable set of tags that a
+shared register ordering mechanism provides, if a rmw is assigned
+a tag that immediately succeeds the tag of its base update, then by definition
+of the total ordering on all tags, no tag can exist between the rmw and its
+base. Thus, it is impossible for an update to be inserted between a rmw
+and the update it reads.
 
-The problem at the protocol level, thus, becomes enforcing this
-requirement on the assignment of tags to rmws instead of preventing other
-updates from being assigned in between tags. \ac{Is this sentence intended to be a stand-alone paragraph?}
-
-We accomplish this using \emph{\timestamp{}s}. A \timestamp{} is a tuple
+The problem at the protocol level then becomes enforcing this
+requirement on the assignment of tags to rmws instead of on preventing other
+updates from being assigned in between tags. We accomplish this using
+\emph{\timestamp{}s}. A \timestamp{} is a tuple
 with three fields: a logical timestamp $ts$, a coordinator identifier $id$, and
 a rmw counter $rmwc$. The fields encode ordering constraints between operations
 via a lexicographical comparison where $rmwc$ is the lowest order field.
@@ -176,11 +177,10 @@ between $rmw$ and the preceding operation because no \timestamp{} exists
 between $q_{rmw}$ and $q_u$.
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
-is assigned \timestamp~$(1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_3$
-will assign $rmw$ \timestamp~$(1,1,1)$. Concurrently, $c_2$ will assign $w_2$
-\timestamp~$(2,2,0)$. The lexicographical ordering of the \timestamp{}s of these
-three operations matches the desired ordering of the operations based on
-linearizability and semantic constraints.
+is assigned \timestamp~$q_{w_1} = (1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_3$
+will assign $rmw$ \timestamp~$q_{rmw} = (1,1,1)$. Based on the lexicographical ordering of
+\timestamp{}s, there does not exist a \timestamp{} $q$ such that $q_{w_1} < q < q_{rmw}$,
+so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $rmw$.
 
 \wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
@@ -294,7 +294,7 @@ four generic properties that the rmw protocol must provide to ensure the system'
 correctness.
 
 \paragraph{Freshness:} For all quorums $Q \in \mathbb{Q}$, a read-modify-write
-$rmw$ is assigned a qstamp $\tau_{rmw}$ larger than the minimum qstamp in $Q$
+$rmw$ is assigned a qstamp $t_{rmw}$ larger than the minimum qstamp in $Q$
 when $rmw$ is invoked.
 \paragraph{Propagation:} When a $rmw$ for an object $o \in O$ completes, there
 exists a quorum $Q \in \mathbb{Q}$ such that the \timestamp{} at each replica
@@ -302,8 +302,8 @@ $s \in Q$ is greater than or equal to the \timestamp{} assigned to $rmw$.
 \paragraph{Uniqueness:} No two rmws $rmw_1$ and $rmw_2$ for the same object
 $o \in O$ are assigned the same \timestamp{}.
 \paragraph{Legality:} A $rmw$ that observes an update $u$ with \timestamp{}
-$\tau_u = (ts_u, id_u, rmwc_u)$ is assigned the \timestamp{}
-$\tau_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
+$q_u$ is assigned the \timestamp{}
+$q_{rmw} = (q_u.ts, q_u.id, q_u.rmwc + 1)$.
 
 %Note that the intersection \textbf{Uniqueness} and \textbf{Legality} can only
 %be provided by a consensus protocol.
