@@ -13,6 +13,6 @@ set style line 1 linetype 1 linecolor "red" linewidth 4 ps 3
 set style line 2 linetype 1 linecolor "green" linewidth 4 ps 3
 set style line 3 linetype 1 linecolor "blue" linewidth 4 ps 3
 set output 'tail-at-scale-repl-3.png'
-plot 'multi_paxos-0-0-overall.csv' title 'Multi-Paxos' ls 1 with linespoint, \
-'epaxos-1-0-overall.csv' title 'EPaxos-thrifty' ls 2 with linespoint, \
-'tupaq-2-0-overall.csv' title 'TUPAQ' ls 3 with linespoint
+plot 'multi_paxos-0-0-overall.csv' title 'Multi-Paxos' ls 1 with linespoints, \
+'epaxos-1-0-overall.csv' title 'EPaxos-thrifty' ls 2 with linespoints, \
+'tupaq-2-0-overall.csv' title 'TUPAQ' ls 3 with linespoints
