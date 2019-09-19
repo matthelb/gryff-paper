@@ -10,11 +10,11 @@ We present the design, implementation, and evaluation of \sys{}, a system that o
 strong consistency and low tail latency by unifying consensus with shared register
 protocols. \sys{} uses \timestamp{}s to allow reads and writes to be correctly
 ordered without incurring unnecessary constraints from interactions with stronger
-synchronization primitives. Our evaluation shows that \sys{} improves 99th percentile read latency between
-$0\,$ms and $118\,$ms relative to EPaxos, but has $72\,$ms higher median write latency and $89\,$ms higher
-p99 write latency. This tradeoff, however, allows \sys{} to improve median
-end-to-end request latency by up to $63\,$ms.
-
+synchronization primitives. Under typical wide-area latencies
+for inter-continental replication, \sys{} improves p99 read latency by up to $118\,$ms
+and p50 rmw latency by up to $156\,$ms relative to EPaxos, but has up to $72\,$ms higher p50
+write latency and up to $89\,$ms higher p99 write latency. This tradeoff, however,
+allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
 
 \wl{I commented out the line about the evaluation.  Let's leave that out of what's in HotCRP until you have the results.}
 \wl{IamChristopher: How do you know that most of the gains are not just from providing weaker consistency? Can you realize most by doing that rather than the extra stuff TUPAQ does? Also, is sequential consistency really "strong consistency"?}
