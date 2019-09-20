@@ -112,7 +112,6 @@ determine consistent values without interposing on concurrent updates.
 shared registers) is our system that implements this ordering mechanism to achieve
 unification. It is the first such system to be proven correct,
 implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr}
->>>>>>> 3c0611bd92cbbdc774817f3b3d832cde0233a539
 of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos} for
 rmws. In addition to the challenges associated with unifying these protocols,
 we introduce several optimizations that further rein in tail
