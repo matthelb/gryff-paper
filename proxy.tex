@@ -48,6 +48,7 @@ replicas in the first phase before deciding how to proceed.
   versus EPaxos in \sys{}. The broadcast optimization combines the $\textit{PreAcceptReply}$
   and $\textit{Commit}$ messages from canonical EPaxos to reduce latency.}
   \label{fig:epaxos-broadcast}
+  \vspace{-2.5ex}
 \end{figure*}
 
 \paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
@@ -116,7 +117,7 @@ the quorum always has the same state at the end of the first phase.
 
 In canonical EPaxos, a client can be notified of the completion of its rmw request
 once a single replica executes the rmw and obtains the result. In contrast, a quorum
-of replicas must execute a rmw in \sys{} before the request can be acknowledged.
+must execute a rmw in \sys{} before the request can be acknowledged.
 The difference is due to how reads are handled: canonical EPaxos requires reads to
 go through the same consensus protocol to obtain a consistent result
 whereas \sys{} allows reads to directly read the state from a quorum.
@@ -136,7 +137,7 @@ replicas to reduce the number of one-way message delays. This increases the numb
 of message processed by each replica in the system, which in turn reduces the
 overall throughput.
 
-However, if this optmization is only applied to the rmw protocol in \sys{} and
+However, if this optimization is only applied to the rmw protocol in \sys{} and
 there are relatively few rmws, then the overall impact on
 system throughput is negligible. Thus, \sys{} can improve its rmw latency to
 1.5 RTT when there are no concurrent rmws and 2.5 RTT otherwise.

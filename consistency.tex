@@ -156,7 +156,7 @@ In \sys{} with linearizability, the collection of objects can be partitioned
 across multiple instances of the system to support collections whose aggregate
 sizes do not fit on a single machine. Sharding a collection as such does not
 break linearizability because linearizability is a \emph{local} property~\cite{linearizability}, meaning
-the system as a whole is linearizable when each consituent is linearizable.
+the system as a whole is linearizable when each constituent is linearizable.
 
 Regular sequential consistency is not local, so the same partitioning strategy
 would not immediately imply that regular sequential consistency is maintained

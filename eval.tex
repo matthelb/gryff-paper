@@ -15,10 +15,9 @@ geo-replicated, large scale web applications, we ask:
 \end{itemize}
 \noindent
 
-We find that, under typical wide-area latencies
-for inter-continental replication, \sys{} improves p99 read latency by up to $118\,$ms
+We find that, under typical WAN latencies, \sys{} improves p99 read latency by up to $118\,$ms
 and p50 rmw latency by up to $156\,$ms relative to EPaxos, but has up to $72\,$ms higher p50
-write latency and up to $89\,$ms higher p99 write latency. This tradeoff, however,
+write latency and up to $89\,$ms higher p99 write latency. This tradeoff
 allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
 
 \wl{This should include some takeaway numbers for reviewers/readers to remember and include in their paper summaries/reviews.}
@@ -177,12 +176,12 @@ are highly skewed if and only if their conflict percentage is high.
 \end{figure*}
 \begin{figure}[h]
   \centering
-  \begin{subfigure}[b]{0.75\columnwidth}
+  \begin{subfigure}[b]{0.7\columnwidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads}
   \end{subfigure}
-  \begin{subfigure}[b]{0.75\columnwidth}
+  \begin{subfigure}[b]{0.7\columnwidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes}
@@ -203,6 +202,7 @@ The object can only be returned to the end-user once all of these sub-requests
 complete, so the median latency experienced by the end-user is dictated by the
 tail of the latency distribution for operations to these storage services.
 
+\vspace{-2ex}
 \subsubsection{Varying Conflict Percentage}
 \label{sec:actual-varying-conflicts}
 To understand the read tail latency of \sys{} and the baselines, we use a variant of
@@ -263,8 +263,9 @@ with the leader, operations take two wide-area round trips.
 
 \sys{} improves 99th percentile read latency between $0\,$ms and $118\,$ms relative to
 EPaxos for low and high conflict percentages and $136\,$ms relative to MultiPaxos.
-
+\vspace{-2ex}
 \subsubsection{Varying Write Percentage}
+
 While \sys{}'s read tail latency is low for read-heavy workloads, we also
 quantify the tail latency under balanced and write-heavy workloads. To do so,
 we fix the conflict percentage at 2\% and measure the 99th percentile latency
@@ -334,13 +335,13 @@ commits writes through the same path regardless of conflicting operations.
 %(Figure~\ref{fig:varying-write-writes}) because \sys{} clients must wait 2 RTT
 %to VA ($176\,$ms).
 
-\paragraph{EPaxos reads slow down, writes still fast.} As the write percentage
-increases, the probability that a read obtains a dependency on a write increases
+\paragraph{EPaxos reads slow down.} With increasing write percentage, the chance
+that a read obtains a dependency increases
 even with a fixed conflict percentage (Figure~\ref{fig:varying-write-reads}).
-Unlike reads, writes do not need to be executed before they complete, so they
+Unlike reads, writes do not need to be executed before they complete, so they still
 complete as soon as they are committed. This only takes 1 RTT in
-EPaxos when $n=3$. EPaxos dominates \sys{} and MultiPaxos for 99th
-percentile write latency (Figure~\ref{fig:varying-write-writes}).
+EPaxos when $n=3$. EPaxos dominates \sys{} and MultiPaxos for p99
+write latency.
 
 \paragraph{Five replica varying write ratio.}
 We run the same workload with $n=5$, but omit the resulting graph due to space constraints.
@@ -434,7 +435,7 @@ is $118\,$ms lower than the corresponding latencies of EPaxos.
 \vspace{-0.5ex}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.75\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
+  \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves end-to-end p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
