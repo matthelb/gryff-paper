@@ -12,8 +12,8 @@ these base protocols that improve latency in both the common case and in the tai
 
 Shared register protocols are often coordinated directly by clients because of the
 robustness to failures that comes with fate sharing between coordinators and clients.
-\sys{}'s read and write protocols coordinate reads and writes through a proxying replica
-in order to improve performance by sharing information for both intra- and inter-operations.
+\sys{}'s read and write protocols coordinate operations through a proxying replica
+to improve performance by sharing information for both intra- and inter-operations.
 This proxying setup is standard in geo-replicated systems because, in the normal case,
 the latency from the extra round trip from a client to its nearest correct replica is
 negligible compared to the latency between machines in separate geographic regions.
@@ -59,7 +59,7 @@ and any single other replica comprise a quorum. This optimization is, in
 some sense, the dual of the optimization that EPaxos~\cite{epaxos} uses to
 always provide one wide-area round trip writes when $n=3$. In both cases, the
 coordinator and the replica in the quorum adopt each other's state so that
-the quorum always contains the same state at the end of the first phase.
+the quorum always has the same state at the end of the first phase.
 
 % TODO: writes can be coordinated by clients to save space on explanation
 %\paragraph{Fault tolerance.} Since coordinators no longer share their fate with
@@ -117,14 +117,14 @@ In canonical EPaxos, a client can be notified of the completion of its rmw reque
 once a single replica executes the rmw and obtains the result. In contrast, a quorum
 of replicas must execute a rmw in \sys{} before the request can be acknowledged.
 The difference is due to how reads are handled: canonical EPaxos requires reads to
-go through the same consensus protocol in order to obtain a consistent result
+go through the same consensus protocol to obtain a consistent result
 whereas \sys{} allows reads to directly read the state from a quorum.
 
 A consequence of waiting for a quorum to execute a rmw before notifying the client
 is that, even when a rmw commits on the fast path and has no unexecuted dependencies,
 the client experiences two wide-area round trips while the \textit{Commit} messages
 arrive at a quorum and the execution acknowledgement messages arrive back at
-the local coordinating replica.
+the local coordinator.
 
 While separating the shared register operations in \sys{} from rmws necessitates
 this extra waiting, it also makes practical a countermeasure that normally would
@@ -136,7 +136,7 @@ of message processed by each replica in the system, which in turn reduces the
 overall throughput.
 
 However, if this optmization is only applied to the rmw protocol in \sys{} and
-there are few rmws relative to reads and writes, then the overall impact on the
+there are relatively few rmws, then the overall impact on
 system throughput is negligible. Thus, \sys{} can improve its rmw latency to
 1.5 RTT when there are no concurrent rmws and 2.5 RTT otherwise.
 

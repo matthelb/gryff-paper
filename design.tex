@@ -74,12 +74,12 @@ with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
 $w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
 
 On the other hand, consider the execution in Figure~\ref{fig:rmw-order}
-involving a rmw. In this execution, $c_2$ writes to an object while $c_3$
+involving a rmw. Here, $c_2$ writes to an object while $c_3$
 concurrently executes a rmw on the same object. Assume that $rmw$ reads $w_1$.
 Then, not only does $rmw$ need to be ordered
-after $w_1$, but no other write may be ordered in between $w_1$ and $rmw$.
+after $w_1$, but no other write may be ordered between $w_1$ and $rmw$.
 This additional constraint is required because a rmw must appear to atomically
-read and update the object based on the value that is read. Thus, only $w_1
+read and update the object based on the value read. Thus, only $w_1
 \rightarrow rmw \rightarrow w_2$ is a valid order.
 
 A SMR protocol that uses consensus can enforce the
@@ -168,7 +168,7 @@ with three fields: a logical timestamp $ts$, a coordinator identifier $id$, and
 a rmw counter $rmwc$. The fields encode ordering constraints between operations
 via a lexicographical comparison where $rmwc$ is the lowest order field.
 
-The coordinator of a $rmw$ that reads some update $u$ and chooses a \timestamp{}
+The coordinator of a $rmw$ reads some update $u$ and chooses a \timestamp{}
 $q_{rmw} = (ts, id, rmwc)$ for $rmw$ where $q_{rmw}.ts = q_u.ts$,
 $q_{rmw}.id = q_u.id$, and $q_{rmw}.rmwc = q_u.rmwc + 1$. By incrementing the
 lowest order field of the \timestamp{}, no other operation can be ordered in
@@ -267,8 +267,8 @@ determines the previous value and \timestamp{} of the object, as in the read pro
 the maximum \timestamp{} returned in the first phase. It then generates a new \timestamp{} by
 incrementing the timestamp of the observed \timestamp{} as the $\textit{ts}$ and using its own
 identifier as the $\textit{id}$
-(Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). The value to be written
-and the new \timestamp{} are persisted by sending \textit{Write2} messages to the
+(Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). The new value
+and \timestamp{} are persisted by sending \textit{Write2} messages to the
 replicas and waiting for a quorum to reply.
 
 \subsection{Read-Modify-Write Protocol}
@@ -380,8 +380,8 @@ intuition for our design choices.
     before $rmw_2$ or vice versa. Without loss of generality, assume the former.
     $rmw_2$ chooses from the maximum of $\textit{prevBaseUpdate}[o]$
     and the base update attribute of $rmw_2$ to determine its \timestamp{} and $\textit{prevBaseUpdate}[o]$ is updated to
-    the larger newly assigned \timestamp{}, $rmw_2$'s \timestamp{} is larger than
-    $rmw_1$'s \timestamp{} by induction. This implies that the \timestamp{}s are
+    the larger newly assigned \timestamp{}. By induction, $rmw_2$'s \timestamp{} is larger than
+    $rmw_1$'s \timestamp{}. This implies that the \timestamp{}s are
     not equal.
   \end{proof}
 \end{proposition}

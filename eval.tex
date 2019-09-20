@@ -68,12 +68,11 @@ allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
 \subsection{Baselines and Implementation}
 We evaluate \sys{} against MultiPaxos and EPaxos.
 MultiPaxos~\cite{paxos}, VR~\cite{vr}, Raft~\cite{raft} and other protocols
-with similar architectures are used in commercial storage systems to provide
+with similar architectures are used in commercial systems to provide
 linearizable replicated storage~\cite{spanner,cockroachdb,etcd,ramcloud}. While
 leader-based protocols have drawbacks
 for geo-replicated storage~(\S\ref{sec:background}), their popularity
-amongst practitioners allows us to evaluate how well \sys{} improves upon
-standard practice.
+allows us to evaluate how much \sys{} improves upon standard practice.
 
 EPaxos~\cite{epaxos}  is the state-of-the-art for geo-replicated storage. All of
 our experiments use the Thrifty optimization for EPaxos, which reduces its fast
@@ -82,10 +81,10 @@ replicas. This comes at the expense of increased latency when the initial fast
 path quorum contains a slow or failed replica, but this should not happen
 frequently.
 
-We implemented \sys{} in Go using the framework from EPaxos to facilitate
+We implemented \sys{} in Go using the framework of EPaxos to facilitate
 apples-to-apples comparisons between protocols. Our \sys{} implementation proxies
 client requests at local replicas but does not include the fault tolerance
-mechanisms for writes. Additionally, we use the existing implementation of MultiPaxos in
+mechanisms for writes. We use the existing implementation of MultiPaxos in
 the framework for our experiments.
 
 \subsection{Experimental Setup}
@@ -123,7 +122,7 @@ the typical round trip times between the corresponding Amazon EC2 availability r
 %scripts, as well as instructions for running experiments, are available on Github. (Link omitted to preserve anonymity.)
 %online at \url{https://github.com/mburke13/tupaq}.
 
-\paragraph{Clients.} For all experiments, we use 32 clients co-located with each replica. This number
+\paragraph{Clients.} For all experiments, we have 32 clients co-located with each replica. This number
 of clients provides enough load on the evaluated protocols to observe the effects of concurrent
 operations from many clients, but only moderately saturates the system. We avoid full saturation
 in order to isolate the protocol mechanisms that affect tail latency from hardware and software
@@ -365,13 +364,12 @@ impacts EPaxos' p99 write latency, which becomes approximately the same as
 \label{sec:read-write-rmw}
 
 We also quantify the latency distributions of write and rmws in \sys{} relative
-to the baselines. For these experiments, we use a variant of the YCSB-A workload
+to that of the baselines. For these experiments, we use a variant of the YCSB-A workload
 with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with 25\% conflicts.
 The balance between reads and writes allows us to observe the effects that
 interleavings of operations with different semantics have on the performance of
-the evaluated protocols. Similarly, the high conflict percentage shows
-how these protocols perform when concurrent operations to the same object
-interleave.
+the evaluated protocols. Similarly, the high conflict percentage demonstrates
+performance when concurrent operations to the same object interleave.
 
 Figure~\ref{fig:read-write-rmw} shows the cumulative distribution functions of
 the latencies for each operation type for $n=3$ replicas. Figure~\ref{fig:read-write-rmw-5-repl}
@@ -476,7 +474,7 @@ increments of $15$. Figure~\ref{fig:tail-at-scale-repl-3} summarizes the results
 \paragraph{Fast reads improve median end-to-end latency.} \sys{}'s median latency is lower than that of
 EPaxos and MultiPaxos when fewer than half of the tail at scale requests are expected to contain a write or
 rmw operation. Even when each tail at scale request ($m=105$) is expected to have at least one write
-operation, \sys{}'s median latency is lower than MultiPaxos and EPaxos because MultiPaxos'
+operation, \sys{}'s median latency is lower because MultiPaxos'
 median client is not co-located with the leader and EPaxos' median latency is influenced
 by the execution delays for reads. Compared to EPaxos' p50 latency, \sys{}'s is up to $59\,$ms lower
 for $n=3$.

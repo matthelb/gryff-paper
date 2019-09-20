@@ -27,8 +27,8 @@ and rmws and only incurs expensive coordination overhead when needed.
 
 ABD~\cite{abd} provides strong consistency for reads and writes with guaranteed termination in
 asynchronous settings. Subsequent work has established the conditions under which atomic register
-protocols can provide fast---i.e. complete in one round of communication---read~\cite{fastreads} or
-write~\cite{fastwrites} operations. \sys{} maintains the performance benefits of
+protocols can provide fast---i.e. complete in one round of communication---reads~\cite{fastreads} or
+writes~\cite{fastwrites}. \sys{} maintains the performance benefits of
 these protocols for reads and writes and incorporates rmws for when application
 developers need stronger synchronization primitives.
 

@@ -41,8 +41,7 @@ Even when a command commits in one round, if it reads state, it may
 need to wait to execute due to in-flight dependencies. For example, a rmw that is
 ordered after a concurrent write to the same object must wait to receive a
 $\textit{Commit}$ message for the write, which may have been sent from a replica
-across the wide-area network, before it can execute the rmw and return the result
-to the client.
+across the wide-area network, before it can execute and return to the client.
 
 % CUT FOR SPACE
 %then before the replica returns
