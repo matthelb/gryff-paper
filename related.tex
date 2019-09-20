@@ -28,9 +28,9 @@ and rmws and only incurs expensive coordination overhead when needed.
 ABD~\cite{abd} provides strong consistency for reads and writes with guaranteed termination in
 asynchronous settings. Subsequent work has established the conditions under which atomic register
 protocols can provide fast---i.e. complete in one round of communication---read~\cite{fastreads} or
-write~\cite{fastwrites} operations. \sys{} builds on the advantages of these protocols for reads and
-writes and incorporates rmws for when application developers need stronger
-synchronization primitives.
+write~\cite{fastwrites} operations. \sys{} maintains the performance benefits of
+these protocols for reads and writes and incorporates rmws for when application
+developers need stronger synchronization primitives.
 
 \paragraph{Weaker semantics for lower latency.} Other geo-replicated systems eschew strong consistency for
 weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts} provides per-timeline
@@ -39,7 +39,7 @@ provide causal consistency. ABD-Reg~\cite{vukolicquorums} provides regularity.
 Moreover, some systems provide hybrid consistency: Pileus~\cite{pileus}, Gemini~\cite{redblue},
 and ICG~\cite{incrementalconsistency} allow some operations to be strongly consistent and other operations to be
 weakly consistent. \sys{} provides linearizabiliy so that developers can more easily reason about
-the order in which their applications' operations will be executed \ac{while providing lower latency in most cases?}.
+the order in which their applications' operations will be executed.
 
 \paragraph{Consensus and shared registers.}
 Active Quorum Systems (AQS)~\cite{aqs}, to our knowledge, was the first attempt
@@ -47,7 +47,7 @@ to combine consensus with shared registers. We found that AQS~\cite{aqs} allows
 for non-linearizable executions (Appendix~\ref{appendix:aqs-non-linearizable}).
 The main technique in AQS for
 ordering rmws is to direct all rmws through a primary replica for serialization.
-In contrast, \sys{} uses \timestamp{}s instead of a primary in a consensus protocol \ac{I think "in a consensus protocol" can be deleted?} to
+In contrast, \sys{} uses \timestamp{}s instead of a primary to
 unify consensus and shared registers. \sys{} is proven correct, implemented, and evaluated.
 
 Cassandra~\cite{cassandra} provides reads and writes with tunable consistency

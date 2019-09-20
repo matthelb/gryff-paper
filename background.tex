@@ -7,9 +7,8 @@
 protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are
 used to ensure the Agreement property of the state machine approach~\cite{smrschneider}
 when implementing fault-tolerant services in wide-area networks~\cite{spanner,cockroachdb,azure,megastore}.
-These protocols provide the abstraction of a single shared command log.
-This supports strong synchronization primitives, e.g., rmws, because
-replicas execute the commands in their logs in order and no two replicas have different
+These protocols provide the abstraction of a shared command log.
+This supports rmws because replicas execute their logs in order and no two replicas have different
 commands assigned to different log positions. In fact, consensus is not only
 sufficient, but necessary to implement rmws~\cite{herlihywaitfree}.
 
@@ -64,7 +63,7 @@ allowing conflicting writes to execute without delay or blocking.
 These properties are essential for systems that need to provide low latency in
 wide-area networks and even more so for systems that need to provide low tail
 latency. However, shared registers are fundamentally weaker than consensus
-protocols \ac{so shared registers ... ?} in shared registers cannot be cleverly leveraged to implement
+protocols in that shared registers cannot be cleverly leveraged to implement
 rmws~\cite{herlihywaitfree}.
 
 \wl{This discusses fundamental tradeoffs, which is cool! But I think you should also discuss *practical* tradeoffs too.  This could be a good place to introduce a motivating example with geo-replicated latency to demonstrate said tradeoffs.  Ideally, such an example would be a running example throughout the paper.}

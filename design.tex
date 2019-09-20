@@ -29,19 +29,19 @@ the objects in the collection. A \emph{quorum system} $\mathbb{Q}
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 replicas in a particular quorum system and the size of such a set.
 
-\section{Unifying RMWs \& Reads/Writes}
+\section{Challenges of Unification}
+\label{sec:challenge}
 
-\paragraph{Routing everything through consensus.} A natural way to implement
+\paragraph{Consensus for all operations.} A natural approach to implement
 the shared object programming model in a distributed system is to
-use state machine replication~\cite{smrschneider} via consensus. Reads, writes, and rmws
+use state machine replication (SMR)~\cite{smrschneider} via consensus. Reads, writes, and rmws
 are deterministic commands that observe and update the state machine
 representing the collection of shared objects.
 
 While this approach is reasonable, it suffers from the theoretical limitations
 of consensus: operations have unbounded latency. Furthermore, the drawbacks
-are not solely theoretical. In practice, we observe that not distinguishing
-between reads, writes,
-and rmws by encapsulating them in generic state machine replication
+are not solely theoretical. In practice, not distinguishing
+between reads, writes, and rmws by encapsulating them in generic state machine replication
 commands couples the more complex ordering constraints of rmws with the ordering
 of reads and writes.
 
@@ -71,7 +71,7 @@ stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
 after $w_1$ completes in real time. Yet, because writes do not depend on their
 preceding operations, there is no stipulation for how $w_2$ and $w_3$ are ordered
 with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
-$w_1 \rightarrow w_3 \rightarrow w_2$ are valid orders.
+$w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
 
 On the other hand, consider the execution in Figure~\ref{fig:rmw-order}
 involving a rmw. In this execution, $c_2$ writes to an object while $c_3$
@@ -82,7 +82,7 @@ This additional constraint is required because a rmw must appear to atomically
 read and update the object based on the value that is read. Thus, only $w_1
 \rightarrow rmw \rightarrow w_2$ is a valid order.
 
-A state machine replication protocol that uses consensus can enforce the
+A SMR protocol that uses consensus can enforce the
 additional constraint in Figure~\ref{fig:rmw-order} because the constraints are
 explicit in a totally ordered log~\cite{paxos,vr,raft} or equivalent data
 structure (e.g., directed graph~\cite{epaxos}). However, explicitly
@@ -97,8 +97,8 @@ Figure~\ref{fig:rmw-order} because of the gap between shared registers and
 consensus~\cite{herlihywaitfree}.
 
 \paragraph{Inserting reads/writes into the consensus order.} We are not the
-first to observe that the natural way of implementing this
-programming model incurs performance overheads. Many state machine replication
+first to observe that the natural approach to implement this programming model
+incurs performance overheads. Many state machine replication
 systems contain optimizations for read-only~\cite{pbft,raft} and
 write-only~\cite{epaxos} operations that, on an intuitive level, order reads or
 writes by inserting them at the appropriate positions in the total order of rmws
@@ -112,58 +112,58 @@ constraining reads to the order induced by the message log, read liveness still
 depends on the liveness of operations routed through the full protocol.
 
 Another common optimization that inserts reads into the total order from a
-state machine replication protocol is read leases~\cite{paxosquorumleases}.
-However, similar to the read-only optimization in PBFT, reads using these mechanisms
-still inherit the performance limitations of consensus. Moreover, read leases
-can temporarily eliminate write availability when replicas fail or become
-unusually slow.
+SMR protocol is read leases~\cite{leases,paxosquorumleases}.
+However, similar to the read-only optimization in PBFT, reads using these
+mechanisms still inherit the performance limitations of consensus. For example,
+in Paxos Quorum Leases lease configurations are agreed on using Paxos. Furthermore,
+read leases can temporarily eliminate write availability when replicas fail or
+become unusually slow.
 
-\section{\sys{}'s Ordering Mechanism}
+\section{\titlecap{\timestamp{}s} for Correct Ordering}
 \label{sec:secret}
-
-These observations motivate our decision to instead support the shared object programming
-model by using a shared register protocol to efficiently order reads and writes
-and inserting rmws into the resulting ordering. This design allows reads and
-writes to enjoy the performance benefits of using a less powerful protocol:
-namely, read and write latency is bounded and control flow is limited to fewer
-and simpler paths.
+The challenges outlined in Section~\ref{sec:challenge} motivate our decision to
+instead support the shared object programming model by using a shared register
+protocol to efficiently order reads and writes and inserting rmws into the
+ordering. This design allows reads and writes to enjoy the performance
+of a less powerful protocol: namely, read/write latency is
+bounded and control flow is limited to fewer and simpler paths.
 
 However, shared register ordering mechanisms implicitly allow updates to be
 arbitrarily re-ordered. Consider the multi-writer variant~\cite{lynchmwmr} of ABD.
 Each write $w$ is assigned a \emph{tag}
-$\tau_w = (\textit{ts},\textit{id})$ where $\tau_w.\textit{ts}$ is a logical timestamp
-and $\tau_w.\textit{id}$ is the unique identifier of the coordinator of $w$.
+$t_w = (\textit{ts},\textit{id})$ where $t_w.\textit{ts}$ is a logical timestamp
+and $t_w.\textit{id}$ is the unique identifier of the coordinator of $w$.
 Writes are ordered lexicographically by their tags such that $w_1$ is ordered
-before $w_2$ if and only if $\tau_{w_1}.\textit{ts} < \tau_{w_2}.\textit{ts}$ or
-$\tau_{w_1}.\textit{ts} = \tau_{w_2}.\textit{ts}$ and $\tau_{w_1}.\textit{id} <
-\tau_{w_2}.\textit{id}$. Writes concurrent with each other may be assigned the
+before $w_2$ if and only if $t_{w_1}.\textit{ts} < t_{w_2}.\textit{ts}$ or
+$t_{w_1}.\textit{ts} = t_{w_2}.\textit{ts}$ and $t_{w_1}.\textit{id} <
+t_{w_2}.\textit{id}$. Writes concurrent with each other may be assigned the
 same logical timestamp, so the coordinators' unique identifiers
 act as a tiebreaker to determine an ordering. Arbitrary re-ordering of concurrent
 writes by coordinator identifiers is safe because
 the result of a write does not depend on the preceding operation.
 
-In contrast, rmws cannot be arbitrarily re-ordered. One solution is to enforce
-this at the protocol level: if a write $w_1$ with $\tau_{w_1} = (2,0)$ is concurrent
-with a rmw $rmw$ that reads a write $w_2$ with $\tau_{w_2} = (1,0)$, then
-$w_1$ must not be allowed to complete with $\tau_{w_1}$. This approach is
+In contrast, rmws cannot be re-ordered. One solution is to enforce
+this at the protocol level: when the protocol assigns a tag $t_{rmw}$ to a rmw
+that reads some write with tag $t_w$, the protocol prevents  writes or rmws from
+being assigned tags between $t_{rmw}$ and $t_w$. This approach is
 simple to describe, but hard to reason about. The only attempt to combine shared
-registers and consensus of which we are aware, AQS~\cite{aqs}, uses this approach.
-AQS fails to prevent writes from appearing in between rmws and the writes that
-rmws read. We describe a non-linearizable execution of AQS in Appendix~\ref{appendix:aqs-non-linearizable}.
+registers and consensus of which we are aware, AQS~\cite{aqs}, uses this approach,
+but the protocol allows non-linearizable executions. We describe such an execution
+in Appendix~\ref{appendix:aqs-non-linearizable}.
 
-Instead, we make a simple, but powerful observation that rmw anti-dependency
-can be implicitly encoded deeper than at the protocol level and in the ordering
-mechanism itself. In the total ordering of the countable set of tags that a
-shared register ordering mechanism provides, we require that a rmw is assigned
-a tag that immediately succeeds the tag of its base update. Then the by definition
-of the space of all tags, no tag (re: update) can exist between the rmw and its
-base.
+Instead, we make a simple, but powerful, observation that the rmw constraint
+can be enforced deeper than at the protocol level, in the ordering
+mechanism itself. In the total ordering on the countable set of tags that a
+shared register ordering mechanism provides, if a rmw is assigned
+a tag that immediately succeeds the tag of its base update, then by definition
+of the total ordering on all tags, no tag can exist between the rmw and its
+base. Thus, it is impossible for an update to be inserted between a rmw
+and the update it reads.
 
-The problem at the protocol level, thus, becomes enforcing this
-requirement on the assignment of tags to rmws instead of preventing other
-updates from being assigned in between tags. \ac{Is this sentence intended to be a stand-alone paragraph?}
-
-We accomplish this using \emph{\timestamp{}s}. A \timestamp{} is a tuple
+The problem at the protocol level then becomes enforcing this
+requirement on the assignment of tags to rmws instead of on preventing other
+updates from being assigned in between tags. We accomplish this using
+\emph{\timestamp{}s}. A \timestamp{} is a tuple
 with three fields: a logical timestamp $ts$, a coordinator identifier $id$, and
 a rmw counter $rmwc$. The fields encode ordering constraints between operations
 via a lexicographical comparison where $rmwc$ is the lowest order field.
@@ -172,15 +172,13 @@ The coordinator of a $rmw$ that reads some update $u$ and chooses a \timestamp{}
 $q_{rmw} = (ts, id, rmwc)$ for $rmw$ where $q_{rmw}.ts = q_u.ts$,
 $q_{rmw}.id = q_u.id$, and $q_{rmw}.rmwc = q_u.rmwc + 1$. By incrementing the
 lowest order field of the \timestamp{}, no other operation can be ordered in
-between $rmw$ and the preceding operation because no \timestamp{} exists
-between $q_{rmw}$ and $q_u$.
+between $rmw$ and the preceding operation.
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
-is assigned \timestamp~$(1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_3$
-will assign $rmw$ \timestamp~$(1,1,1)$. Concurrently, $c_2$ will assign $w_2$
-\timestamp~$(2,2,0)$. The lexicographical ordering of the \timestamp{}s of these
-three operations matches the desired ordering of the operations based on
-linearizability and semantic constraints.
+is assigned \timestamp~$q_{w_1} = (1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_3$
+will assign $rmw$ \timestamp~$q_{rmw} = (1,1,1)$. Based on the lexicographical ordering of
+\timestamp{}s, there does not exist a \timestamp{} $q$ such that $q_{w_1} < q < q_{rmw}$,
+so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $rmw$.
 
 \wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
@@ -192,9 +190,9 @@ the following properties:
 that if operation $a$ completes before operation $b$ is invoked, $a$ is
 before $b$ in the total order.}
 
-\paragraph{Read/Write Liveness:}{every read or write operation invoked by a correct processor eventually completes.}
-\paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system becomes synchronous,
-every rmw operation invoked by a correct processor eventually completes.}
+\paragraph{Read/Write Liveness:}{every read or write invoked by a correct processor eventually completes.}
+\paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
+every rmw invoked by a correct processor eventually completes.}
 
 These properties hold assuming the crash failure model. For $n = 2f + 1$
 replicas, up to $f$ replicas are allowed to fail. We provide an overview (\S\ref{subsec:overview})
@@ -294,26 +292,23 @@ four generic properties that the rmw protocol must provide to ensure the system'
 correctness.
 
 \paragraph{Freshness:} For all quorums $Q \in \mathbb{Q}$, a read-modify-write
-$rmw$ is assigned a qstamp $\tau_{rmw}$ larger than the minimum qstamp in $Q$
+$rmw$ is assigned a qstamp $t_{rmw}$ larger than the minimum qstamp in $Q$
 when $rmw$ is invoked.
 \paragraph{Propagation:} When a $rmw$ for an object $o \in O$ completes, there
-exists a quorum $Q \in \mathbb{Q}$ such that the \timestamp{} at each replica
+exists a $Q \in \mathbb{Q}$ such that the \timestamp{} at each replica
 $s \in Q$ is greater than or equal to the \timestamp{} assigned to $rmw$.
 \paragraph{Uniqueness:} No two rmws $rmw_1$ and $rmw_2$ for the same object
 $o \in O$ are assigned the same \timestamp{}.
 \paragraph{Legality:} A $rmw$ that observes an update $u$ with \timestamp{}
-$\tau_u = (ts_u, id_u, rmwc_u)$ is assigned the \timestamp{}
-$\tau_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
+$q_u$ is assigned the \timestamp{}
+$q_{rmw} = (q_u.ts, q_u.id, q_u.rmwc + 1)$.
 
 %Note that the intersection \textbf{Uniqueness} and \textbf{Legality} can only
 %be provided by a consensus protocol.
 While \timestamp{}s enable modularity of the consensus protocol underlying the
 rmw protocol, we do not have a black-box approach for incorporating any consensus
 protocol into \sys{}. Because the focus of this work is replication over wide-area
-networks, we describe how we modified EPaxos~\cite{epaxos} to work within the rmw protocol.
-
-\paragraph{EPaxos.} To provide the four properties using EPaxos as the base consensus protocol, we
-make the following modifications:
+networks, we describe how we modified EPaxos~\cite{epaxos} to work within the rmw protocol:
 \begin{itemize}
   \item In addition to the list of dependencies $\textit{deps}$ and the sequence number
     $\textit{seq}$ of an instance, we add an attribute representing the base update $\textit{base} = (v,t)$
@@ -349,17 +344,16 @@ Appendix~\ref{appendix:correctness}, but we give informal proofs here to provide
 intuition for our design choices.
 
 \begin{proposition}
-  \sys{}'s rmw protocol guarantees \textbf{Freshness}.
+  \sys{}'s rmws guarantee \textbf{Freshness}.
   \begin{proof}
     The proof of EPaxos'
     correctness~\cite{epaxostr} shows that the attributes with which a rmw is committed are the
     union of at least $\lceil\frac{n}{2}\rceil$ sets of attributes computed
     by as many replicas. Thus, the base update attribute will be computed as the
     maximum \timestamp{} of at least $\lceil\frac{n}{2}\rceil$ replicas when $rmw$
-    is invoked. Consider a quorum $Q \in \mathbb{Q}$ and let $Q_{rmw}$ be a
-    quorum that is contained within the $\lceil\frac{n}{2}\rceil$ replicas from
-    which the set of attributes is computed. Let $s$ be a replica in the intersection
-    of $Q$ and $Q_{rmw}$. The \timestamp{}
+    is invoked. Consider a $Q \in \mathbb{Q}$ and let $Q_{rmw}$ be the replicas from
+    which the set of attributes is computed. Let $s$ be a replica in 
+    of $Q \cap Q_{rmw}$. The \timestamp{}
     assigned to a rmw is determined at execution time by choosing the larger of
     the $\textit{prevBaseUpdate}$ and the base update attribute and incrementing the
     $\textit{rmwc}$ field by one. Thus, the \timestamp{} assigned to $rmw$ is larger
@@ -370,7 +364,7 @@ intuition for our design choices.
 \end{proposition}
 
 \begin{proposition}
-  \sys{}'s rmw protocol guarantees \textbf{Propagation}.
+  \sys{}'s rmws guarantee \textbf{Propagation}.
   \begin{proof}
     A $rmw$ completes when a quorum has executed the $rmw$. Since the \timestamp{}
     assigned to $rmw$ is applied to a replica when a replica executes $rmw$, each
@@ -380,12 +374,12 @@ intuition for our design choices.
 \end{proposition}
 
 \begin{proposition}
-  \sys{}'s rmw protocol guarantees \textbf{Uniqueness}.
+  \sys{}'s rmws guarantee \textbf{Uniqueness}.
   \begin{proof}
     EPaxos' \textbf{Execution consistency} implies that either $rmw_1$ is executed
     before $rmw_2$ or vice versa. Without loss of generality, assume the former.
-    Because the execution procedure chooses the maximum \timestamp{} from $\textit{prevBaseUpdate}[o]$
-    and the base update attribute of $rmw_2$ and $\textit{prevBaseUpdate}[o]$ is updated to
+    $rmw_2$ chooses from the maximum of $\textit{prevBaseUpdate}[o]$
+    and the base update attribute of $rmw_2$ to determine its \timestamp{} and $\textit{prevBaseUpdate}[o]$ is updated to
     the larger newly assigned \timestamp{}, $rmw_2$'s \timestamp{} is larger than
     $rmw_1$'s \timestamp{} by induction. This implies that the \timestamp{}s are
     not equal.
@@ -393,7 +387,7 @@ intuition for our design choices.
 \end{proposition}
 
 \begin{proposition}
-  \sys{}'s rmw protocol guarantees \textbf{Legality}.
+  \sys{}'s rmws guarantee \textbf{Legality}.
   \begin{proof}
     Straightforward from the \timestamp{} assignment in the modified execution procedure.
   \end{proof}
@@ -409,8 +403,7 @@ from the beginning of this section (\S\ref{sec:proto}), but we give an informal 
   \sys{} provides \textbf{Linearizability}.
   \begin{proof}
     To start, we only consider operations to a single object.
-
-    Each operation that completes is assigned a \timestamp{}. For writes and rmws,
+    Each operation is assigned a \timestamp{}. For writes and rmws,
     the \timestamp{} is the one associated with the value written by the operation.
     For reads, the \timestamp{} is the one assigned to the operation that wrote
     the value that the read returns.

@@ -22,8 +22,8 @@
 \Accept{}
   $\textit{deps}_\gamma \gets \mathrm{Union}(\textit{deps}_\gamma$ from all replies)\;
   $\textit{seq}_\gamma \gets \max(\{\textit{seq}_\gamma$ of all replies\})\;
-  \hl{$\textit{base}_\gamma \gets base_{\gamma,R}$ such that
-      $\forall R' \in \mathcal{F}\ldotp \textit{base}_{\gamma,R}.t \geq \textit{base}_{\gamma,R'.t}$}\;
+  \hl{$\textit{base}_\gamma \gets base_{\gamma,R}$ such that $\forall R' \in
+    \mathcal{F} \ldotp \textit{base}_{\gamma,R}.t \geq \textit{base}_{\gamma,R'.t}$}\;
   $\textrm{cmds}_L[L][i_L] \gets (\gamma,\textit{seq}_\gamma,
       {deps}_\gamma,$\hl{$\textit{base}_\gamma$}$, \textbf{accepted})$\;
   \textbf{send} $\textit{Accept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
