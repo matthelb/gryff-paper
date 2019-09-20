@@ -83,8 +83,7 @@ frequently.
 
 We implemented \sys{} in Go using the framework of EPaxos to facilitate
 apples-to-apples comparisons between protocols. Our \sys{} implementation proxies
-client requests at local replicas but does not include the fault tolerance
-mechanisms for writes. We use the existing implementation of MultiPaxos in
+client reads at local replicas. We use the existing implementation of MultiPaxos in
 the framework for our experiments.
 
 \subsection{Experimental Setup}
@@ -177,15 +176,14 @@ are highly skewed if and only if their conflict percentage is high.
   \vspace{-2.5ex}
 \end{figure*}
 \begin{figure}[h]
-  \begin{subfigure}[b]{0.49\columnwidth}
-    \centering
-    \includegraphics[width=0.74\graphwidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
+  \centering
+  \begin{subfigure}[b]{0.75\columnwidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads}
   \end{subfigure}
-  \begin{subfigure}[b]{0.49\columnwidth}
-    \centering
-    \includegraphics[width=0.74\graphwidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
+  \begin{subfigure}[b]{0.75\columnwidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes}
   \end{subfigure}
@@ -436,7 +434,7 @@ is $118\,$ms lower than the corresponding latencies of EPaxos.
 \vspace{-0.5ex}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\graphwidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
+  \includegraphics[width=0.75\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves end-to-end p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}

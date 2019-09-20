@@ -114,8 +114,8 @@ depends on the liveness of operations routed through the full protocol.
 Another common optimization that inserts reads into the total order from a
 SMR protocol is read leases~\cite{leases,paxosquorumleases}.
 However, similar to the read-only optimization in PBFT, reads using these
-mechanisms still inherit the performance limitations of consensus. For example,
-in Paxos Quorum Leases lease configurations are agreed on using Paxos. Furthermore,
+mechanisms still inherit the performance limitations of consensus. For example
+in Paxos Quorum Leases~\cite{paxosquorumleases}, lease configurations are agreed on using Paxos. Furthermore,
 read leases can temporarily eliminate write availability when replicas fail or
 become unusually slow.
 
@@ -340,7 +340,7 @@ path, and execution algorithm are not shown.
 
 These modifications to EPaxos guarantee the four generic properties from the
 beginning this subsection (\S\ref{subsec:rmw}). We prove this formally in
-Appendix~\ref{appendix:correctness}, but we give informal proofs here to provide
+Appendix~\ref{appendix:rmw-prop-proof}, but we give informal proofs here to provide
 intuition for our design choices.
 
 \begin{proposition}

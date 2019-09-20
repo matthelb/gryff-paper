@@ -7,10 +7,9 @@ shared registers.
 
 \paragraph{EPaxos.} EPaxos~\cite{epaxos} is the state-of-the-art for linearizable
 replication in geo-replicated settings. Our evaluation demonstrates that EPaxos
-is a better choice for write-heavy workloads because its separation of committing and
-executing commands allows acknowledgement of writes before execution. This is a consequence
-of the semantics of write operations. \sys{} also exploits write operation semantics
-by arbitrarily ordering concurrent writes with \timestamp{}s.
+dominates \sys{} for blind write operation latency. On the other hand, \sys{}
+dominates EPaxos for read and rmw latency because it only uses an expensive
+consensus protocol for operations that require consensus.
 
 \paragraph{Other linearizable protocols.} Paxos~\cite{paxos}, VR~\cite{vr}, 
 Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius},
