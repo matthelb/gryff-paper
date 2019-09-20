@@ -122,7 +122,7 @@ the typical round trip times between the corresponding Amazon EC2 availability r
 %scripts, as well as instructions for running experiments, are available on Github. (Link omitted to preserve anonymity.)
 %online at \url{https://github.com/mburke13/tupaq}.
 
-\paragraph{Clients.} For all experiments, we have 32 clients co-located with each replica. This number
+\paragraph{Clients.} For all experiments, we use 32 clients co-located with each replica. This number
 of clients provides enough load on the evaluated protocols to observe the effects of concurrent
 operations from many clients, but only moderately saturates the system. We avoid full saturation
 in order to isolate the protocol mechanisms that affect tail latency from hardware and software
@@ -456,7 +456,7 @@ for an end user. The object is composed of $m$ sub-requests to the storage
 system that are drawn from a fixed distribution of reads, writes, and rmws.
 For example, in order to display a profile page in a social network, dozens of
 requests to the storage systems that store profile information must be initiated
-simultaneously~\cite{tao}. The latency of one of these \emph{tail at scale requests} is the
+simultaneously~\cite{facebooktao}. The latency of one of these \emph{tail at scale requests} is the
 maximum latency of all of its sub-requests. Thus, the median latency of tail at
 scale requests depends on the tail latency of the sub-requests.
 

@@ -57,8 +57,8 @@ to storage services~\cite{tailatscale}. For example, when a user
 loads a page in a social networking service, an application server typically needs to
 invoke and wait for the completion of tens or hundreds of requests to
 replicas before returning the page to the client. Only once the client receives the
-page can it begin loading additional assets and rendering the page. The median
-latency experienced by the end user, thus, depends on the maximum of tens or
+page can it begin loading additional assets and rendering the page. Thus, the median
+latency experienced by the end user depends on the maximum of tens or
 hundreds of operations, which is dictated by the tail of the latency distribution.
 
 \wl{
@@ -136,7 +136,7 @@ The contributions of this paper are:
     protocol~\cite{lynchmwmr} with EPaxos~\cite{epaxos} to provide reads, writes,
     and rmws. (\S\ref{sec:proto}, \S\ref{sec:proxy})
   \item The implementation and evaluation
-    of \sys{} demonstrate the advantages to latency in a geo-replicated setting
+    of \sys{} which demonstrate the advantages to latency in a geo-replicated setting
     that unifying consensus and shared registers provide. (\S\ref{sec:eval})
 \end{itemize}
 
