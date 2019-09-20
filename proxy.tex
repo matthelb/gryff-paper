@@ -137,7 +137,7 @@ replicas to reduce the number of one-way message delays. This increases the numb
 of message processed by each replica in the system, which in turn reduces the
 overall throughput.
 
-However, if this optmization is only applied to the rmw protocol in \sys{} and
+However, if this optimization is only applied to the rmw protocol in \sys{} and
 there are relatively few rmws, then the overall impact on
 system throughput is negligible. Thus, \sys{} can improve its rmw latency to
 1.5 RTT when there are no concurrent rmws and 2.5 RTT otherwise.
