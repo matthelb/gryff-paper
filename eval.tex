@@ -176,6 +176,26 @@ are highly skewed if and only if their conflict percentage is high.
   \label{fig:varying-conflicts}
   \vspace{-2.5ex}
 \end{figure*}
+\begin{figure}[h]
+  \begin{subfigure}[b]{0.49\columnwidth}
+    \centering
+    \includegraphics[width=0.74\graphwidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
+    \caption{Read operations.}
+    \label{fig:varying-write-reads}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.49\columnwidth}
+    \centering
+    \includegraphics[width=0.74\graphwidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
+    \caption{Write operations.}
+    \label{fig:varying-write-writes}
+  \end{subfigure}
+  \caption{\sys{} improves p99 read latency between $2\,$ms and $45\,$ms relative to
+    EPaxos and $136\,$ms relative to MultiPaxos for varying write percentages.
+    EPaxos' p99 write latency is $89\,$ms lower than \sys{}'s p99 write latency
+    regardless of write percentage and conflicts.}
+  \label{fig:varying-write}
+  \vspace{-2.5ex}
+\end{figure}
 
 \sys{} is designed to reduce the latency cost of strong consistency for large
 scale web applications. Tail latency is of particular importance for these
@@ -254,27 +274,6 @@ of read and write operations for workloads containing 1\% rmws and varying ratio
 of reads and writes. We vary the write percentage from 9.5\% to 89.5\% and the
 read percentage from 89.5\% to 9.5\%. Figure~\ref{fig:varying-write} shows the
 results for $n=3$ replicas.
-
-\begin{figure}[h]
-  \begin{subfigure}[b]{0.49\columnwidth}
-    \centering
-    \includegraphics[width=0.74\graphwidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
-    \caption{Read operations.}
-    \label{fig:varying-write-reads}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.49\columnwidth}
-    \centering
-    \includegraphics[width=0.74\graphwidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
-    \caption{Write operations.}
-    \label{fig:varying-write-writes}
-  \end{subfigure}
-  \caption{\sys{} improves p99 read latency between $2\,$ms and $45\,$ms relative to
-    EPaxos and $136\,$ms relative to MultiPaxos for varying write percentages.
-    EPaxos' p99 write latency is $89\,$ms lower than \sys{}'s p99 write latency
-    regardless of write percentage and conflicts.}
-  \label{fig:varying-write}
-  \vspace{-2.5ex}
-\end{figure}
 
 
 \begin{figure*}[!t]
