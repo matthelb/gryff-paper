@@ -48,6 +48,6 @@ $w_\textit{1}$ with no writes in between because $rmw_\textit{3}$ picks $base\_s
 $\langle w_\textit{1},t_{s{\textit{1.1}}}  \rangle$. Thus, $rmw_\textit{3}$ must 
 be ordered before $w_\textit{2}$. We also must have $r_\textit{4}$ ordered after 
 both $rmw_\textit{3}$ and and $w_\textit{2}$ because it begins in real time after 
-both operations have finished. The read $r_\textit{4}$ sees $rmw_\textit{3}$ , so 
+both operations have finished. The read $r_\textit{4}$ sees $rmw_\textit{3}$, so 
 $rmw_\textit{3}$ must be ordered after $w_\textit{2}$. Thus, there is no legal 
 total order of operations and linearizability is not satisfied.
