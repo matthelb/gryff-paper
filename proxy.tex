@@ -23,6 +23,33 @@ own data in the first phase of reads. Similarly, the proxying replica can update
 its own versions and values with information received from other
 replicas in the first phase before deciding how to proceed.
 
+\newlength{\graphwidth}
+\begin{figure*}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \global\graphwidth=\linewidth
+    \centering
+    \includegraphics[width=0.6\linewidth]{figs/epaxos-normal-messages-crop.pdf}
+    \caption{Canonical EPaxos.}
+    \label{fig:read-write-low-conflict}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figs/epaxos-tupaq-messages-crop.pdf}
+    \caption{EPaxos in \sys{} w/o broadcast.}
+    \label{fig:read-write-med-conflict}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \centering
+    \includegraphics[width=0.6\linewidth]{figs/epaxos-tupaq-broadcast-messages-crop.pdf}
+    \caption{EPaxos in \sys{} w/ broadcast.}
+    \label{fig:read-write-high-conflict}
+  \end{subfigure}
+  \caption{The message patterns and latency of the fast paths in canonical EPaxos
+  versus EPaxos in \sys{}. The broadcast optimization combines the $\textit{PreAcceptReply}$
+  and $\textit{Commit}$ messages from canonical EPaxos to reduce latency.}
+  \label{fig:epaxos-broadcast}
+\end{figure*}
+
 \paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
 for $o$, the proxy can include in the $\textit{Read1}$ messages its current value $v[o]$
 and current \timestamp{} $q[o]$. Upon receiving a $\textit{Read1}$ message with this
@@ -49,6 +76,7 @@ These two modifications ensure that reads coordinated by a proxy $s$
 only take two phases when there is a concurrent write that arrives at the
 $\lceil\frac{n}{2}\rceil-1$ nearest replicas to $s$ in an order that interleaves
 with the $Read1$ messages from $s$.
+
 
 \paragraph{Always fast reads when $n=3$.} This optimization increases the
 likelihood that a read terminates after its first phase because the proxying
@@ -85,33 +113,6 @@ the quorum always has the same state at the end of the first phase.
 %phase by using $t$.
 
 \subsection{EPaxos Broadcast}
-
-\newlength{\graphwidth}
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \global\graphwidth=\linewidth
-    \centering
-    \includegraphics[width=0.6\linewidth]{figs/epaxos-normal-messages-crop.pdf}
-    \caption{Canonical EPaxos.}
-    \label{fig:read-write-low-conflict}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \centering
-    \includegraphics[width=0.6\linewidth]{figs/epaxos-tupaq-messages-crop.pdf}
-    \caption{EPaxos in \sys{} w/o broadcast.}
-    \label{fig:read-write-med-conflict}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \centering
-    \includegraphics[width=0.6\linewidth]{figs/epaxos-tupaq-broadcast-messages-crop.pdf}
-    \caption{EPaxos in \sys{} w/ broadcast.}
-    \label{fig:read-write-high-conflict}
-  \end{subfigure}
-  \caption{The message patterns and latency of the fast paths in canonical EPaxos
-  versus EPaxos in \sys{}. The broadcast optimization combines the $\textit{PreAcceptReply}$
-  and $\textit{Commit}$ messages from canonical EPaxos to reduce latency in \sys{}.}
-  \label{fig:epaxos-broadcast}
-\end{figure*}
 
 In canonical EPaxos, a client can be notified of the completion of its rmw request
 once a single replica executes the rmw and obtains the result. In contrast, a quorum
