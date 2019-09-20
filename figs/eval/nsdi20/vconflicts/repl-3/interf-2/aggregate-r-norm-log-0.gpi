@@ -11,6 +11,6 @@ set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.pdf'
 load 'figs/eval/nsdi20/styles.gpi'
 unset key
-plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-09-42-19/2019-09-19-09-42-19/2019-09-19-09-42-23/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)) title "TUPAQ" ls 1 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-09-42-19/2019-09-19-09-42-19/2019-09-19-09-45-52/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)) title "EPaxos" ls 3 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-09-42-19/2019-09-19-09-42-19/2019-09-19-09-49-21/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)) title "MultiPaxos" ls 4 with lines
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-09-42-19/2019-09-19-09-42-19/2019-09-19-09-42-23/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title "TUPAQ" ls 1 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-09-42-19/2019-09-19-09-42-19/2019-09-19-09-45-52/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title "EPaxos" ls 3 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-09-42-19/2019-09-19-09-42-19/2019-09-19-09-49-21/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title "MultiPaxos" ls 4 with lines
