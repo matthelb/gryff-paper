@@ -73,6 +73,14 @@ PC-Comment-2: However, the PC asks the authors to work closely with the shepherd
 to significantly improve the writing of the paper and capture the reviewers'
 feedback. In particular, the description of qstamps and the TUPAQ system...
 
+M: We agree that the explanations of the protocols are confusing and we will
+prioritize improving their presentation. In particular, we recognize that the
+submitted version lacks sufficient background for the protocols that we modified
+and combined to create TUPAQ (i.e., ABD and EPaxos). Our explanation of ABD is
+easily lost in the sequence of paragraphs in Section 5. Due to space and time
+constraints, we omitted an explanation of the EPaxos protocol. However, it is
+clear from the reviewer comments that such an explanation would be helpful.
+
 === Evaluation Rigor ===
 C-Comment-P3: Third, the experimental setup and results are somewhat confusing
 and sometimes misleading. For example, a crucial experiment is set up in a way
@@ -102,6 +110,21 @@ C-Comment-P14b: ...and perform your experiments across many workloads.
 PC-Comment-3: ...as well as the experimental setup and results, need to be
 rewritten to make the paper more accessible.
 
+M: In general, we agree that there are improvements to be made in both the
+set of experiments to run and in the explanations of current experimental
+results. For example, we agree that evaluating TUPAQ and the baselines on the
+full set of workloads from YCSB that are supported by the shared object API
+(i.e., excluding scans) would provide readers with more confidence that our
+results are thorough and fair.
+
+We understand Reviewer C's concerns about the comparison between TUPAQ and
+EPaxos read latency when n=3. We considered this a fair comparison because we
+also show the write latency for TUPAQ and EPaxos when n=3 in Figure 6b. As we
+noted in Section 7.1, EPaxos avoids 2 RTT for writes with a special case
+optimization for n=3. However, given the reviewer's comments, we believe we can
+improve the presentation of these experiments and figures to more fairly
+demonstrate this tradeoff.
+
 === Motivation for RMWS ===
 C-Comment-P1: First, the main advantage of TUPAQ over shared-register protocols
 is that it supports rmws in addition to simple reads and writes while providing
@@ -122,6 +145,20 @@ optimizations such as this are still premature? Even if they are, the novelty in
 this paper would still be sufficient to warrant publication but I would then
 like to see a bit more discussion around this point.
 
+M: In the submitted version, we cited several systems from academia and industry
+that provide the shared object API (i.e., reads, writes, and rmws). However, we
+agree that a more explicit explanation of how applications benefit from having
+access to a rmw primitive would improve the motivation.
+
+To our knowledge, systems like EPaxos have not been implemented widely because
+of their complexity. Simple consensus protocols like Paxos or Raft are already
+difficult to implement; EPaxos adds several layers of complexity on top of these
+simpler protocols to achieve better performance. We argue that shared register
+protocols are much simpler to implement. Thus, just as TUPAQ's unification of 
+shared registers and consensus helps isolate the performance of reads and writes
+from the performance of rmws, we believe that the implementation complexity is
+also compartmentalized.
+
 === Explanation of AQS ===
 B-Comment-P2: First, the paper correctly identifies the fact that prior work
 like AQS has considered the same approach, but its protocol does not guarantee
@@ -133,6 +170,21 @@ C-Comment-P4: You mention that AQS allows non-linearizable executions. But, I
 couldn't say whether this is a new result (did you find it?) or an already
 established result. If this is a new result, you should emphatically say so. 
 
+M: We spent little time discussing AQS in the body of the submitted version
+because it has several properties that differentiate it from typical "existing
+state-of-the-art systems." First, AQS was introduced at a workshop from 2010 and
+was never developed into a fully-fledged system. More specifically, we have not
+been able to find a conference or journal paper describing the protocol nor have
+we been able to find an implementation or evaluation of the proposed system.
+Second, AQS targets the Byzantine fault tolerant model, so both analytical and
+empirical performance comparisons would be apples-to-oranges comparisons. Third,
+as we mention in the paper, we discovered that AQS has a bug that allows for
+non-linearizable executions. With all three of these concerns, we believe it would
+be unfair to TUPAQ and our other baselines to raise AQS to the level of an existing
+solution in this space.
+
+With that said, we are more than happy to work with the shepherd to more carefully
+introduce and discuss how AQS relates to TUPAQ.
 
 == Minor Issues ==
 === Lacking Implementation Details ===
@@ -144,6 +196,12 @@ gives very limited implementation details on the proposed TUPAQ protocol. What
 are the protocol messages? How are qstamps included into the protocol? The
 pseudo-code of Algorithms 1-4 cannot be easily translated into system
 implementation details. 
+
+M: First, we believe that improving the presentation of the protocols will make
+it easier to implement TUPAQ solely based on the information in the paper. Additionally,
+we plan to provide a link to the open-source code that we used for our experiments
+and we believe that this can server as an additional guide for re-implementing
+TUPAQ.
 
 === Confusion with Proxy ===
 A-Weakness-2: The improvement relies on a proxy.
@@ -157,6 +215,13 @@ E-Comment-P4: It's not really clear why prior work cannot use the same proxy
 technique to improve the performance? For instance, in the evaluations, it would
 be useful to compare TUPAQ with EPaxos and Multipaxos with proxy implementation.
 
+M: We acknowledge that our discussion of proxies and our experimental setup can
+be improved. To be clear, EPaxos and MultiPaxos already use what we call "proxies"
+because clients in these systems cannot directly propose commands: they must
+be proposed by one of the n replicas. On the other hand, TUPAQ's clients *have the
+option* of directly coordinating read and write operations or sending their
+requests to replicas for coordination. Our discussion in Section 7.1 explains that
+read operations can reap latency benefits when replicas coordinate them.
 
 == Nits ==
 === Improving Tail Latency vs. Improving Latency ===
@@ -185,6 +250,8 @@ C-Comment-P10: There are several writing mistakes throughout and at places
 unusual word choices (for example, "cleverly leveraged" in section-2). Fixing
 these mistakes can improve readability.   
 
+M: We appreciate the careful reviewing done by all reviewers and we will correct
+all nits.
 
 == No-Ops ==
 === Evaluation on Real WAN ===
@@ -198,6 +265,12 @@ E-Comment-P1: This paper seems to have strong technical contributions but my
 biggest reservation is that it doesn't have any networking-related content. It
 just uses wide-area and tail latency for motivation and the rest of the paper is
 not really related to networking.
+
+M: To clarify, we ran our experiments on real machines in the Emulab data
+center. We believe that the wide-area latency that we emulated between machines
+faithfully mirrors the behavior of wide-area networks, so we do not believe it
+is necessary to change the experiment environment substantially from the
+sbumitted version.
 
 === Additional Baselines in Evaluation ===
 B-Comment-P3: Additionally, it would have been interesting to know how common is
@@ -214,6 +287,18 @@ must pay for rmws. Adding this can strengthen your evaluation.
 C-Comment-P14a: Finally, I believe, you need to compare TUPAQ to shared-register
 protocols...
 
+M: In previous revisions of the paper, we included comparisons to shared
+register protocols. However, we feel that these apples-to-oranges comparisons,
+while useful for understanding the overheads of providing rmws, detracted from
+the apples-to-apples comparison between TUPAQ and consensus protocols.
+
+Since AQS is not linearizable, we do not believe a comparison to linearizable
+systems such as TUPAQ, EPaxos, and MultiPaxos is warranted.
+
 === Correctness Experiments ===
 C-Comment-P15: It would also be good to show that your implementation of TUPAQ
 indeed provides linearizability (by failure testing or something similar).
+
+M: Testing for linearizability is non-trivial and we are not aware of previous
+systems in the literature testing for this. The only such testing of which we
+are aware is that done by the Jepsen team.
