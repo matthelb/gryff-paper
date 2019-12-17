@@ -173,7 +173,8 @@ also compartmentalized.
 > couldn't say whether this is a new result (did you find it?) or an already
 > established result. If this is a new result, you should emphatically say so. 
 
-M: We spent little time discussing AQS in the body of the submitted version
+Response:
+We spent little time discussing AQS in the body of the submitted version
 because it has several properties that differentiate it from typical "existing
 state-of-the-art systems." First, AQS was introduced at a workshop from 2010 and
 was never developed into a fully-fledged system. More specifically, we have not
@@ -277,7 +278,7 @@ To clarify, we ran our experiments on real machines in the Emulab data
 center. We believe that the wide-area latency that we emulated between machines
 faithfully mirrors the behavior of wide-area networks, so we do not believe it
 is necessary to change the experiment environment substantially from the
-sbumitted version.
+submitted version.
 
 === Additional Baselines in Evaluation ===
 > B-Comment-P3: Additionally, it would have been interesting to know how common is
