@@ -44,8 +44,8 @@ Response:
 We agree that a more explicit background section on shared register
 protocols will make it clearer to readers how the TUPAQ read and write protocols
 relate to existing protocols. In the submitted version, Section 5 briefly
-introduces some of the mechanisms from a shared register protocol, ABD, that are
-used for ordering.
+introduces how ABD orders writes, but we can make this standout by fully
+describing this related protocol in its own section.
 
 E-Comment-P2:
 > The way that TUPAQ provides fault tolerance is by maintaining a
@@ -89,8 +89,8 @@ C-Comment-P14b:
 Response:
 In general, we agree that there are improvements to be made in both
 the set of experiments to run and in the explanations of current experimental
-results. For example, we agree that evaluating TUPAQ and the baselines on the
-full set of workloads from YCSB that are supported by the shared object API
+results. For example, we agree that evaluating TUPAQ and the baselines on a
+larger set of workloads that are supported by the shared object API
 (i.e., excluding scans) would provide readers with more confidence that our
 results are thorough and fair.
 
@@ -182,8 +182,8 @@ already difficult to implement; EPaxos adds several layers of complexity on top
 of these simpler protocols to achieve better performance. We argue that shared
 register protocols are much simpler to implement. Thus, just as TUPAQ's
 unification of  shared registers and consensus helps isolate the performance of
-reads and writes from the performance of rmws, we believe that the
-implementation complexity is also compartmentalized.
+reads and writes from the performance of rmws, we believe that the this
+unification also compartmentalizes the implementation complexity.
 
 -------------------
 Explanation of AQS
@@ -208,8 +208,8 @@ We spent little time discussing AQS in the body of the submitted version
 because it has several properties that differentiate it from typical "existing
 state-of-the-art systems." First, AQS was introduced at a workshop from 2010 and
 was never developed into a fully-fledged system. More specifically, we have not
-been able to find a conference or journal paper describing the protocol nor have
-we been able to find an implementation or evaluation of the proposed system.
+been able to find a conference or journal paper fully describing the protocol
+nor have we been able to find an implementation or evaluation of the proposed system.
 Second, AQS targets the Byzantine fault tolerant model, so both analytical and
 empirical performance comparisons would be apples-to-oranges comparisons. Third,
 as we mention in the paper, we discovered that AQS has a bug that allows for
@@ -245,8 +245,7 @@ Response:
 We believe that improving the presentation of the protocols will make
 it easier to implement TUPAQ solely based on the information in the paper. Additionally,
 we plan to provide a link to the open-source code that we used for our experiments
-and we believe that this can server as an additional guide for re-implementing
-TUPAQ.
+and we believe that this can serve as a guide for re-implementing TUPAQ.
 
 -------------------
 Confusion with Proxy
