@@ -7,10 +7,14 @@ set xtics 60,60,240
 set xrange [60:240]
 set xlabel 'Latency (ms)'
 set ylabel 'Fraction of Reads'
+set nonlinear y via -log10(1-y) inv 1-10**(-y)
+set yrange [0.01:0.9999]
+set mytics 10
+set grid mxtics mytics
 set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.pdf'
 load 'figs/eval/nsdi20/styles.gpi'
 unset key
-plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-04-24/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title "TUPAQ" ls 1 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-07-53/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title "EPaxos" ls 3 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-11-22/out/plots/aggregate-r-norm-log.csv' using 1:(-log10(1-$2)):yticlabels(3) title "MultiPaxos" ls 4 with lines
+plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-04-24/out/plots/aggregate-r-norm-log.csv' using 1:2 title "TUPAQ" ls 1 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-07-53/out/plots/aggregate-r-norm-log.csv' using 1:2 title "EPaxos" ls 3 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/lat/2019-09-19-09-16-58/2019-09-19-10-04-20/2019-09-19-10-04-20/2019-09-19-10-11-22/out/plots/aggregate-r-norm-log.csv' using 1:2 title "MultiPaxos" ls 4 with lines
