@@ -1,5 +1,7 @@
 \section{Preliminaries}
-We use the system model from Shao et al.~\cite{shaoreg} to prove the correctness of \sys{}.
+We use the system model of \citet{shaoreg} to prove the correctness of \sys{}.
+We reproduce much of their text with few modifications to make this proof
+self-contained.
 
 \subsection{Specification}
 A collection $O$ of shared objects supports the following operations:
@@ -35,8 +37,8 @@ of operations to an object $o\in O$.
   \end{itemize}
 \end{definition}
 
-By the definition of a schedule, each invocation has a matching response, namely
-the response on the same process that follows it most closely; an invocation and
+By the definition of a schedule, each invocation has a matching response: namely,
+the response on the same process that directly follows it; an invocation and
 its matching response form an operation. For an operation $op$, we denote
 the invocation by $\mathit{inv}(op)$ and the response by $\mathit{resp}(op)$.
 
@@ -51,7 +53,7 @@ object in $\ops{\sigma}$.
 
 The correct behavior for a shared object supporting read, write, and read-modify-write
 operations is similar to that of a shared register. Operations that observe the
-state of the object should observe the most recently updated state. More formally:
+state of the object should observe the most recently updated state.
 
 \begin{definition}[Legality]
 \label{legality}
@@ -74,21 +76,18 @@ and a transition function. A \emph{configuration} of the system is a vector of l
 states, one per process. An \emph{initial configuration} contains an initial state
 for each process.
 
-There are two kinds of \emph{events} that can occur in the system, input and output
-events. Each event occurs at a single process. The input events are the receipt of a
-messages and the invocation of an operation. Each input event triggers its
-corresponding process to take a step: the transition function is applied to the
-current state of the process and the particular event, and produces a new state of the
-process and a set of output events. The output events consist of a set of messages sent
-by the process and at most one operation response to occur at the process.
+There are two kinds of \emph{events} that can occur in the system: input and output
+events. Each event occurs at a single process. Input events can be either 
+the receipt of a message or the invocation of an operation. Each input event
+triggers its corresponding process to take a step; the transition function is
+applied to the current state of the process and the particular event, and
+produces a new state of the process and a set of output events. Output events
+can be either the sending of a message or the response of an operation. There can
+be at most one response produced for each operation.
 
 An \emph{event list} is a sequence of events on the same process that begins with
 an input, is followed by zero or more message sends, and ends with at most one
 operation response.
-
-The definition of an \emph{execution} captures the fact that the origin and timing of
-a sequence of operation invocations and the protocol run by the replica and client processes
-determines the timing and return values of the responses to each operation.
 
 \begin{definition}[Execution]
 An \emph{execution} is a sequence $d_0 \ell_1 d_1 \ell_2 d_2 ...$ of alternating
@@ -115,7 +114,10 @@ $d_0$ that satisfies the following conditions:
 \end{definition}
 
 The system model captures the assumption that processes and communication are
-\emph{asynchronous} and that processes can fail by \emph{crashing}.
+\emph{asynchronous} and that processes can fail by \emph{crashing}. Note that
+the model assumes that the network is \emph{reliable}, but this property can be
+enforced on top of an \emph{unreliable} network that guarantees eventual
+delivery via retransmission and deduplication.
 
 \subsection{Quorum System}
 We denote by $\mathbb{Q}$ a set of subsets of replica processes with the following
