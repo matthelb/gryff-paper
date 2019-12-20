@@ -1,117 +1,111 @@
 \section{Preliminaries}
-We use the system model of \citet{shaoreg} to prove the correctness of \sys{}.
-We reproduce much of their text with few modifications to make this proof
+We use modifications of the definitions from \citet{linearizability} to
+formalize our proof. We reproduce much of their text to make this proof
 self-contained.
 
-\subsection{Specification}
-A collection $O$ of shared objects supports the following operations:
+\sys{} implements a collection $O$ of shared objects where each object $o \in O$
+supports the following operations:
 \begin{itemize}
 \item{$\textsc{Read}(o)$: returns the value of the object $o$}
 \item{$\textsc{Write}(o,v)$: updates the value of the object $o$ to $v$}
 \item{$\textsc{RMW}(o,f(\cdot))$: atomically reads the value $v$ of the
   object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
-Each operation has an \emph{invocation} and \emph{response}.
-%An operation is \emph{incomplete}
-%with respect to some instant in time if its response is after the instant or if its response
-%never occurs.
-A read or read-modify-write operation has a value associated
-with its response event that represents the returned value of the shared object.
 
-Shared objects can be accessed by a set $P$ of processes $\{p_1, ..., p_m\}$ simultaneously,
-allowing operations to overlap with each other. We, however, assume that each process
-has at most one operation pending at a time. This ``well-formedness'' constraint
-is captured by the definition of a \emph{schedule}. If $\sigma$ is a sequence of
-invocations and responses, we denote by $\sigma|i$ the subsequence of $\sigma$
-containing all the invocations and responses performed by $p_i$ and we denote by
-$\sigma/o$ the subsequence of $\sigma$ containing all the invocations and responses
-of operations to an object $o\in O$.
-\begin{definition}[Schedule]
-  A sequence $\sigma$ of invocations and responses is a \emph{schedule} if for each
-  $i$, $1 \leq i \leq n$, the following hold:
-  \begin{itemize}
-    \item{$\sigma|i$ consists of alternating invocations and matching responses,
-      beginning with an invocation}
-    \item{if the number of steps taken by $p_i$ is finite, then the last step by
-      $p_i$ is a response (i.e. every invocation has a matching response)}
-  \end{itemize}
+The system is comprised of a set $P$ of processes $\{p_1,...,p_m\}$. A subset
+$S \subseteq P$ of these are \emph{replica processes} $\{s_1, ..., s_n\}$.
+The state of communication channels is viewed as a set of messages $mset$
+containing messages that are sent but not yet received. We assume that every
+message has two tags which identify the sender and the receiver of the message.
+
+A distributed algorithm $A$ is a collection of automata, where $A_{p_i}$ is the
+automata assigned to process $p_i$~\cite{lynchautomata}. Computation proceeds in
+\emph{steps} of $A$. A step of $A$ is denoted by a pair of a process and a
+message set $(p, M)$ ($M$ might be $\emptyset$). In step $(p, M)$, process $p$
+atomically does the following: (1) remove the messages in $M$ from $mset$, (2)
+apply $M$ and its current state $st_p$ to $A_p$, which outputs a new state
+$st_p'$ and a set of messages to be sent, and then (3) $p$ adopts $st_p'$ as its
+new state and puts the output messages in $mset$.
+
+Given any algorithm $A$, a run of $A$ is an infinite sequence of steps of $A$
+such that the following properties
+hold for each process $p$: (1) initially, $mset=\emptyset$, (2) the current state
+in the first step of $p$ is a special state $Init$, (3) for each step $(p, M)$,
+and for every message $m \in M$, $p$ is the receiver of $m$ and $mset$ contains
+$m$ immediately before the step $(p, M)$ is taken, and (4) (reliable channels) if
+there is a step that puts a message $m$ in $mset$ such that $p$ is the receiver
+of $m$ and both $p$ and the sender of $m$ take an infinite number of steps, then
+there is a step $(p, M)$ such that $m \in M$. A partial run is a finite prefix
+of some run.
+
+We say that a process is correct in a run if it takes an infinite number of
+steps in that run. Otherwise the process is faulty. In a run of our model, any
+number of processes in $P \setminus S$ may be faulty, and at most $f$ out of $n$
+replicas may be faulty. We say that a (faulty) process $p$ crashes at step $sp$
+in a run, if $sp$ is the last step of $p$ in that run. Notice that the
+assumption of reliable channels does not guarantee that correct processes always
+receive messages sent by faulty processes.
+
+We assume that the algorithm $A$ initializes the processes, and schedules
+invocation/response of operations (i.e., $A$ modifies the states of the
+processes accordingly). However, we say that $p$ invokes an operation $op$ at
+step $sp$, if $A$ modifies the state of a process $p$ in step $sp$ so as to
+invoke an operation (and similarly for ressponse).
+
+A \emph{history} $H$ of a partial run $p$ is a finite sequence of operation
+invocation and response events in the same order as they appear in $p$. A
+\emph{subhistory} of a history $H$ is a subsequence of the events of $H$. The
+invocation of an
+operation $\mathit{op}$ is written as $\mathit{inv}(\mathit{op})$. The response
+to an operation $\mathit{op}$ is written as $\mathit{resp}(\mathit{op})$. An
+invocation is \emph{pending} in a history if no matching response follows the
+invocation. If $H$ is a history, $\mathit{complete}(H)$ is the maximal
+subsequence of $H$ consisting only of invocations and matching responses.
+
+\begin{definition}{(Sequential History)}
+	A history $H$ is \emph{sequential} if:
+	\begin{enumerate}
+    \item The first event of $H$ is an invocation.
+    \item Each invocation, except possibly the last, is immediately followed by
+      a matching response. Each response is immediately followed by an
+      invocation.
+  \end{enumerate}
 \end{definition}
 
-By the definition of a schedule, each invocation has a matching response: namely,
-the response on the same process that directly follows it; an invocation and
-its matching response form an operation. For an operation $op$, we denote
-the invocation by $\mathit{inv}(op)$ and the response by $\mathit{resp}(op)$.
+A \emph{process subhistory}, $H|i$, of a history $H$ is the subsequence of all
+events in $H$ which occured at $p_i$. An \emph{object subhistory} $H/o$ is
+similarly defined for an object $o \in O$. Two histories $H$ and $H'$ are
+\emph{equivalent} if $\forall 1 \leq i \leq m \ldotp H|i = H'$. A history $H$ is
+\emph{well-formed} if $\forall 1 \leq i \leq m \ldotp H|i$ is sequential. We
+assume all histories are well-formed.
 
-Given a schedule $\sigma$, we denote by $\ops{\sigma}$ the set of all operations whose
-invocations and responses appear in $\sigma$. We use $\reads{\sigma}$, $\writes{\sigma}$,
-and $\rmws{\sigma}$ to denote the set of all reads, writes, and read-modify-writes
-in $\ops{\sigma}$ respectively. We use $\updates{\sigma} = \writes{\sigma}
-\cup \rmws{\sigma}$ to denote the set of operations which update the state of a shared
-object in $\ops{\sigma}$. We use $\observes{\sigma} = \reads{\sigma} \cup
-\rmws{\sigma}$ to denote the set of operations which observe the state of a shared
-object in $\ops{\sigma}$.
+A set $S$ of histories is \emph{prefix-closed} if, whenever $H$ is in $S$, every
+prefix of $H$ is also in $S$. A \emph{single-object} history is one in which all
+events are associated with the same object. A \emph{sequential specification}
+for an object $o$ is a prefix-closed set of single-object sequential histories
+for $o$. A sequential history $H$ is legal if $\forall o \in O \ldotp H/o$
+belongs to the sequential specification for $o$.
 
-The correct behavior for a shared object supporting read, write, and read-modify-write
-operations is similar to that of a shared register. Operations that observe the
-state of the object should observe the most recently updated state.
+Given a sequence of invocations and responses $H$, we denote by $\ops{H}$ the
+set of all operations whose invocations and responses appear in $H$. We use
+$\reads{H}$, $\writes{H}$, and $\rmws{H}$ to denote the set of all reads,
+writes, and read-modify-writes in $\ops{H}$ respectively. We use
+$\updates{H} = \writes{H} \cup \rmws{H}$ to denote the set of operations which
+update the state of a shared object in $\ops{H}$. We use
+$\observes{H} = \reads{H} \cup \rmws{H}$ to denote the set of operations which
+observe the state of a shared object in $\ops{H}$.
 
-\begin{definition}[Legality]
-\label{legality}
-  A total order $\tau$ of operations $\ops{\sigma}$ on a collection of
-  shared objects $O$ is \emph{legal} if, for each object $o \in O$,
-  each operation $op_{obs} \in \observes{\sigma/o}$ returns the
-  value of the latest preceding operation $op_{upd} \in \updates{\sigma/o}$ in $\tau$;
-  if there is no preceding $op_{upd}$ then $op_{obs}$ returns the initial value of $o$.
+\begin{definition}{(Shared Object Specification)}
+	A sequential object subhistory $H/o$ belongs to the \emph{sequential specification of
+	a shared object} if for each $op_{obs} \in \observes{H/o}$ the response $\mathit{resp}(\mathit{op_{obs}})$
+	contains the value of the latest preceding operation $op_{upd} \in \updates{H/o}$ or
+	if there is no preceding $op_{upd}$, then $\mathit{resp}(\mathit{op_{obs}})$
+	contains the initial value of $o$.
 \end{definition}
 
-We define a partial order on $\ops{\sigma}$, denoted $<_\sigma$, as $op_1 <_\sigma op_2$
-if and only if the response of $op_1$ occurs before the invocation of $op_2$
-($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
-\subsection{Model}
-The system consists of a set $S \subseteq P$ of \emph{replica processes} $\{s_1, ..., s_n\}$
-Processes communicate using point-to-point message passing.
-
-Each process is modeled as a (possibly infinite) state machine with an initial state
-and a transition function. A \emph{configuration} of the system is a vector of local
-states, one per process. An \emph{initial configuration} contains an initial state
-for each process.
-
-There are two kinds of \emph{events} that can occur in the system: input and output
-events. Each event occurs at a single process. Input events can be either 
-the receipt of a message or the invocation of an operation. Each input event
-triggers its corresponding process to take a step; the transition function is
-applied to the current state of the process and the particular event, and
-produces a new state of the process and a set of output events. Output events
-can be either the sending of a message or the response of an operation. There can
-be at most one response produced for each operation.
-
-An \emph{event list} is a sequence of events on the same process that begins with
-an input, is followed by zero or more message sends, and ends with at most one
-operation response.
-
-\begin{definition}[Execution]
-An \emph{execution} is a sequence $d_0 \ell_1 d_1 \ell_2 d_2 ...$ of alternating
-configurations $d_k$ and event lists $\ell_k$ starting with an initial configuration
-$d_0$ that satisfies the following conditions:
-\begin{itemize}
-  \item{Consider any $d_{k-1}\ell_k d_k$ in the sequence, where $\ell_k$ takes places at
-    process $p_i$. Then applying $p_i$'s transition function to $p_i$'s state in $d_{k-1}$
-    and the first event in $\ell_k$ produces the remaining events in $\ell_k$ and $p_i$'s
-    state in $d_k$. All other components of $d_k$ are the same as in $d_{k-1}$.
-    %Less formally, the process states and events occurring in the sequence are consistent with
-    %the processes' transition functions.
-    }
-  \item{Every message sent is received exactly once and subsequent to its send; only
-    messages sent are received.
-    %Less formally, the communication is \emph{reliable}.
-    }
-  \item{If event list $\ell_k$ occurring at process $p_i$ begins with an operation
-    invocation, then the most recent preceding invocation or response at $p_i$ (if any)
-    is a response.
-    %Less formally, each process has at most one outstanding operation at a time.
-    }
-\end{itemize}
-\end{definition}
+A history induces an irreflexive partial order on $\ops{H}$, denoted $<_H$, as
+$op_1 <_H op_2$ if and only if the response of $op_1$ occurs before the invocation of $op_2$
+in $H$ ($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
 
 The system model captures the assumption that processes and communication are
 \emph{asynchronous} and that processes can fail by \emph{crashing}. Note that
@@ -119,7 +113,6 @@ the model assumes that the network is \emph{reliable}, but this property can be
 enforced on top of an \emph{unreliable} network that guarantees eventual
 delivery via retransmission and deduplication.
 
-\subsection{Quorum System}
 We denote by $\mathbb{Q}$ a set of subsets of replica processes with the following
 properties:
 \begin{itemize}

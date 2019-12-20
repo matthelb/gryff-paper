@@ -1,5 +1,6 @@
 \section{Safety}
 A \emph{consistency condition} is specified by a particular set of schedules.
+Linearizability~\cite{linearizability} is one such condition.
 
 \begin{definition}[Linearizability]
   \label{def:linearizability}
@@ -18,6 +19,12 @@ executions.
 \end{definition}
 
 \section{Liveness}
+We are concerned with whether and when a response event is generated for an
+operation.
+\begin{definition}{(Termination)}
+  A schedule satisfied \emph{Termination} for a subset of operations $s \subseteq \ops{\sigma}$
+  if $\forall op \in s \ldotp \mathit{inv}(op) \in \sigma|i \implies \mathit{resp}(op) \in \sigma|i$.
+\end{definition}
 \paragraph{Read/Write Liveness:}{every read or write invoked by a correct processor eventually completes.}
 \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
 every rmw invoked by a correct processor eventually completes.}
