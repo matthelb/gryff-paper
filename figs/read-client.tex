@@ -3,9 +3,9 @@
 \DontPrintSemicolon
 \ReadPhaseI{}
 \textbf{send} $\textit{Read1}(o)$ to all $s \in S$\;
-\textbf{wait} until receive $\textit{Read1Reply}(v_s,q_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\;
-$q_{max} \gets \max_{s\in Q} q_s$\; \label{lst:line:read-client-1-wait}
-$v \gets v_s: q_s = q_{max}$\; \label{lst:line:read-max-ts}
+\textbf{wait} until receive $\textit{Read1Reply}(v_s,q_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:read-client-1-wait}
+$q_{max} \gets \max_{s\in Q} q_s$\; \label{lst:line:read-max-ts}
+$v \gets v_s: q_s = q_{max}$\; \label{lst:line:read-observes}
 \If{$\forall s \in Q: q_s = q_{max}$}{ \label{lst:line:read-2-cond}
   \Return $v$\; \label{lst:line:read-fast-return}
 }

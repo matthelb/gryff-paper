@@ -3,15 +3,15 @@
 %%% Set these variables appropriately
 %%%
 %% Note:  Authors is hardcoded below, this line only used for the PDF info
+
 %\newcommand{\blind}[2]{#2} % Blind
 \newcommand{\blind}[2]{#1} % Not Blind
-%\newcommand{\AUTHORS}{Matthew Burke, Wyatt Lloyd}
-\newcommand{\AUTHORS}{Blinded}
-%\newcommand{\TITLE}{Weakening Strong Consistency and Semantics for a Shorter Tail with TUPAQ}
+\newcommand{\AUTHORS}{Matthew Burke, Audrey Cheng, Wyatt Lloyd}
 \newcommand{\TITLE}{TUPAQ Unifies Consensus and Shared Registers for a Shorter Tail}
-\newcommand{\KEYWORDS}{Put your keywords here}
-\newcommand{\CONFERENCE}{Somewhere}
-\newcommand{\PAGENUMBERS}{yes}       % "yes" or "no"
+\newcommand{\KEYWORDS}{distribute systems, distributed storage, consensus,
+  shared registers, geo-replication, linearizability, strong consistency}
+\newcommand{\CONFERENCE}{17th USENIX Symposium on Networked Systems Design and Implementation}
+\newcommand{\PAGENUMBERS}{no}       % "yes" or "no"
 \newcommand{\COLOR}{yes}
 \newcommand{\showComments}{no}
 \newcommand{\newpagesections}{no}
@@ -20,6 +20,7 @@
 
 \newcommand{\sys}{TUPAQ}
 \newcommand{\timestamp}{qstamp}
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%%
@@ -182,6 +183,9 @@ bookmarksopen = {true}
 \usepackage{mfirstuc}
 \usepackage{titlecaps}
 \usepackage{tcolorbox}
+\usepackage{bm}
+%\usepackage[blocks,affil-it]{authblk}
+\usepackage{pf2}
 %\usepackage[subtle,wordspacing=normal]{savetrees}
 \frenchspacing %no extra space between sentences
 
@@ -227,7 +231,7 @@ bookmarksopen = {true}
 \newcommand{\ToAppear}{%
 \begin{textblock*}{\textwidth}(0.95in,0.4in)
 \begin{flushright}
-  \noindent{\textsf{\color{red}Draft---please do not redistribute}}
+  %\noindent{\textsf{\color{red}Draft---please do not redistribute}}
   %\noindent{\textsf{\color{red}Warning---Draft still under heavy revision past Section~\ref{warnpoint}}}  
     %  --OR--
     %\noindent{\fbox{\textsf{Under submission---please do not redistribute.}}}
@@ -235,8 +239,8 @@ bookmarksopen = {true}
     %\noindent{\small To appear in \textit{Proceedings of the XYZ}\\
     %\noindent{\small \textit{Conference (XYZ'08)}, City, State, Month 2008}}
     %  --OR--
-    %\noindent{\small In \textit{Proceedings of the XYZ}\\
-    %\noindent{\small \textit{Conference (XYZ'08)}, City, State, Month 2008}}
+    \noindent{\small In \textit{Proceedings of the XYZ}\\
+    \noindent{\small \textit{Conference (XYZ'08)}, City, State, Month 2008}}
 \end{flushright}
 \end{textblock*}
 }
@@ -249,17 +253,17 @@ bookmarksopen = {true}
 \begin{acmcr}
 \parbox[b]{20pc}{%
 \footnotesize
-%Permission to make digital or hard copies of all or part of this work
-%for personal or classroom use is granted without fee provided that
-%copies are not made or distributed for profit or commercial advantage
-%and that copies bear this notice and the full citation on the first
-%page. Copyrights for third-party components of this work must be honored.
-%For all other uses, contact the Owner/Author..
-%
-%{\em SOSP '17}, October 28, 2917, Shanghai, China\\
-%{\textcopyright} 2017 Copyright is held by the owner/author(s).\\
-%ACM ISBN 978-1-4503-5085-3/17/10.\\
-%https://doi.org/10.1145/3132747.3132775
+Permission to make digital or hard copies of all or part of this work
+for personal or classroom use is granted without fee provided that
+copies are not made or distributed for profit or commercial advantage
+and that copies bear this notice and the full citation on the first
+page. Copyrights for third-party components of this work must be honored.
+For all other uses, contact the Owner/Author..
+
+{\em SOSP '17}, October 28, 2917, Shanghai, China\\
+{\textcopyright} 2017 Copyright is held by the owner/author(s).\\
+ACM ISBN 978-1-4503-5085-3/17/10.\\
+https://doi.org/10.1145/3132747.3132775
 }
 \end{acmcr}}
 
@@ -322,14 +326,10 @@ bookmarksopen = {true}
 
 \setlength{\droptitle}{-4em}
 
-\title{\textbf{\TITLE}}%%%\vspace{-1.5ex}}
-\author{Paper \# 371}
-%% \author{%
-%% Matthew Burke$^{1,2}$, Wyatt Lloyd$^{1,3}$
-%% \\[1ex]
-%% $^{1}$University of Southern California, $^{2}$Cornell University, $^{3}$Princeton University}
-\date{\vspace{-6ex}}
-%\date{}
+\title{\textbf{\TITLE}}
+\author{Matthew Burke\\\textit{Cornell University} \and Audrey Cheng\\
+  \textit{Princeton University} \and Wyatt Lloyd\\\textit{Princeton University}}
+\date{}
 
 % This needs to be the last thing before \begin{document}
 %\usepackage{microtype}  % SPACE

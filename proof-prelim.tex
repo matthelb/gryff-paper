@@ -96,6 +96,7 @@ $\observes{H} = \reads{H} \cup \rmws{H}$ to denote the set of operations which
 observe the state of a shared object in $\ops{H}$.
 
 \begin{definition}{(Shared Object Specification)}
+  \label{def:spec}
 	A sequential object subhistory $H/o$ belongs to the \emph{sequential specification of
 	a shared object} if for each $op_{obs} \in \observes{H/o}$ the response $\mathit{resp}(\mathit{op_{obs}})$
 	contains the value of the latest preceding operation $op_{upd} \in \updates{H/o}$ or
