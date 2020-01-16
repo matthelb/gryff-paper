@@ -158,3 +158,36 @@ Furthermore, when $n=3$, this optimization allows rmws to complete in 1 RTT on t
 path and 2 RTT on the slow path because the coordinator and the other replica in the
 quorum can immediately commit the rmw at the end of the fast or slow path as these two
 replicas constitute a quorum.
+
+\begin{table*}
+  \renewcommand{\arraystretch}{1.2}
+  \setlength\tabcolsep{3pt}
+  \begin{tabular}{@{} l  llcllcll  c  llcllcll  @{}}
+  \toprule
+  \multicolumn{1}{c}{\bfseries System} & \multicolumn{17}{c}{\bfseries Latency} \\
+    & \multicolumn{8}{c}{\bfseries WAN ($t = t_{\mathit{quorum}} \gg t_{\mathit{nearest}}$)} & \phantom{~} & \multicolumn{8}{c}{\bfseries LAN ($t = t_{\mathit{quorum}} = t_{\mathit{nearest}}$)} \\
+    \cmidrule{2-9} \cmidrule{11-18}
+    & \multicolumn{2}{c}{\bfseries Read} & \phantom{~} &
+      \multicolumn{2}{c}{\bfseries Write} & \phantom{~} &
+      \multicolumn{2}{c}{\bfseries RMW} &&
+      \multicolumn{2}{c}{\bfseries Read} & \phantom{~} &
+      \multicolumn{2}{c}{\bfseries Write} & \phantom{~} &
+      \multicolumn{2}{c}{\bfseries RMW} \\
+    \cmidrule{2-3} \cmidrule{5-6} \cmidrule{8-9} \cmidrule{11-12} \cmidrule{14-15} \cmidrule{17-18} 
+    & \multicolumn{1}{c}{$n=3$} & \multicolumn{1}{c}{$n > 3$} &&
+      \multicolumn{1}{c}{$n=3$} & \multicolumn{1}{c}{$n > 3$} &&
+      \multicolumn{1}{c}{$n=3$} & \multicolumn{1}{c}{$n > 3$} &&
+      \multicolumn{1}{c}{$n=3$} & \multicolumn{1}{c}{$n > 3$} &&
+      \multicolumn{1}{c}{$n=3$} & \multicolumn{1}{c}{$n > 3$} &&
+      \multicolumn{1}{c}{$n=3$} & \multicolumn{1}{c}{$n > 3$} \\
+  \midrule
+    ABD & $2t$/$4t$ & $\bm{2t}$/$\bm{4t}$ && $4t$ & $4t$ &&  N/A & N/A && $\bm{2t}$/$\bm{4t}$ & $\bm{2t}$/$\bm{4t}$ && $\bm{4t}$ & $\bm{4t}$ &&  N/A & N/A \\
+    MultiPaxos (any) & $4t$ & $4t$ && $4t$ & $4t$ && $4t$ & $4t$ && $4t$ & $4t$ && $\bm{4t}$ & $\bm{4t}$ && $\bm{4t}$ & $\bm{4t}$ \\
+    ~~MultiPaxos (leader) & $2t$ & $2t$ && $2t$ & $2t$ && $2t$ & $2t$ && $4t$ & $4t$ && $4t$ & $4t$ && $4t$ & $4t$ \\
+    EPaxos & $2t + b_{\mathit{w,rmw}}$ & $2t + b{\mathit{w,rmw}}$/$4t + b_{\mathit{w,rmw}}$ && $\bm{2t}$ & $\bm{2t}$/$\bm{4t}$ && $2t + b_{\mathit{w,rmw}}$ & $2t + b_{\mathit{w,rmw}}$/$4t + b_{\mathit{w,rmw}}$ && $4t + b_{\mathit{w,rmw}}$ & $4t + b_{\mathit{w,rmw}}$/$6t + b_{\mathit{w,rmw}}$ && $\bm{4t}$ & $4t$/$6t$ && $4t + b_{\mathit{w,rmw}}$ & $4t + b_{\mathit{w,rmw}}$/$6t + b_{\mathit{w,rmw}}$ \\
+    \sys{} & $\bm{2t}$ & $\bm{2t}$/$\bm{4t}$ && $4t$ & $4t$ && $\bm{2t + b_{\mathit{rmw}}}$ & $3t + b_{\mathit{rmw}}$/$5 + b_{\mathit{rmw}}$ && $\bm{2t}$/$\bm{4t}$ & $\bm{2t}$/$\bm{4t}$ && $\bm{4t}$ & $\bm{4t}$ && $4t + b_{\mathit{rmw}}$ & $5t + b_{\mathit{rmw}}$/$7t + b_{\mathit{rmw}}$ \\
+  \bottomrule
+  \end{tabular}
+  \caption{One-way message delays. Left side shows wide-area message delays
+  (when $t_{local} << t_{remote}$). Right side shows all message delays.}
+\end{table*}

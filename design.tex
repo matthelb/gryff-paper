@@ -1,124 +1,3 @@
-\section{System Model}
-\label{sec:model}
-The system is composed of a set of processors $P$ that communicate over unreliable
-channels. Both communication and processing is asynchronous: messages may be
-delivered after an arbitrarily long delay and processors may be delayed arbitrarily
-long between computational steps. Processors may fail by crashing such that they
-no longer respond to messages from other processors and cease local processing.
-
-The processors cooperate to implement a \emph{collection of shared objects} $O$ where each object
-$o \in O$ exposes the following interface to applications:
-\begin{itemize}
-\item{$\textsc{Read}(o)$: returns the value of the object $o$}
-\item{$\textsc{Write}(o,v)$: updates the value of the object $o$ to $v$}
-\item{$\operatorname{\textsc{RMW}}(o,f(\cdot))$: atomically reads the value $v$ of the
-  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
-\end{itemize}
-
-\noindent The abstraction of a collection of shared objects captures an intuitive programming
-model that is used in real-world systems~\cite{minos,netcache,kvdirect,pileus,cops,redis,ramcloud,sinfonia,riak,cassandra,pnuts,dynamo,bigtable}. Most operations
-read or write data, but rmws support stronger primitives
-to synchronize concurrent accesses to data. For example, a conditional write can
-be implemented with a rmw by using a function $f(\cdot)$ that returns the new
-value to be written only if some condition is met.
-
-A subset of processors $S \subseteq P$ are replicas that store the values of
-the objects in the collection. A \emph{quorum system} $\mathbb{Q}
-\subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
-\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
-$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
-replicas in a particular quorum system and the size of such a set.
-
-\section{Challenges of Unification}
-\label{sec:challenge}
-
-\paragraph{Consensus for all operations.} A natural approach to implement
-the shared object programming model in a distributed system is to
-use state machine replication (SMR)~\cite{smrschneider} via consensus. Reads, writes, and rmws
-are deterministic commands that observe and update the state machine
-representing the collection of shared objects.
-
-While this approach is reasonable, it suffers from the theoretical limitations
-of consensus: operations have unbounded latency. Furthermore, the drawbacks
-are not solely theoretical. In practice, not distinguishing
-between reads, writes, and rmws by encapsulating them in generic state machine replication
-commands couples the more complex ordering constraints of rmws with the ordering
-of reads and writes.
-
-\begin{figure}[h]
-  \centering
-  \begin{subfigure}{0.35\linewidth}
-    \centering
-    \includegraphics[width=0.85\linewidth]{figs/write-order-crop.pdf}
-    \caption{$w_2$ and $w_3$ may be\\arbitrarily ordered.}
-    \label{fig:write-order}
-  \end{subfigure}
-  \begin{subfigure}{0.35\linewidth}
-    \centering
-    \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop.pdf}
-    \caption{if $rmw$ reads $w_1$, it must be before $w_2$.}
-    \label{fig:rmw-order}
-  \end{subfigure}
-  \caption{Solid arrows are real time ordering constraints.
-  Dashed arrows are operation semantic constraints.}
-  \label{fig:order}
-\end{figure}
-
-Figure~\ref{fig:order} demonstrates these different constraints. Consider the execution in
-Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to the
-same object concurrently. Linearizability
-stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
-after $w_1$ completes in real time. Yet, because writes do not depend on their
-preceding operations, there is no stipulation for how $w_2$ and $w_3$ are ordered
-with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
-$w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
-
-On the other hand, consider the execution in Figure~\ref{fig:rmw-order}
-involving a rmw. Here, $c_2$ writes to an object while $c_3$
-concurrently executes a rmw on the same object. Assume that $rmw$ reads $w_1$.
-Then, not only does $rmw$ need to be ordered
-after $w_1$, but no other write may be ordered between $w_1$ and $rmw$.
-This additional constraint is required because a rmw must appear to atomically
-read and update the object based on the value read. Thus, only $w_1
-\rightarrow rmw \rightarrow w_2$ is a valid order.
-
-A SMR protocol that uses consensus can enforce the
-additional constraint in Figure~\ref{fig:rmw-order} because the constraints are
-explicit in a totally ordered log~\cite{paxos,vr,raft} or equivalent data
-structure (e.g., directed graph~\cite{epaxos}). However, explicitly
-materializing these constraints creates unnecessary restrictions when ordering
-weaker operations, like reads and writes. Moreover, consensus protocols require
-complex control flow paths to handle leader elections, replica failures, and
-contention.
-In contrast,
-shared register protocols precisely capture the constraints of
-Figure~\ref{fig:write-order}, but are unable to capture the constraints of
-Figure~\ref{fig:rmw-order} because of the gap between shared registers and
-consensus~\cite{herlihywaitfree}.
-
-\paragraph{Inserting reads/writes into the consensus order.} We are not the
-first to observe that the natural approach to implement this programming model
-incurs performance overheads. Many state machine replication
-systems contain optimizations for read-only~\cite{pbft,raft} and
-write-only~\cite{epaxos} operations that, on an intuitive level, order reads or
-writes by inserting them at the appropriate positions in the total order of rmws
-maintained by the state machine replication protocol.
-
-For example, in PBFT~\cite{pbft}, replicas handle read-only requests by
-executing them on their tentative state without recording any information in
-their message logs. Replicas reply to the requesting client only once the observed
-tentative state becomes committed. While this optimization avoids explicitly
-constraining reads to the order induced by the message log, read liveness still
-depends on the liveness of operations routed through the full protocol.
-
-Another common optimization that inserts reads into the total order from a
-SMR protocol is read leases~\cite{leases,paxosquorumleases}.
-However, similar to the read-only optimization in PBFT, reads using these
-mechanisms still inherit the performance limitations of consensus. For example
-in Paxos Quorum Leases~\cite{paxosquorumleases}, lease configurations are agreed on using Paxos. Furthermore,
-read leases can temporarily eliminate write availability when replicas fail or
-become unusually slow.
-
 \section{\titlecap{\timestamp{}s} for Correct Ordering}
 \label{sec:secret}
 The challenges outlined in Section~\ref{sec:challenge} motivate our decision to
@@ -181,6 +60,23 @@ will assign $rmw$ \timestamp~$q_{rmw} = (1,1,1)$. Based on the lexicographical o
 so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $rmw$.
 
 \wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
+
+\section{System Model}
+\label{sec:model}
+The system is composed of a set of processors $P$ that communicate over unreliable
+channels. Both communication and processing is \emph{asynchronous}: messages may be
+delivered after an arbitrarily long delay and processors may be delayed arbitrarily
+long between computational steps. Processors may fail by \emph{crashing} such that
+they no longer respond to messages from other processors and cease local processing.
+
+The processors cooperate to implement a collection of shared objects.
+
+A subset of processors $S \subseteq P$ are replicas that store the values of
+the objects in the collection. A \emph{quorum system} $\mathbb{Q}
+\subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
+\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
+$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
+replicas in a particular quorum system and the size of such a set.
 
 \section{\sys{} Protocol}
 \label{sec:proto}

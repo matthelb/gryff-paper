@@ -1,8 +1,189 @@
-%\section{Background}
 
 \wl{How about this more interesting and information name for the section? But then change quorum systems to registers.}
-\section{Consensus vs Shared Registers}
+\section{Consensus vs. Shared Registers}
 \label{sec:background}
+
+\paragraph{Preliminaries.} A \emph{shared object} is a data type that exposes
+the following interface:
+\begin{itemize}
+\item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
+\item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
+\item{$\operatorname{\textsc{RMW}}(o,f(\cdot))$: atomically reads the value $v$ of the
+  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
+\end{itemize}
+\noindent The abstraction of a shared object captures an
+intuitive programming model that is used in real-world systems~\cite{minos,
+netcache,kvdirect,pileus,cops,redis,ramcloud,sinfonia,riak,cassandra,pnuts,
+dynamo,bigtable}. Most operations read or write data, but rmws support stronger
+primitives to synchronize concurrent accesses to data. For example, a
+conditional write can be implemented with a rmw by using a function $f(\cdot)$
+that returns the new value to be written only if some condition is met.
+
+The system is comprised of a set of processes that communicate with
+each other with point-to-point message channels. Processes may fail according to
+the \emph{crash failure model}: a failed process ceases executing instructions
+and its failure is not detectable by other processes. The system is
+\emph{asynchronous} such that there is no upper bound on the time it takes for a
+message to be delivered and there is no bound on relative speeds at which processes
+execute instructions.
+
+\emph{Linearizability} is a correctness condition for a concurrent object that
+requires (a) operations invoked by processes accessing the object appear to
+execute in some total order that is consistent with the semantics of the object
+and (b) the total order is consistent with the order that operations happened
+in real-time. Hereafter, unless explicitly noted, we consider protocols that
+guarantee linearizability.
+
+\paragraph{Consensus.} A shared object can be viewed as a deterministic state
+machine with read, write, and rmw commands. The state machine approach to implementing
+fault-tolerant services~\cite{smrschneider}, then, can implement shared objects
+with fault tolerance. In asynchronous systems where processes can fail, consensus
+protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos}
+are used to ensure the Agreement property of this approach.
+Moreover, consensus protocols are not only sufficient to implement a shared
+object---as demonstrated in theory by Herlihy's universal
+object~\cite{herlihywaitfree} and in practice by implementations that use
+consensus protocols~\cite{etcd}---but also necessary by Herlihy's reduction from
+a rmw register to solving consensus among any number of processes~\cite{herlihywaitfree}.
+
+\paragraph{Shared Registers.} A \emph{shared register} is a simpler data type than
+a shared object in that it only provides read and write operations. Shared register
+protocols replicate shared registers across multiple processes for fault
+tolerance~\cite{abd,lynchmwmr}. While the state machine approach via consensus
+protocols can also be used to implement shared registers, we colloquiually note
+that there is a dinstinction between shared register protocols and shared
+registers implemented via state machine replication in that shared register
+protocols ``natively'' implement read and
+write operations. A more formal, yet still not completely formal, distinction
+between these two classes of protocols is that shared register protocols can
+provably provide safety and liveness in asynconhronous systems where machines
+can fail whereas, as previously noted, state machine replication via consensus
+cannot guarantee both.
+
+This gap is not entirely theoretical. Lower bounds on the latency and number of
+messages required to reach consensus under our assumptions are higher than
+the corresponding metrics for shared registers to complete operations. While there
+appears to be a performance opportunity, practitioners have not widely adopted
+shared register protocls for use in building fault tolerant storage systems. We
+hypothesize that this is, in part, due to the lack of a stronger synchronization
+primitive that can mediate concurrent accesses to the same data.
+
+It would appear that efficient fault tolerant storage systems can be built using
+shared register protocols, but the tradeoff is that these protocols do not support
+rmws for synchronizing access to data. Applications that only sparingly
+require this stronger form of synchronization are currently unable to leverage the
+efficiency of these protocols for reads and writes.
+
+\paragraph{Challenges of Unification.} A natural approach to implement
+the shared object programming model in a distributed system is to
+use state machine replication (SMR)~\cite{smrschneider} via consensus. Reads, writes, and rmws
+are deterministic commands that observe and update the state machine
+representing the collection of shared objects.
+
+While this approach is reasonable, it suffers from the theoretical limitations
+of consensus: operations have unbounded latency. Furthermore, the drawbacks
+are not solely theoretical. In practice, not distinguishing
+between reads, writes, and rmws by encapsulating them in generic state machine replication
+commands couples the more complex ordering constraints of rmws with the ordering
+of reads and writes.
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{0.35\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{figs/write-order-crop.pdf}
+    \caption{$w_2$ and $w_3$ may be\\arbitrarily ordered.}
+    \label{fig:write-order}
+  \end{subfigure}
+  \begin{subfigure}{0.35\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop.pdf}
+    \caption{if $rmw$ reads $w_1$, it must be before $w_2$.}
+    \label{fig:rmw-order}
+  \end{subfigure}
+  \caption{Solid arrows are real time ordering constraints.
+  Dashed arrows are operation semantic constraints.}
+  \label{fig:order}
+\end{figure}
+
+Figure~\ref{fig:order} demonstrates these different constraints. Consider the execution in
+Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to the
+same object concurrently. Linearizability
+stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
+after $w_1$ completes in real time. Yet, because writes do not depend on their
+preceding operations, there is no stipulation for how $w_2$ and $w_3$ are ordered
+with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
+$w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
+
+On the other hand, consider the execution in Figure~\ref{fig:rmw-order}
+involving a rmw. Here, $c_2$ writes to an object while $c_3$
+concurrently executes a rmw on the same object. Assume that $rmw$ reads $w_1$.
+Then, not only does $rmw$ need to be ordered
+after $w_1$, but no other write may be ordered between $w_1$ and $rmw$.
+This additional constraint is required because a rmw must appear to atomically
+read and update the object based on the value read. Thus, only $w_1
+\rightarrow rmw \rightarrow w_2$ is a valid order.
+
+A SMR protocol that uses consensus can enforce the
+additional constraint in Figure~\ref{fig:rmw-order} because the constraints are
+explicit in a totally ordered log~\cite{paxos,vr,raft} or equivalent data
+structure (e.g., directed graph~\cite{epaxos}). However, explicitly
+materializing these constraints creates unnecessary restrictions when ordering
+weaker operations, like reads and writes. Moreover, consensus protocols require
+complex control flow paths to handle leader elections, replica failures, and
+contention.
+In contrast,
+shared register protocols precisely capture the constraints of
+Figure~\ref{fig:write-order}, but are unable to capture the constraints of
+Figure~\ref{fig:rmw-order} because of the gap between shared registers and
+consensus~\cite{herlihywaitfree}.
+
+\paragraph{Inserting reads/writes into the consensus order.} We are not the
+first to observe that the natural approach to implement this programming model
+incurs performance overheads. Many state machine replication
+systems contain optimizations for read-only~\cite{pbft,raft} and
+write-only~\cite{epaxos} operations that, on an intuitive level, order reads or
+writes by inserting them at the appropriate positions in the total order of rmws
+maintained by the state machine replication protocol.
+
+For example, in PBFT~\cite{pbft}, replicas handle read-only requests by
+executing them on their tentative state without recording any information in
+their message logs. Replicas reply to the requesting client only once the observed
+tentative state becomes committed. While this optimization avoids explicitly
+constraining reads to the order induced by the message log, read liveness still
+depends on the liveness of operations routed through the full protocol.
+
+Another common optimization that inserts reads into the total order from a
+SMR protocol is read leases~\cite{leases,paxosquorumleases}.
+However, similar to the read-only optimization in PBFT, reads using these
+mechanisms still inherit the performance limitations of consensus. For example
+in Paxos Quorum Leases~\cite{paxosquorumleases}, lease configurations are agreed on using Paxos. Furthermore,
+read leases can temporarily eliminate write availability when replicas fail or
+become unusually slow.
+
+The power of consensus protocols, however, comes with a fundamental tradeoff:
+no consensus protocol can guarantee both safety and liveness in an asynchronous
+system where at least one process can experience a crash failure~\cite{flp}. Many 
+protocols circumvent this impossibility by weakening their liveness guarantees
+such that pathological executions never terminate.
+On the one hand, executions
+like these are rare in practice: MultiPaxos~\cite{paxos}, Viewstamped
+Replication~\cite{vr}, and other protocols used in practice can run many
+consecutive instances of consensus to termination.
+\mb{Why does this theoretical result impact us systems builders? We don't care
+about pathological executions.}
+
+On the other hand, the impossibility result typically manifests itself as
+inefficiencies in these protocols that impact their performance. For example,
+MultiPaxos routes all commands through a leader that can decide the order of
+commands after a single round of communication. Serializing commands through a
+single replica constrains normal case performance in systems replicated
+over a wide-area network: (i) the leader is a bottleneck~\cite{chubby} and (ii)
+clients not co-located with the leader incur an extra wide-area round trip
+to send their commands to the leader.
+
+\begin{comment}
+\section{Old Background}
 \paragraph{The problem with consensus.} Consensus
 protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos} are
 used to ensure the Agreement property of the state machine approach~\cite{smrschneider}
@@ -81,3 +262,4 @@ rmws~\cite{herlihywaitfree}.
 %    registers do, but that supports stronger read-modify-write operations, which we can only guarantee to
 %    terminate with high probability (or after the network becomes synchronous).
 %\end{itemize}
+\end{comment}

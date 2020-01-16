@@ -108,8 +108,9 @@ writes and rmws to concurrently modify the same state without serializing
 through a leader or incurring additional round trips. Reads use \timestamp{}s to
 determine consistent values without interposing on concurrent updates.
 
-\sys{} (\textbf{T}he \textbf{U}nification of e\textbf{P}axos \textbf{A}nd \textbf{Q}uorum-based
-shared registers) is our system that implements this ordering mechanism to achieve
+\sys{}\footnote{A gryffin is a mythological hybrid creature that combines the power
+of a lion with the speed of an eagle.}is our system that implements this ordering
+mechanism to achieve
 unification. It is the first such system to be proven correct,
 implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr}
 of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos} for
