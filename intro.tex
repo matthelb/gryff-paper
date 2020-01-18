@@ -29,14 +29,15 @@ Large-scale web applications rely on replication to provide the abstraction
 of highly available storage in the presence of replica 
 failures. Increasingly, developers are turning to storage systems that
 provide strong consistency because they reduce the complexity of implementing
-correct applications. Recent systems from both academia~\cite{scatter,ramcloud,nopaxos,netchain,fastandstrong} and
-industry~\cite{spanner,megastore,cockroachdb,etcd,azure} demonstrate this trend.
+correct applications. Recent systems from both academia~\cite{scatter:sosp:2011,ramcloud:sosp:2011,
+nopaxos:osdi:2016,netchain:nsdi:2018,ring:eurosys:2018} and
+industry~\cite{spanner:osdi:2012,megastore:cidr:2011,cockroachdb,etcd,azure:sosp:2011} demonstrate this trend.
 
 \wl{Nit: Perhaps you can have more ``recent'' examples? Or point to a more recent trend?}\mb{done}
 
 Traditionally, strongly consistent storage systems for geo-replicated settings are built
-using state machine replication via consensus~\cite{paxos,vr,raft,fastpaxos,
-gpaxos,mencius,epaxos,flexiblepaxos}. These protocols are designed to be safe under the
+using state machine replication via consensus~\cite{paxos,vr,raft:atc:2014,fastpaxos,
+gpaxos,mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos}. These protocols are designed to be safe under the
 asynchronous network conditions that are common in wide-area networks. Furthermore, they
 provide the abstraction of a shared command log, which allows for the implementation of 
 arbitrary deterministic state machines. Strong synchronization primitives, such as read-modify-write
@@ -112,18 +113,18 @@ determine consistent values without interposing on concurrent updates.
 of a lion with the speed of an eagle.}is our system that implements this ordering
 mechanism to achieve
 unification. It is the first such system to be proven correct,
-implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr}
-of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos} for
+implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr:ftcs:1997}
+of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos:sosp:2012} for
 rmws. In addition to the challenges associated with unifying these protocols,
 we introduce several optimizations that further rein in tail
 latency by reducing the frequency of operations taking multiple wide-area round
 trips.
 
-We implemented \sys{} in the same framework as EPaxos~\cite{epaxos} and
+We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2012} and
 MultiPaxos~\cite{paxos} and evaluated its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
 and low tail latency for workloads representative of large-scale web
-applications~\cite{ycsb,spanner,facebooktao}. Under typical wide-area latencies
+applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. Under typical wide-area latencies
 for inter-continental replication, \sys{} improves p99 read latency by up to $118\,$ms
 and p50 rmw latency by up to $156\,$ms relative to EPaxos, but has up to $72\,$ms higher p50
 write latency and up to $89\,$ms higher p99 write latency. This tradeoff, however,
@@ -134,7 +135,7 @@ The contributions of this paper are:
   \item A novel mechanism, \timestamp{}s, that enables efficient unification of
     consensus with shared registers. (\S\ref{sec:secret})
   \item The design of \sys{} which combines a shared register
-    protocol~\cite{lynchmwmr} with EPaxos~\cite{epaxos} to provide reads, writes,
+    protocol~\cite{lynchmwmr:ftcs:1997} with EPaxos~\cite{epaxos:sosp:2012} to provide reads, writes,
     and rmws. (\S\ref{sec:proto}, \S\ref{sec:proxy})
   \item The implementation and evaluation
     of \sys{}, which demonstrate how this approach improves latency in a geo-replicated setting. (\S\ref{sec:eval})

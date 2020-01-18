@@ -12,9 +12,10 @@ the following interface:
   object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
 \noindent The abstraction of a shared object captures an
-intuitive programming model that is used in real-world systems~\cite{minos,
-netcache,kvdirect,pileus,cops,redis,ramcloud,sinfonia,riak,cassandra,pnuts,
-dynamo,bigtable}. Most operations read or write data, but rmws support stronger
+intuitive programming model that is used in real-world systems~\cite{minos:nsdi:2019,
+netcache:sosp:2017,kvdirect:sosp:2017,pileus:sosp:2013,cops:sosp:2011,redis,ramcloud:sosp:2011,
+sinfonia:sosp:2007,riak,cassandra:ladis:2009,pnuts:pvldb:2008,
+dynamo:sosp:2007,bigtable:osdi:2006}. Most operations read or write data, but rmws support stronger
 primitives to synchronize concurrent accesses to data. For example, a
 conditional write can be implemented with a rmw by using a function $f(\cdot)$
 that returns the new value to be written only if some condition is met.
@@ -38,7 +39,7 @@ guarantee linearizability.
 machine with read, write, and rmw commands. The state machine approach to implementing
 fault-tolerant services~\cite{smrschneider}, then, can implement shared objects
 with fault tolerance. In asynchronous systems where processes can fail, consensus
-protocols~\cite{paxos,vr,raft,fastpaxos,gpaxos,mencius,epaxos,flexiblepaxos}
+protocols~\cite{paxos,vr:podc:1988,raft:atc:2014,fastpaxos,gpaxos,mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos}
 are used to ensure the Agreement property of this approach.
 Moreover, consensus protocols are not only sufficient to implement a shared
 object---as demonstrated in theory by Herlihy's universal
@@ -49,7 +50,7 @@ a rmw register to solving consensus among any number of processes~\cite{herlihyw
 \paragraph{Shared Registers.} A \emph{shared register} is a simpler data type than
 a shared object in that it only provides read and write operations. Shared register
 protocols replicate shared registers across multiple processes for fault
-tolerance~\cite{abd,lynchmwmr}. While the state machine approach via consensus
+tolerance~\cite{abd,lynchmwmr:ftcs:1997}. While the state machine approach via consensus
 protocols can also be used to implement shared registers, we colloquiually note
 that there is a dinstinction between shared register protocols and shared
 registers implemented via state machine replication in that shared register
@@ -126,8 +127,8 @@ read and update the object based on the value read. Thus, only $w_1
 
 A SMR protocol that uses consensus can enforce the
 additional constraint in Figure~\ref{fig:rmw-order} because the constraints are
-explicit in a totally ordered log~\cite{paxos,vr,raft} or equivalent data
-structure (e.g., directed graph~\cite{epaxos}). However, explicitly
+explicit in a totally ordered log~\cite{paxos,vr:podc:1988,raft:atc:2014} or equivalent data
+structure (e.g., directed graph~\cite{epaxos:sosp:2012}). However, explicitly
 materializing these constraints creates unnecessary restrictions when ordering
 weaker operations, like reads and writes. Moreover, consensus protocols require
 complex control flow paths to handle leader elections, replica failures, and
@@ -141,12 +142,12 @@ consensus~\cite{herlihywaitfree}.
 \paragraph{Inserting reads/writes into the consensus order.} We are not the
 first to observe that the natural approach to implement this programming model
 incurs performance overheads. Many state machine replication
-systems contain optimizations for read-only~\cite{pbft,raft} and
-write-only~\cite{epaxos} operations that, on an intuitive level, order reads or
+systems contain optimizations for read-only~\cite{pbft:osdi:1999,raft:atc:2014} and
+write-only~\cite{epaxos:sosp:2012} operations that, on an intuitive level, order reads or
 writes by inserting them at the appropriate positions in the total order of rmws
 maintained by the state machine replication protocol.
 
-For example, in PBFT~\cite{pbft}, replicas handle read-only requests by
+For example, in PBFT~\cite{pbft:osdi:1999}, replicas handle read-only requests by
 executing them on their tentative state without recording any information in
 their message logs. Replicas reply to the requesting client only once the observed
 tentative state becomes committed. While this optimization avoids explicitly
@@ -154,10 +155,10 @@ constraining reads to the order induced by the message log, read liveness still
 depends on the liveness of operations routed through the full protocol.
 
 Another common optimization that inserts reads into the total order from a
-SMR protocol is read leases~\cite{leases,paxosquorumleases}.
+SMR protocol is read leases~\cite{leases:sosp:1989,paxosquorumleases:socc:2014}.
 However, similar to the read-only optimization in PBFT, reads using these
 mechanisms still inherit the performance limitations of consensus. For example
-in Paxos Quorum Leases~\cite{paxosquorumleases}, lease configurations are agreed on using Paxos. Furthermore,
+in Paxos Quorum Leases~\cite{paxosquorumleases:socc:2014}, lease configurations are agreed on using Paxos. Furthermore,
 read leases can temporarily eliminate write availability when replicas fail or
 become unusually slow.
 
@@ -168,7 +169,7 @@ protocols circumvent this impossibility by weakening their liveness guarantees
 such that pathological executions never terminate.
 On the one hand, executions
 like these are rare in practice: MultiPaxos~\cite{paxos}, Viewstamped
-Replication~\cite{vr}, and other protocols used in practice can run many
+Replication~\cite{vr:podc:1988}, and other protocols used in practice can run many
 consecutive instances of consensus to termination.
 \mb{Why does this theoretical result impact us systems builders? We don't care
 about pathological executions.}
@@ -178,7 +179,7 @@ inefficiencies in these protocols that impact their performance. For example,
 MultiPaxos routes all commands through a leader that can decide the order of
 commands after a single round of communication. Serializing commands through a
 single replica constrains normal case performance in systems replicated
-over a wide-area network: (i) the leader is a bottleneck~\cite{chubby} and (ii)
+over a wide-area network: (i) the leader is a bottleneck~\cite{chubby:osdi:2006} and (ii)
 clients not co-located with the leader incur an extra wide-area round trip
 to send their commands to the leader.
 

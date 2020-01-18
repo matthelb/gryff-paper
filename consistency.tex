@@ -14,7 +14,7 @@ after one wide-area round trip, but when $n > 3$, reads may still infrequently
 takes a second wide-area round trip to ensure linearizability. Theory on the
 performance properties of shared registers informs us that no protocol can
 achieve linearizable reads while only every taking a single round trip from
-the coordinator to the replicas~\cite{fastreads}. Given the impact that
+the coordinator to the replicas~\cite{fastreads:podc:2004}. Given the impact that
 two wide-area round trips have on the tail of read latency distribution, do we
 actually need linearizability for applications that require strong consistency?
 

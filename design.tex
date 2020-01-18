@@ -8,7 +8,7 @@ of a less powerful protocol: namely, read/write latency is
 bounded and control flow is limited to fewer and simpler paths.
 
 However, shared register ordering mechanisms implicitly allow updates to be
-arbitrarily re-ordered. Consider the multi-writer variant~\cite{lynchmwmr} of ABD.
+arbitrarily re-ordered. Consider the multi-writer variant~\cite{lynchmwmr:ftcs:1997} of ABD.
 Each write $w$ is assigned a \emph{tag}
 $t_w = (\textit{ts},\textit{id})$ where $t_w.\textit{ts}$ is a logical timestamp
 and $t_w.\textit{id}$ is the unique identifier of the coordinator of $w$.
@@ -204,7 +204,7 @@ $q_{rmw} = (q_u.ts, q_u.id, q_u.rmwc + 1)$.
 While \timestamp{}s enable modularity of the consensus protocol underlying the
 rmw protocol, we do not have a black-box approach for incorporating any consensus
 protocol into \sys{}. Because the focus of this work is replication over wide-area
-networks, we describe how we modified EPaxos~\cite{epaxos} to work within the rmw protocol:
+networks, we describe how we modified EPaxos~\cite{epaxos:sosp:2012} to work within the rmw protocol:
 \begin{itemize}
   \item In addition to the list of dependencies $\textit{deps}$ and the sequence number
     $\textit{seq}$ of an instance, we add an attribute representing the base update $\textit{base} = (v,t)$

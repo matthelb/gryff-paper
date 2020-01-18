@@ -66,14 +66,14 @@ allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
 
 \subsection{Baselines and Implementation}
 We evaluate \sys{} against MultiPaxos and EPaxos.
-MultiPaxos~\cite{paxos}, VR~\cite{vr}, Raft~\cite{raft} and other protocols
+MultiPaxos~\cite{paxos}, VR~\cite{vr:podc:1988}, Raft~\cite{raft:atc:2014} and other protocols
 with similar architectures are used in commercial systems to provide
-linearizable replicated storage~\cite{spanner,cockroachdb,etcd,ramcloud}. While
+linearizable replicated storage~\cite{spanner:osdi:2012,cockroachdb,etcd,ramcloud:sosp:2011}. While
 leader-based protocols have drawbacks
 for geo-replicated storage~(\S\ref{sec:background}), their popularity
 allows us to evaluate how much \sys{} improves upon standard practice.
 
-EPaxos~\cite{epaxos}  is the state-of-the-art for geo-replicated storage. All of
+EPaxos~\cite{epaxos:sosp:2012}  is the state-of-the-art for geo-replicated storage. All of
 our experiments use the Thrifty optimization for EPaxos, which reduces its fast
 path quorum and allows operations to always commit on the fast path for $n=3$
 replicas. This comes at the expense of increased latency when the initial fast
@@ -102,7 +102,7 @@ the framework for our experiments.
   \vspace{-2.5ex}
 \end{figure}
 
-\paragraph{Testbed.} We run all of our experiments on the Emulab Testbed~\cite{emulab}
+\paragraph{Testbed.} We run all of our experiments on the Emulab Testbed~\cite{emulab:osdi:2002}
 using \texttt{pc3000} hardware types for server and client nodes. These node
 types have 1 Dual-Core $3\,\textrm{GHz}$ CPU, $2\,\textrm{GB}$ RAM, and $1\,\textrm{Gbps}$ links to all other nodes.
 For three replica experiments, we emulate replicas in California (CA), Virginia (VA),
@@ -206,13 +206,13 @@ tail of the latency distribution for operations to these storage services.
 \subsubsection{Varying Conflict Percentage}
 \label{sec:actual-varying-conflicts}
 To understand the read tail latency of \sys{} and the baselines, we use a variant of
-the YCSB-B~\cite{ycsb} workload that contains 94.5\% reads, 4.5\% writes, and
+the YCSB-B~\cite{ycsb:socc:2010} workload that contains 94.5\% reads, 4.5\% writes, and
 1.0\% rmws. We choose a read-heavy
 distribution of operations because most large scale web applications are
 read-heavy. For example, more than 99.7\% of operations are reads in
-Google's advertising backend, F1~\cite{spanner}, 99.8\% of operations in Facebook's
+Google's advertising backend, F1~\cite{spanner:osdi:2012}, 99.8\% of operations in Facebook's
 TAO system are reads~\cite{facebooktao}, and 3 out of 5 of YCSB's core workloads
-contain over 95\% reads~\cite{ycsb}.
+contain over 95\% reads~\cite{ycsb:socc:2010}.
 
 Figure~\ref{fig:read-write-low-conflict} shows the results for three different
 conflict percentages with $n=3$. In each sub-figure, a log-scale CDF up to
@@ -455,7 +455,7 @@ for an end user. The object is composed of $m$ sub-requests to the storage
 system that are drawn from a fixed distribution of reads, writes, and rmws.
 For example, in order to display a profile page in a social network, dozens of
 requests to the storage systems that store profile information must be initiated
-simultaneously~\cite{facebooktao}. The latency of one of these \emph{tail at scale requests} is the
+simultaneously~\cite{facebooktao:atc:2013}. The latency of one of these \emph{tail at scale requests} is the
 maximum latency of all of its sub-requests. Thus, the median latency of tail at
 scale requests depends on the tail latency of the sub-requests.
 
@@ -463,7 +463,7 @@ The large-scale web applications whose workloads we emulate are typically
 read-heavy (\S\ref{sec:varying-conflicts}). Moreover, they are often
 highly skewed. Facebook engineers and researchers report that a small set of
 objects account for a large fraction of total read and write operations in the
-social graph~\cite{challenges}.
+social graph~\cite{consistencychallenges:hotos:2015}.
 
 This experiment uses a 99\%/0.9\%/0.1\% read/write/rmw workload with
 25\% conflicts. We vary the number of sub-requests $m$ from $1$ to $105$ in
