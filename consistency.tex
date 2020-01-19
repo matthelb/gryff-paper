@@ -47,7 +47,7 @@ in future interactions from itself and other users.
 \end{figure}
 
 \paragraph{Sequential consistency is not timely.} Lamport first defined
-sequential consistency as a model that provides Sequential Behavior~\cite{lamportseq}.
+sequential consistency as a model that provides Sequential Behavior~\cite{lamportseq:ieee:1979}.
 However, sequential consistency does not provide Update Timeliness.
 
 Consider a login system for an online shopping service.
@@ -64,8 +64,8 @@ consistency allows counterintuitive behavior from the users' perspective.
 
 \paragraph{Regularity is fast, but not sequential.} Regularity is a weakening of
 linearizability that only requires operations that update state (e.g., writes) to be ordered in their
-real-time order~\cite{lamportreg}. This weakening allows a regular shared register
-to have always have one round trip reads~\cite{vukolicquorums}.
+real-time order~\cite{lamportreg:dc:1986}. This weakening allows a regular shared register
+to have always have one round trip reads~\cite{quorumsystems:sldct:2012}.
 
 Because regularity provides Update Timeliness, the anomalous behavior
 depicted in Figure~\ref{fig:password-sc} would be disallowed by regularity.
@@ -155,7 +155,7 @@ to explore the tradeoff between consistency and latency.
 In \sys{} with linearizability, the collection of objects can be partitioned
 across multiple instances of the system to support collections whose aggregate
 sizes do not fit on a single machine. Sharding a collection as such does not
-break linearizability because linearizability is a \emph{local} property~\cite{linearizability}, meaning
+break linearizability because linearizability is a \emph{local} property~\cite{linearizability:toplas:1990}, meaning
 the system as a whole is linearizable when each constituent is linearizable.
 
 Regular sequential consistency is not local, so the same partitioning strategy

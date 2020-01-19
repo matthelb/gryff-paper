@@ -36,8 +36,9 @@ industry~\cite{spanner:osdi:2012,megastore:cidr:2011,cockroachdb,etcd,azure:sosp
 \wl{Nit: Perhaps you can have more ``recent'' examples? Or point to a more recent trend?}\mb{done}
 
 Traditionally, strongly consistent storage systems for geo-replicated settings are built
-using state machine replication via consensus~\cite{paxos,vr,raft:atc:2014,fastpaxos,
-gpaxos,mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos}. These protocols are designed to be safe under the
+using state machine replication via consensus~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,
+gpaxos:techreport:2005,mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos:arxiv:2016}. 
+These protocols are designed to be safe under the
 asynchronous network conditions that are common in wide-area networks. Furthermore, they
 provide the abstraction of a shared command log, which allows for the implementation of 
 arbitrary deterministic state machines. Strong synchronization primitives, such as read-modify-write
@@ -46,7 +47,7 @@ systems, further easing the programming burden on developers.
 
 Strong consistency for geo-replicated storage, however, comes with a tradeoff
 between strong guarantees and low latency. At least one communication delay between
-replicas is necessary to maintain a legal total order of operations~\cite{pram},
+replicas is necessary to maintain a legal total order of operations~\cite{pram:techreport:1988},
 and in the wide-area, this communication incurs a considerable latency cost even
 in the best case. The tradeoff is more stark for tail latency, where adverse
 conditions such as network delays, slow or failed replicas, and concurrent operations
@@ -54,7 +55,7 @@ further delay responses to clients.
 
 Tail latency is of particular importance for large-scale web applications, where end user
 requests for high-level application objects fan out into hundreds of sub-requests
-to storage services~\cite{tailatscale}. For example, when a user
+to storage services~\cite{tailatscale:acm:2013}. For example, when a user
 loads a page in a social networking service, an application server typically needs to
 invoke and wait for the completion of tens or hundreds of requests to
 replicas before returning the page to the client. Only once the client receives the
@@ -70,7 +71,7 @@ page is returned from a front-end web server to a user's browser, so
 it must happen before the user even starts to render!}\mb{done}
 
 Consensus protocols demonstrate this tradeoff. Fundamentally, no protocol can solve consensus
-and guarantee termination in an asynchronous system with failures~\cite{flp}. In practice,
+and guarantee termination in an asynchronous system with failures~\cite{flp:jacm:1985}. In practice,
 this impossibility result manifests as performance inefficiencies, such as serializing
 operations through a designated leader or infrequently delaying operations for multiple
 wide-area round trips. In geo-replicated settings at scale, these inefficiencies
@@ -79,9 +80,9 @@ impact tail latency.
 Consensus, however, is not necessary for a bulk of the storage system operations
 in workloads of large-scale web applications. Shared register
 protocols implement strongly consistent reads and writes with strong liveness
-guarantees, even in asynchronous systems with failures~\cite{abd}.
+guarantees, even in asynchronous systems with failures~\cite{abd:jacm:1995}.
 Given that stronger synchronization primitives both simplify the complexity of
-concurrent programs and are used infrequently~\cite{ccra}, there is
+concurrent programs and are used infrequently~\cite{ccra:sigact:2009}, there is
 an opportunity to realize performance improvements in these applications by using
 consensus only when necessary.
 
@@ -91,11 +92,11 @@ consensus only when necessary.
 worth citing them directly in the introduction due to their overlap with us?} 
 \wl{i'd say no because it's an unimplemented workshop paper on BFT+Quorums.}
 
-We are not the first to make this observation: Active Quorum Systems~\cite{aqs}
+We are not the first to make this observation: Active Quorum Systems~\cite{aqs:hotdep:2010}
 hypothesized that combining shared register protocols with consensus could
 lead to better performance without sacrificing strong synchronization. However,
 AQS' proof of correctness is incomplete and its mechanism for combining shared
-registers and consensus allows for non-linearizable~\cite{linearizability}
+registers and consensus allows for non-linearizable~\cite{linearizability:toplas:1990}
 executions.
 
 Our key insight is that protocol-level mechanisms for enforcing the interaction
@@ -114,14 +115,14 @@ of a lion with the speed of an eagle.}is our system that implements this orderin
 mechanism to achieve
 unification. It is the first such system to be proven correct,
 implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr:ftcs:1997}
-of the ABD~\cite{abd} protocol for reads and writes and EPaxos~\cite{epaxos:sosp:2012} for
+of the ABD~\cite{abd:jacm:1995} protocol for reads and writes and EPaxos~\cite{epaxos:sosp:2012} for
 rmws. In addition to the challenges associated with unifying these protocols,
 we introduce several optimizations that further rein in tail
 latency by reducing the frequency of operations taking multiple wide-area round
 trips.
 
 We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2012} and
-MultiPaxos~\cite{paxos} and evaluated its performance in a geo-replicated setting.
+MultiPaxos~\cite{paxos:tocs:1998} and evaluated its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
 and low tail latency for workloads representative of large-scale web
 applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. Under typical wide-area latencies

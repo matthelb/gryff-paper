@@ -11,11 +11,11 @@ dominates \sys{} for blind write operation latency. On the other hand, \sys{}
 dominates EPaxos for read and rmw latency because it only uses an expensive
 consensus protocol for operations that require consensus.
 
-\paragraph{Other linearizable protocols.} Paxos~\cite{paxos}, VR~\cite{vr:podc:1988}, 
-Fast Paxos~\cite{fastpaxos}, Generalized Paxos~\cite{gpaxos}, Mencius~\cite{mencius:osdi:2008},
-Raft~\cite{raft:atc:2014}, and Flexible Paxos~\cite{flexiblepaxos} are consensus protocols
+\paragraph{Other linearizable protocols.} Paxos~\cite{paxos:tocs:1998}, VR~\cite{vr:podc:1988}, 
+Fast Paxos~\cite{fastpaxos:dc:2006}, Generalized Paxos~\cite{gpaxos:techreport:2005}, Mencius~\cite{mencius:osdi:2008},
+Raft~\cite{raft:atc:2014}, and Flexible Paxos~\cite{flexiblepaxos:arxiv:2016} are consensus protocols
 that are used to implement strongly consistent replicated storage systems by ensuring the Agreement property
-for state machine replication~\cite{smrschneider}. Other systems, such as Sinfonia~\cite{sinfonia:sosp:2007} and Zookeeper~\cite{zookeeper:atc:2010},
+for state machine replication~\cite{statemachine:csur:1990}. Other systems, such as Sinfonia~\cite{sinfonia:sosp:2007} and Zookeeper~\cite{zookeeper:atc:2010},
 use similarly expensive coordination protocols (2PC and atomic broadcast respectively) to provide strong consistency.
 % CUT FOR SPACE
 %On the other hand, systems like CORFU~\cite{corfu} and NOPaxos~\cite{nopaxos} use sequencers to ensure consistency.
@@ -24,7 +24,7 @@ use similarly expensive coordination protocols (2PC and atomic broadcast respect
 \sys{} guarantees linearizability in the wide-area for reads, writes,
 and rmws and only incurs expensive coordination overhead when needed.
 
-ABD~\cite{abd} provides strong consistency for reads and writes with guaranteed termination in
+ABD~\cite{abd:jacm:1995} provides strong consistency for reads and writes with guaranteed termination in
 asynchronous settings. Subsequent work has established the conditions under which atomic register
 protocols can provide fast---i.e. complete in one round of communication---reads~\cite{fastreads:podc:2004} or
 writes~\cite{mrmr:opodis:2009}. \sys{} maintains the performance benefits of
@@ -34,15 +34,15 @@ developers need stronger synchronization primitives.
 \paragraph{Weaker semantics for lower latency.} Other geo-replicated systems eschew strong consistency for
 weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts:pvldb:2008} provides per-timeline
 sequential consistency, OCCULT~\cite{occult:nsdi:2017}, COPS~\cite{cops:sosp:2011}, and GentleRain~\cite{gentlerain:socc:2014}
-provide causal consistency. ABD-Reg~\cite{vukolicquorums} provides regularity.
+provide causal consistency. ABD-Reg~\cite{quorumsystems:sldct:2012} provides regularity.
 Moreover, some systems provide hybrid consistency: Pileus~\cite{pileus:sosp:2013}, Gemini~\cite{redblue:osdi:2012},
 and ICG~\cite{incrementalconsistency:osdi:2016} allow some operations to be strongly consistent and other operations to be
 weakly consistent. \sys{} provides linearizability to free developers from reasoning
 about complex consistency models.
 
 \paragraph{Consensus and shared registers.}
-Active Quorum Systems (AQS)~\cite{aqs}, to our knowledge, was the first attempt
-to combine consensus with shared registers. We found that AQS~\cite{aqs} allows
+Active Quorum Systems (AQS)~\cite{aqs:hotdep:2010}, to our knowledge, was the first attempt
+to combine consensus with shared registers. We found that AQS~\cite{aqs:hotdep:2010} allows
 for non-linearizable executions (Appendix~\ref{appendix:aqs-non-linearizable}).
 The main technique in AQS for
 ordering rmws is to direct all rmws through a primary replica for serialization.

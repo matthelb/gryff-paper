@@ -26,7 +26,7 @@ this at the protocol level: when the protocol assigns a tag $t_{rmw}$ to a rmw
 that reads some write with tag $t_w$, the protocol prevents  writes or rmws from
 being assigned tags between $t_{rmw}$ and $t_w$. This approach is
 simple to describe, but hard to reason about. The only attempt to combine shared
-registers and consensus of which we are aware, AQS~\cite{aqs}, uses this approach,
+registers and consensus of which we are aware, AQS~\cite{aqs:hotdep:2010}, uses this approach,
 but the protocol allows non-linearizable executions. We describe such an execution
 in Appendix~\ref{appendix:aqs-non-linearizable}.
 
@@ -231,7 +231,7 @@ networks, we describe how we modified EPaxos~\cite{epaxos:sosp:2012} to work wit
 \noindent We highlight the modifications to the EPaxos fast path in
 Algorithms~\ref{alg:epaxos-coordinate} and~\ref{alg:epaxos-preaccept}. Because
 these changes do not modify the control flow of EPaxos, the proof of
-correctness~\cite{epaxostr} is not affected. Note that the slow path, recovery
+correctness~\cite{epaxosproof:techreport:2013} is not affected. Note that the slow path, recovery
 path, and execution algorithm are not shown.
 
 These modifications to EPaxos guarantee the four generic properties from the
@@ -243,7 +243,7 @@ intuition for our design choices.
   \sys{}'s rmws guarantee \textbf{Freshness}.
   \begin{proof}
     The proof of EPaxos'
-    correctness~\cite{epaxostr} shows that the attributes with which a rmw is committed are the
+    correctness~\cite{epaxosproof:techreport:2013} shows that the attributes with which a rmw is committed are the
     union of at least $\lceil\frac{n}{2}\rceil$ sets of attributes computed
     by as many replicas. Thus, the base update attribute will be computed as the
     maximum \timestamp{} of at least $\lceil\frac{n}{2}\rceil$ replicas when $rmw$

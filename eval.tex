@@ -66,7 +66,7 @@ allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
 
 \subsection{Baselines and Implementation}
 We evaluate \sys{} against MultiPaxos and EPaxos.
-MultiPaxos~\cite{paxos}, VR~\cite{vr:podc:1988}, Raft~\cite{raft:atc:2014} and other protocols
+MultiPaxos~\cite{paxos:tocs:1998}, VR~\cite{vr:podc:1988}, Raft~\cite{raft:atc:2014} and other protocols
 with similar architectures are used in commercial systems to provide
 linearizable replicated storage~\cite{spanner:osdi:2012,cockroachdb,etcd,ramcloud:sosp:2011}. While
 leader-based protocols have drawbacks
@@ -197,7 +197,7 @@ are highly skewed if and only if their conflict percentage is high.
 \sys{} is designed to reduce the latency cost of strong consistency for large
 scale web applications. Tail latency is of particular importance for these
 applications because end-user requests for high-level application objects
-typically fan-out into hundreds of sub-requests to storage services~\cite{tailatscale}.
+typically fan-out into hundreds of sub-requests to storage services~\cite{tailatscale:acm:2013}.
 The object can only be returned to the end-user once all of these sub-requests
 complete, so the median latency experienced by the end-user is dictated by the
 tail of the latency distribution for operations to these storage services.
@@ -211,7 +211,7 @@ the YCSB-B~\cite{ycsb:socc:2010} workload that contains 94.5\% reads, 4.5\% writ
 distribution of operations because most large scale web applications are
 read-heavy. For example, more than 99.7\% of operations are reads in
 Google's advertising backend, F1~\cite{spanner:osdi:2012}, 99.8\% of operations in Facebook's
-TAO system are reads~\cite{facebooktao}, and 3 out of 5 of YCSB's core workloads
+TAO system are reads~\cite{facebooktao:atc:2013}, and 3 out of 5 of YCSB's core workloads
 contain over 95\% reads~\cite{ycsb:socc:2010}.
 
 Figure~\ref{fig:read-write-low-conflict} shows the results for three different
@@ -411,7 +411,7 @@ replicas in the intersections of their fast quorums in different orders.
 %is more than 2 RTT to the IR's nearest quorum (IR and VA).
 
 \paragraph{RMWs are fast in \sys{}.}
-Because large scale web applications use rmws sparingly~\cite{ccra}, \sys{}
+Because large scale web applications use rmws sparingly~\cite{ccra:sigact:2009}, \sys{}
 uses the broadcast optimization at low cost to throughput to achieve 1 RTT
 rmws when there are no conflicts and $n=3$. While \sys{} must still block the
 execution of rmws until all dependencies have been received and executed, \sys{} experiences

@@ -37,20 +37,21 @@ guarantee linearizability.
 
 \paragraph{Consensus.} A shared object can be viewed as a deterministic state
 machine with read, write, and rmw commands. The state machine approach to implementing
-fault-tolerant services~\cite{smrschneider}, then, can implement shared objects
+fault-tolerant services~\cite{statemachine:csur:1990}, then, can implement shared objects
 with fault tolerance. In asynchronous systems where processes can fail, consensus
-protocols~\cite{paxos,vr:podc:1988,raft:atc:2014,fastpaxos,gpaxos,mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos}
+protocols~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,gpaxos:techreport:2005,
+mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos:arxiv:2016}
 are used to ensure the Agreement property of this approach.
 Moreover, consensus protocols are not only sufficient to implement a shared
 object---as demonstrated in theory by Herlihy's universal
-object~\cite{herlihywaitfree} and in practice by implementations that use
+object~\cite{waitfreesynch:toplas:1991} and in practice by implementations that use
 consensus protocols~\cite{etcd}---but also necessary by Herlihy's reduction from
-a rmw register to solving consensus among any number of processes~\cite{herlihywaitfree}.
+a rmw register to solving consensus among any number of processes~\cite{waitfreesynch:toplas:1991}.
 
 \paragraph{Shared Registers.} A \emph{shared register} is a simpler data type than
 a shared object in that it only provides read and write operations. Shared register
 protocols replicate shared registers across multiple processes for fault
-tolerance~\cite{abd,lynchmwmr:ftcs:1997}. While the state machine approach via consensus
+tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}. While the state machine approach via consensus
 protocols can also be used to implement shared registers, we colloquiually note
 that there is a dinstinction between shared register protocols and shared
 registers implemented via state machine replication in that shared register
@@ -77,7 +78,7 @@ efficiency of these protocols for reads and writes.
 
 \paragraph{Challenges of Unification.} A natural approach to implement
 the shared object programming model in a distributed system is to
-use state machine replication (SMR)~\cite{smrschneider} via consensus. Reads, writes, and rmws
+use state machine replication (SMR)~\cite{statemachine:csur:1990} via consensus. Reads, writes, and rmws
 are deterministic commands that observe and update the state machine
 representing the collection of shared objects.
 
@@ -127,7 +128,7 @@ read and update the object based on the value read. Thus, only $w_1
 
 A SMR protocol that uses consensus can enforce the
 additional constraint in Figure~\ref{fig:rmw-order} because the constraints are
-explicit in a totally ordered log~\cite{paxos,vr:podc:1988,raft:atc:2014} or equivalent data
+explicit in a totally ordered log~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014} or equivalent data
 structure (e.g., directed graph~\cite{epaxos:sosp:2012}). However, explicitly
 materializing these constraints creates unnecessary restrictions when ordering
 weaker operations, like reads and writes. Moreover, consensus protocols require
@@ -137,7 +138,7 @@ In contrast,
 shared register protocols precisely capture the constraints of
 Figure~\ref{fig:write-order}, but are unable to capture the constraints of
 Figure~\ref{fig:rmw-order} because of the gap between shared registers and
-consensus~\cite{herlihywaitfree}.
+consensus~\cite{waitfreesynch:toplas:1991}.
 
 \paragraph{Inserting reads/writes into the consensus order.} We are not the
 first to observe that the natural approach to implement this programming model
@@ -164,11 +165,11 @@ become unusually slow.
 
 The power of consensus protocols, however, comes with a fundamental tradeoff:
 no consensus protocol can guarantee both safety and liveness in an asynchronous
-system where at least one process can experience a crash failure~\cite{flp}. Many 
+system where at least one process can experience a crash failure~\cite{flp:jacm:1985}. Many 
 protocols circumvent this impossibility by weakening their liveness guarantees
 such that pathological executions never terminate.
 On the one hand, executions
-like these are rare in practice: MultiPaxos~\cite{paxos}, Viewstamped
+like these are rare in practice: MultiPaxos~\cite{paxos:tocs:1998}, Viewstamped
 Replication~\cite{vr:podc:1988}, and other protocols used in practice can run many
 consecutive instances of consensus to termination.
 \mb{Why does this theoretical result impact us systems builders? We don't care

@@ -1,5 +1,5 @@
 \section{Preliminaries}
-We use modifications of the definitions from \citet{linearizability} to
+We use modifications of the definitions from \citet{linearizability:toplas:1990} to
 formalize our proof. We reproduce much of their text to make this proof
 self-contained.
 
@@ -19,7 +19,7 @@ containing messages that are sent but not yet received. We assume that every
 message has two tags which identify the sender and the receiver of the message.
 
 A distributed algorithm $A$ is a collection of automata, where $A_{p_i}$ is the
-automata assigned to process $p_i$~\cite{lynchautomata}. Computation proceeds in
+automata assigned to process $p_i$~\cite{automata:techreport:1988}. Computation proceeds in
 \emph{steps} of $A$. A step of $A$ is denoted by a pair of a process and a
 message set $(p, M)$ ($M$ might be $\emptyset$). In step $(p, M)$, process $p$
 atomically does the following: (1) remove the messages in $M$ from $mset$, (2)
