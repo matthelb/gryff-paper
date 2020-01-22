@@ -1,49 +1,64 @@
 \section{\titlecap{\timestamp{}s} for Correct Ordering}
 \label{sec:secret}
-The challenges outlined in Section~\ref{sec:challenge} motivate our decision to
-instead support the shared object programming model by using a shared register
-protocol to efficiently order reads and writes and inserting rmws into the
-ordering. This design allows reads and writes to enjoy the performance
-of a less powerful protocol: namely, read/write latency is
-bounded and control flow is limited to fewer and simpler paths.
 
-However, shared register ordering mechanisms implicitly allow updates to be
-arbitrarily re-ordered. Consider the multi-writer variant~\cite{lynchmwmr:ftcs:1997} of ABD.
-Each write $w$ is assigned a \emph{tag}
-$t_w = (\textit{ts},\textit{id})$ where $t_w.\textit{ts}$ is a logical timestamp
-and $t_w.\textit{id}$ is the unique identifier of the coordinator of $w$.
-Writes are ordered lexicographically by their tags such that $w_1$ is ordered
-before $w_2$ if and only if $t_{w_1}.\textit{ts} < t_{w_2}.\textit{ts}$ or
-$t_{w_1}.\textit{ts} = t_{w_2}.\textit{ts}$ and $t_{w_1}.\textit{id} <
-t_{w_2}.\textit{id}$. Writes concurrent with each other may be assigned the
-same logical timestamp, so the coordinators' unique identifiers
-act as a tiebreaker to determine an ordering. Arbitrary re-ordering of concurrent
-writes by coordinator identifiers is safe because
-the result of a write does not depend on the preceding operation.
+An ordering mechanism is an injective function $g: X \rightarrow Y$ from a set
+of updates $X$ to a totally ordered set $(Y,<_Y)$. The total order $<_X$ on $X$
+is then defined as for all $x_1,x_2 \in X$, $x_1 < x_2$ if and only if $g(x_1) <_Y
+g(x_2)$. Shared register protocols precisely capture the constraints of writes
+by allowing gaps in their ordering mechanisms. This is visualized in
+Figure~\ref{fig:ordering-mechanism-old}.
 
-In contrast, rmws cannot be re-ordered. One solution is to enforce
-this at the protocol level: when the protocol assigns a tag $t_{rmw}$ to a rmw
-that reads some write with tag $t_w$, the protocol prevents  writes or rmws from
-being assigned tags between $t_{rmw}$ and $t_w$. This approach is
-simple to describe, but hard to reason about. The only attempt to combine shared
-registers and consensus of which we are aware, AQS~\cite{aqs:hotdep:2010}, uses this approach,
-but the protocol allows non-linearizable executions. We describe such an execution
-in Appendix~\ref{appendix:aqs-non-linearizable}.
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \raggedleft
+    \includegraphics[page=1,width=0.5\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{Old ordering mechanism.}
+    \label{fig:ordering-mechanism-old}
+    \vspace{3ex}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \raggedleft
+    \includegraphics[page=2,width=0.55\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{New ordering mechanism.}
+    \label{fig:ordering-mechanism-new}
+  \end{subfigure}
+  \caption{Ordered by increasing darkness. The new mechanism introduces a second
+  ordering dimension shown as increasing downward. Any object in column $j$
+  is larger than any object in column $i$ if $i < j$.}
+  \label{fig:ordering-mechanism}
+\end{figure}
 
-Instead, we make a simple, but powerful, observation that the rmw constraint
-can be enforced deeper than at the protocol level, in the ordering
-mechanism itself. In the total ordering on the countable set of tags that a
-shared register ordering mechanism provides, if a rmw is assigned
-a tag that immediately succeeds the tag of its base update, then by definition
-of the total ordering on all tags, no tag can exist between the rmw and its
-base. Thus, it is impossible for an update to be inserted between a rmw
-and the update it reads.
+The write $w$ and the rmw $\mathit{rmw}$ are assigned to $g(w),g(\mathit{rmw}) \in Y$
+so that there exists $y \in Y$ such that $g(w) <_Y y <_Y g(\mathit{rmw})$. This gap
+allows for the possibility that some other write $u \in X$ be mapped to $y$. This
+is not safe when considering rmws because rmws have the constraint that no updates
+be ordered between themselves and their base updates.
 
-The problem at the protocol level then becomes enforcing this
-requirement on the assignment of tags to rmws instead of on preventing other
-updates from being assigned in between tags. We accomplish this using
-\emph{\timestamp{}s}. A \timestamp{} is a tuple
-with three fields: a logical timestamp $ts$, a coordinator identifier $id$, and
+To avoid such scenarios, protocols that use these ordering mechanisms must contain
+logic at the protocol level to prevent such an assignment from occurring. This
+defeats the purpose of using shared registers in the first place because any such
+logic would necessarily enable livelock scenarios where concurrent updates delay
+each other from completing by invoking the logic that prevents assignment to
+ordering gaps.
+
+Our key insight is that the unification of consensus and shared registers should
+be done in the ordering mechanism itself to avoid the need for complex or inefficient
+protocol-level mechanisms for maintaing safety. In other words, the easiest
+strategy for avoiding the gap scenario is to have the ordering mechanism
+intrinsically avoid it by disallowing gaps.
+
+The solution is to impose an additional requirement on the ordering mechanism
+that for all $u,\mathit{rmw} \in X$ such that $u$ is the base update for
+$\mathit{rmw}$, $g(u) <_Y g(\mathit{rmw})$ and $g(u)$ must \emph{cover}
+$g(\mathit{rmw})$. This means that there is no $y \in Y$ such that $g(u) <_Y y
+<_Y g(\mathit{rmw})$. If such a requirement is fulfilled, then neither the write
+protocol nor the rmw protocol needs contain logic that prevents write insertion.
+Informally, we believe this is a simpler problem to solve.
+
+The instanation of our solution is called \emph{\timestamp{}}s. \timestamp{}s
+are a triple $q = (\mathit{ts},\mathit{id},\mathit{rmwc})$ with three fields:
+a logical timestamp $ts$, a coordinator identifier $id$, and
 a rmw counter $rmwc$. The fields encode ordering constraints between operations
 via a lexicographical comparison where $rmwc$ is the lowest order field.
 
@@ -52,6 +67,11 @@ $q_{rmw} = (ts, id, rmwc)$ for $rmw$ where $q_{rmw}.ts = q_u.ts$,
 $q_{rmw}.id = q_u.id$, and $q_{rmw}.rmwc = q_u.rmwc + 1$. By incrementing the
 lowest order field of the \timestamp{}, no other operation can be ordered in
 between $rmw$ and the preceding operation.
+
+\timestamp{}s are visualized in Figure~\ref{fig:ordering-mechanism-new}. Writes
+are still assigned to \timestamp{}s in the first row in increasing order. Rmws
+are assigned to \timestamp{}s in the column to which their base update belongs
+immediately below their base update.
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
 is assigned \timestamp~$q_{w_1} = (1,1,0)$ by $c_1$. Then, since $rmw$ reads $w_1$, $c_3$
@@ -96,6 +116,62 @@ of \sys{} before describing the read/write (\S\ref{subsec:read-write}) and rmw (
 protocols in more detail. Then, we argue that the protocols provide the aforementioned
 properties (\S\ref{subsec:correctness}).
 
+\subsection{Background}
+\paragraph{MWMR ABD.} The multi-writer variant~\cite{lynchmwmr:ftcs:1997} of ABD
+is a shared register protocol that requires two phases for both reads and writes.
+To provide a linearizable order of reads and writes, it associates a \emph{tag}
+$t = (\mathit{ts}, \mathit{id})$ with each
+write where $t.\mathit{ts}$ is a logical timestamp and $t.\mathit{id}$ is the
+unique identifier of the coordinator of the write. Writes are ordered by the
+lexicographical order of their tags, where $t_1 < t_2$ if and only if $t_1.\mathit{ts}
+< t_2.\mathit{ts}$ or $t_1.\mathit{ts} = t_2.\mathit{ts}$ and $t_1.\mathit{id} <
+t_2.\mathit{id}$. The coordinator identifier acts as a tie-breaker for writes
+that are assigned the same logical timestamp, which can happen when two writes
+to the same object are concurrent.
+
+Each replica stores a tag $t[o]$ and a value $v[o]$ for each object $o \in O$.
+A read begins with the coordinator reading the current tag and value from a quorum.
+Once it receives these, it determines the value that will be returned by the read
+by choosing the value associated with the maximum tag from the tags returned in
+the quorum. Then, the coordinator propagates this maximum tag and value to a quorum and
+waits for acknowledgments. A replica that receives this propagated tag $t$ and
+value $v$ overwrites its current tag $t[o]$ and value $v[o]$ with $t$ and $v$
+if $t > t[o]$. After performing this conditional update, it sends an acknowledgment
+to the coordinator.
+
+A coordinator $c$ for a write $w(o,v)$ follows a similar two-phase protocol,
+except instead of propagating the maximum tag $t_{\mathit{max}}$ and associated
+value received in the first quorum, it generates a new tag
+$t = (t_{\mathit{max}}.\mathit{ts} + 1, \mathit{id}_c)$ to associate with $v$.
+The coordinator propagates this new tag and value to a quorum waits for
+acknowledgments.
+
+\paragraph{EPaxos.} EPaxos is a consensus protocol that provides optimal commit
+latency in the wide area and optimal load balancing across all replicas. It achieves
+these properties by allowing any replica to be the leader for a command.
+A dependency graph is built during the execution of the protocol
+to determine the order in which two conflicting commands are to be executed.
+
+In the PreAccept phase, a replica becomes a leader for a command it receives
+from a client by building a preliminary dependency graph for the command that
+contains all conflicting commands of which the leader is aware and sending the
+graph to a fast quorum of replicas. When replicas receive the proposed
+graph, they update it to contain what they believe are the proper dependencies
+for the command and respond to the leader with the possibly updated graph. If
+the leader receives a fast quorum of responses that all contain the same
+dependency graph as the one it originally sent, it commits the command with said
+graph.
+
+Otherwise, the leader continues to the Accept phase where it builds the
+final dependency graph for the command by unioning together all of the dependency
+graphs that it received in the PreAccept phase. It sends this graph to a quorum
+of replicas and waits for a quorum of acknowledgments before it committing. Regardless
+of if the command is committed after the first or second phase, once it is committed,
+a quorum of replicas store the same dependency graph for the command. The replicas
+use the dependency graph in order to execute conflicting commands in a linearizable
+order by waiting to execute a command until all of its dependencies have been
+executed.
+
 \subsection{Overview}
 \label{subsec:overview}
 \sys{} provides fault tolerance by maintaining a copy $v[o]$ of each shared object $o$ at
@@ -109,22 +185,6 @@ with $v$ and $q$ conditioned on $q$ being larger than $q[o]$.
 The read, write, and rmw protocols are driven by logical coordinators. We assume that
 a coordinator has a unique \textit{identifier} that it can use to distinguish its operations
 from the operations of other coordinators.
-
-A coordinator begins an operation by
-observing the most recent value and \timestamp{} of the targeted object at the
-replicas. If the operation updates the object, a new \timestamp{} is generated to
-be larger than the most recent \timestamp{}. The updated value and this new \timestamp{}
-are then persisted by applying the value and \timestamp{} at the replicas.
-
-The correctness of \sys{} relies on the quorum intersection property and the
-manner in which \timestamp{}s are compared and generated. Coordinators observe
-and persist values and \timestamp{}s to quorums of replicas. The quorum intersection
-property guarantees that, when an operation completes, any subsequent operation will
-observe the persisted state of the previous operation on at least one common replica.
-Because \timestamp{}s are generated in increasing order and the largest observed
-\timestamp{} is used by coordinators to determine the most recent value of an object,
-the common replica will ensure that the subsequent operation executes on a value
-that is at least as recent as the one generated by the previous operation.
 
 \subsection{Read \& Write Protocols}
 \label{subsec:read-write}
@@ -239,6 +299,7 @@ beginning of this subsection (\S\ref{subsec:rmw}). We prove this formally in
 Appendix~\ref{appendix:rmw-prop-proof}, but we give informal proofs here to provide
 intuition for our design choices.
 
+\begin{comment}
 \begin{proposition}
   \sys{}'s rmws guarantee \textbf{Freshness}.
   \begin{proof}
@@ -349,6 +410,7 @@ from the beginning of this section (\S\ref{sec:proto}), but we give an informal 
     to all objects in the collection of shared objects exists.
   \end{proof}
 \end{proposition}
+\end{comment}
 
 %\begin{proposition}
 %  \sys{} provides \textbf{Durability}.
