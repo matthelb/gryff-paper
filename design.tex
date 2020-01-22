@@ -2,8 +2,8 @@
 \label{sec:secret}
 
 An ordering mechanism is an injective function $g: X \rightarrow Y$ from a set
-of updates $X$ to a totally ordered set $(Y,<_Y)$. The total order $<_X$ on $X$
-is then defined as for all $x_1,x_2 \in X$, $x_1 < x_2$ if and only if $g(x_1) <_Y
+of updates $X$ to a totally ordered set $(Y,<_Y)$. A total order $<_X$ on $X$
+is then defined: for all $x_1,x_2 \in X$, $x_1 <_X x_2$ if and only if $g(x_1) <_Y
 g(x_2)$. Shared register protocols precisely capture the constraints of writes
 by allowing gaps in their ordering mechanisms. This is visualized in
 Figure~\ref{fig:ordering-mechanism-old}.
@@ -11,14 +11,14 @@ Figure~\ref{fig:ordering-mechanism-old}.
 \begin{figure}[h]
   \centering
   \begin{subfigure}{\linewidth}
-    \raggedleft
+    \centering
     \includegraphics[page=1,width=0.5\linewidth]{figs/ordering-mechanism-crop.pdf}
     \caption{Old ordering mechanism.}
     \label{fig:ordering-mechanism-old}
     \vspace{3ex}
   \end{subfigure}
   \begin{subfigure}{\linewidth}
-    \raggedleft
+    \centering
     \includegraphics[page=2,width=0.55\linewidth]{figs/ordering-mechanism-crop.pdf}
     \caption{New ordering mechanism.}
     \label{fig:ordering-mechanism-new}
@@ -29,8 +29,9 @@ Figure~\ref{fig:ordering-mechanism-old}.
   \label{fig:ordering-mechanism}
 \end{figure}
 
-The write $w$ and the rmw $\mathit{rmw}$ are assigned to $g(w),g(\mathit{rmw}) \in Y$
-so that there exists $y \in Y$ such that $g(w) <_Y y <_Y g(\mathit{rmw})$. This gap
+Let $w$ be the base update of $\mathit{rmw}$. Both updates are assigned to
+$g(w),g(\mathit{rmw}) \in Y$ so that there exists $y \in Y$ such that $g(w) <_Y
+y <_Y g(\mathit{rmw})$. This gap
 allows for the possibility that some other write $u \in X$ be mapped to $y$. This
 is not safe when considering rmws because rmws have the constraint that no updates
 be ordered between themselves and their base updates.
@@ -83,20 +84,12 @@ so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $rmw$.
 
 \section{System Model}
 \label{sec:model}
-The system is composed of a set of processors $P$ that communicate over unreliable
 channels. Both communication and processing is \emph{asynchronous}: messages may be
 delivered after an arbitrarily long delay and processors may be delayed arbitrarily
 long between computational steps. Processors may fail by \emph{crashing} such that
 they no longer respond to messages from other processors and cease local processing.
 
 The processors cooperate to implement a collection of shared objects.
-
-A subset of processors $S \subseteq P$ are replicas that store the values of
-the objects in the collection. A \emph{quorum system} $\mathbb{Q}
-\subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
-\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
-$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
-replicas in a particular quorum system and the size of such a set.
 
 \section{\sys{} Protocol}
 \label{sec:proto}
@@ -110,11 +103,19 @@ before $b$ in the total order.}
 \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
 every rmw invoked by a correct processor eventually completes.}
 
-These properties hold assuming the crash failure model. For $n = 2f + 1$
-replicas, up to $f$ replicas are allowed to fail. We provide an overview (\S\ref{subsec:overview})
-of \sys{} before describing the read/write (\S\ref{subsec:read-write}) and rmw (\S\ref{subsec:rmw})
-protocols in more detail. Then, we argue that the protocols provide the aforementioned
-properties (\S\ref{subsec:correctness}).
+In Appendix~\ref{appendix:correctness} we prove that, for $n = 2f + 1$,
+these properties hold with up to $f$ replica failures. We provide an overview
+(\S\ref{subsec:overview}) of \sys{} before describing the read/write
+(\S\ref{subsec:read-write}) and rmw (\S\ref{subsec:rmw}) protocols in more
+detail.
+
+The system is composed of a set of processes $P$.
+A subset of processes $S \subseteq P$ are replicas that store the values of
+the object. A \emph{quorum system} $\mathbb{Q}
+\subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
+\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
+$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
+replicas in a particular quorum system and the size of such a set.
 
 \subsection{Background}
 \paragraph{MWMR ABD.} The multi-writer variant~\cite{lynchmwmr:ftcs:1997} of ABD
