@@ -82,26 +82,16 @@ so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $rmw$.
 
 \wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
-\section{System Model}
-\label{sec:model}
-channels. Both communication and processing is \emph{asynchronous}: messages may be
-delivered after an arbitrarily long delay and processors may be delayed arbitrarily
-long between computational steps. Processors may fail by \emph{crashing} such that
-they no longer respond to messages from other processors and cease local processing.
-
-The processors cooperate to implement a collection of shared objects.
-
 \section{\sys{} Protocol}
 \label{sec:proto}
-\sys{} implements a collection of shared objects (\S\ref{sec:model}) with
+\sys{} implements a shared object (\S\ref{sec:background}) with
 the following properties:
 \paragraph{Linearizability:}{a legal total order of operations exists such
 that if operation $a$ completes before operation $b$ is invoked, $a$ is
 before $b$ in the total order.}
-
-\paragraph{Read/Write Liveness:}{every read or write invoked by a correct processor eventually completes.}
+\paragraph{Read/Write Liveness:}{every read or write invoked by a correct process eventually completes.}
 \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
-every rmw invoked by a correct processor eventually completes.}
+every rmw invoked by a correct process eventually completes.}
 
 In Appendix~\ref{appendix:correctness} we prove that, for $n = 2f + 1$,
 these properties hold with up to $f$ replica failures. We provide an overview
@@ -118,7 +108,10 @@ $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 replicas in a particular quorum system and the size of such a set.
 
 \subsection{Background}
-\paragraph{MWMR ABD.} The multi-writer variant~\cite{lynchmwmr:ftcs:1997} of ABD
+\sys{} uses \timestamp{}s to safely unify two existing protocols. We review the
+relevant information for these protocols.
+
+\paragraph{MWMR ABD.} The multi-writer variant~\cite{lynchmwmr:ftcs:1997} of ABD~\cite{abd:jacm:1995}
 is a shared register protocol that requires two phases for both reads and writes.
 To provide a linearizable order of reads and writes, it associates a \emph{tag}
 $t = (\mathit{ts}, \mathit{id})$ with each
@@ -130,24 +123,25 @@ t_2.\mathit{id}$. The coordinator identifier acts as a tie-breaker for writes
 that are assigned the same logical timestamp, which can happen when two writes
 to the same object are concurrent.
 
-Each replica stores a tag $t[o]$ and a value $v[o]$ for each object $o \in O$.
+Each replica stores a tag $t$ and a value $v$.
 A read begins with the coordinator reading the current tag and value from a quorum.
 Once it receives these, it determines the value that will be returned by the read
 by choosing the value associated with the maximum tag from the tags returned in
 the quorum. Then, the coordinator propagates this maximum tag and value to a quorum and
-waits for acknowledgments. A replica that receives this propagated tag $t$ and
-value $v$ overwrites its current tag $t[o]$ and value $v[o]$ with $t$ and $v$
-if $t > t[o]$. After performing this conditional update, it sends an acknowledgment
+waits for acknowledgments. A replica that receives this propagated tag $t'$ and
+value $v'$ overwrites its current tag $t$ and value $v$ with $t'$ and $v'$
+if $t' > t$. After performing this conditional update, it sends an acknowledgment
 to the coordinator.
 
-A coordinator $c$ for a write $w(o,v)$ follows a similar two-phase protocol,
+A coordinator $c$ for a write $w(v)$ follows a similar two-phase protocol,
 except instead of propagating the maximum tag $t_{\mathit{max}}$ and associated
-value received in the first quorum, it generates a new tag
+value received in the first phase, it generates a new tag
 $t = (t_{\mathit{max}}.\mathit{ts} + 1, \mathit{id}_c)$ to associate with $v$.
-The coordinator propagates this new tag and value to a quorum waits for
-acknowledgments.
+In the second phase, the coordinator propagates this new tag and value to a
+quorum waits for acknowledgments.
 
-\paragraph{EPaxos.} EPaxos is a consensus protocol that provides optimal commit
+\paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that
+provides optimal commit
 latency in the wide area and optimal load balancing across all replicas. It achieves
 these properties by allowing any replica to be the leader for a command.
 A dependency graph is built during the execution of the protocol
@@ -169,19 +163,19 @@ graphs that it received in the PreAccept phase. It sends this graph to a quorum
 of replicas and waits for a quorum of acknowledgments before it committing. Regardless
 of if the command is committed after the first or second phase, once it is committed,
 a quorum of replicas store the same dependency graph for the command. The replicas
-use the dependency graph in order to execute conflicting commands in a linearizable
+use the dependency graph to execute conflicting commands in a linearizable
 order by waiting to execute a command until all of its dependencies have been
 executed.
 
 \subsection{Overview}
 \label{subsec:overview}
-\sys{} provides fault tolerance by maintaining a copy $v[o]$ of each shared object $o$ at
-each replica. To consistently reason about the values of an object across
-different replicas, each replica associates a \timestamp{} $q[o]$ with an object $o$
+\sys{} provides fault tolerance by maintaining the value $v$ of the shared object at
+each replica. To consistently reason about the values of the object across
+different replicas, each replica also maintains a \timestamp{} $q$ for the object
 representing the logical point in time at which the replica last observed that
-the object was updated. We say that a replica \emph{applies} a value $v$ and
-\timestamp{} $q$ for an object $o$ if it overwrites its $v[o]$ and $q[o]$
-with $v$ and $q$ conditioned on $q$ being larger than $q[o]$.
+the object was updated. We say that a replica \emph{applies} a value $v'$ and
+\timestamp{} $q'$ if it overwrites its $v$ and $q$
+with $v'$ and $q'$ conditioned on $q'$ being larger than $q$.
 
 The read, write, and rmw protocols are driven by logical coordinators. We assume that
 a coordinator has a unique \textit{identifier} that it can use to distinguish its operations
@@ -203,9 +197,9 @@ for coordinators of reads and writes. Reads often take only one phase and always
 finish after at most two phases. Writes take two phases.
 
 \paragraph{Read Phase 1.} In the first read phase, the coordinator sends \textit{Read1}
-messages to all of the replicas to determine the most recent value and \timestamp{} for $o$.
+messages to all of the replicas to determine the most recent value and \timestamp{}.
 When a replica receives a $\textit{Read1}$ message, it responds with its current \timestamp{} and its current
-value for $o$. The coordinator waits to receive a \textit{Read1Reply} from a
+value. The coordinator waits to receive a \textit{Read1Reply} from a
 quorum. It determines the value to return by computing the
 maximum \timestamp{} out of the \timestamp{}s returned by replicas in the quorum and choosing
 the value associated with that \timestamp{}.
