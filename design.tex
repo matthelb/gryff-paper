@@ -84,8 +84,8 @@ so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $rmw$.
 
 \section{\sys{} Protocol}
 \label{sec:proto}
-\sys{} implements a shared object (\S\ref{sec:background}) with
-the following properties:
+\sys{} unifies shared registers with consensus using \timestamp{}s.
+It implements a shared object (\S\ref{sec:background}) with the following properties:
 \paragraph{Linearizability:}{a legal total order of operations exists such
 that if operation $a$ completes before operation $b$ is invoked, $a$ is
 before $b$ in the total order.}
@@ -93,50 +93,95 @@ before $b$ in the total order.}
 \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
 every rmw invoked by a correct process eventually completes.}
 
-In Appendix~\ref{appendix:correctness} we prove that, for $n = 2f + 1$,
-these properties hold with up to $f$ replica failures. We provide an overview
-(\S\ref{subsec:overview}) of \sys{} before describing the read/write
-(\S\ref{subsec:read-write}) and rmw (\S\ref{subsec:rmw}) protocols in more
-detail.
-
 The system is composed of a set of processes $P$.
-A subset of processes $S \subseteq P$ are replicas that store the values of
+A subset of processes $S \subseteq P$ are replicas that store the value of
 the object. A \emph{quorum system} $\mathbb{Q}
 \subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
 \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 replicas in a particular quorum system and the size of such a set.
 
+We divide the description of \sys{} into three components. First, we describe
+the shared register protocol and consensus protocol upon which its read, write,
+and rmw protocols are built (\S\ref{subsec:proto-background}). Second, we describe
+how \sys{} adapts these protocols with \timestamp{}s
+(\S\ref{subsec:read-write},\S\ref{subsec:rmw}). Third, we describe optmizations
+to the basic \sys{} protocol that improve latency in WANs (\S\ref{sec:proxy}). In
+Appendix~\ref{appendix:correctness} we prove that, for $|S| = n = 2f + 1$ and
+$\forall Q \in \mathbb{Q} \ldotp |Q| = f + 1$, these properties hold with up to
+$f$ replica failures.
+
 \subsection{Background}
-\sys{} uses \timestamp{}s to safely unify two existing protocols. We review the
-relevant information for these protocols.
+\label{subsec:proto-background}
+A \emph{coordinator} is a process that executes a read, write, or rmw protocol
+when it receives such an operation from an application. In shared register protocols,
+the coordinators are typically the client processes on which the application is
+running. In consensus protocols, the coordinators are typically one of the replicas
+to which client processes forward their requests. We assume all processes possess
+a unique \emph{identifier} that can it can use when coordinating an operation to
+distinguish itself from other processes.
 
-\paragraph{MWMR ABD.} The multi-writer variant~\cite{lynchmwmr:ftcs:1997} of ABD~\cite{abd:jacm:1995}
-is a shared register protocol that requires two phases for both reads and writes.
-To provide a linearizable order of reads and writes, it associates a \emph{tag}
-$t = (\mathit{ts}, \mathit{id})$ with each
-write where $t.\mathit{ts}$ is a logical timestamp and $t.\mathit{id}$ is the
-unique identifier of the coordinator of the write. Writes are ordered by the
-lexicographical order of their tags, where $t_1 < t_2$ if and only if $t_1.\mathit{ts}
-< t_2.\mathit{ts}$ or $t_1.\mathit{ts} = t_2.\mathit{ts}$ and $t_1.\mathit{id} <
-t_2.\mathit{id}$. The coordinator identifier acts as a tie-breaker for writes
-that are assigned the same logical timestamp, which can happen when two writes
-to the same object are concurrent.
+\paragraph{Multi-Writer ABD.} The multi-writer variant~\cite{lynchmwmr:ftcs:1997}
+of ABD~\cite{abd:jacm:1995} is a shared register protocol that requires two phases
+for both reads and writes. To provide a linearizable order of reads and writes,
+it associates a \emph{tag} $t = (\mathit{ts}, \mathit{id})$ with each write
+where $t.\mathit{ts}$ is a logical timestamp and $t.\mathit{id}$ is identifier
+of the coordinator. Writes are ordered lexicographically by their tags, where
+$t_1 < t_2$ if and only if $t_1.\mathit{ts} < t_2.\mathit{ts}$ or
+$t_1.\mathit{ts} = t_2.\mathit{ts}$ and $t_1.\mathit{id} < t_2.\mathit{id}$.
 
-Each replica stores a tag $t$ and a value $v$.
+The correctness of Multi-Writer ABD relies on the quorum intersection property and the
+manner in which tags are compared and generated. Coordinators observe and
+persist values and tags to quorums. The quorum intersection property guarantees
+that, when an operation completes, any subsequent operation will observe the
+persisted state of the previous operation on at least one common replica.
+Tags are generated in increasing order and the largest observed
+tag is used by coordinators to determine the most recent value of the
+object, so the common replica will ensure that the subsequent operation
+executes on a value that is at least as recent as the one generated by the
+previous operation.
+
+\paragraph{Read Phase 1.} In the first read phase, the coordinator sends \textit{Read1}
+messages to all of the replicas to determine the most recent value and \timestamp{}.
+When a replica receives a $\textit{Read1}$ message, it responds with its current \timestamp{} and its current
+value. The coordinator waits to receive a \textit{Read1Reply} from a
+quorum. It determines the value to return by computing the
+maximum \timestamp{} out of the \timestamp{}s returned by replicas in the quorum and choosing
+the value associated with that \timestamp{}.
+
+\paragraph{Read Phase 2.} In the absence of concurrent writes and rmws, the values and \timestamp{}s
+in the quorum from the first phase will be identical. In this case, the coordinator can complete the
+read without a second phase because it knows that the value and \timestamp{} that it observed are
+already persisted at a quorum. Otherwise, the coordinator must complete the second phase
+by sending \textit{Read2} messages with the observed value and \timestamp{} to all
+replicas and wait for a quorum to reply. A replica receiving a \textit{Read2} message will
+reply once it has applied the value and \timestamp{}.
+
+\paragraph{Write Phases 1 \& 2.} The structure of the write protocol resembles that of the
+read protocol except that the goal of the second phase is to persist a new value. The coordinator
+determines the previous value and \timestamp{} of the object, as in the read protocol, by computing
+the maximum \timestamp{} returned in the first phase. It then generates a new \timestamp{} by
+incrementing the timestamp of the observed \timestamp{} as the $\textit{ts}$ and using its own
+identifier as the $\textit{id}$
+(Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). The new value
+and \timestamp{} are persisted by sending \textit{Write2} messages to the
+replicas and waiting for a quorum to reply.
+
+Each replica stores a value $v$ and an associated tag $t$.
 A read begins with the coordinator reading the current tag and value from a quorum.
 Once it receives these, it determines the value that will be returned by the read
 by choosing the value associated with the maximum tag from the tags returned in
 the quorum. Then, the coordinator propagates this maximum tag and value to a quorum and
-waits for acknowledgments. A replica that receives this propagated tag $t'$ and
-value $v'$ overwrites its current tag $t$ and value $v$ with $t'$ and $v'$
-if $t' > t$. After performing this conditional update, it sends an acknowledgment
-to the coordinator.
+waits for acknowledgments. We say that a replica \emph{applies} a value $v'$ and
+tag $t'$ when it overwrites its $v$ and $t$ with $v'$ and $t'$ if $t' > t$. After
+a replica receives the propagated tag and value, it applies them and sends an
+acknowledgment to the coordinator.
 
-A coordinator $c$ for a write $w(v)$ follows a similar two-phase protocol,
+A coordinator for a write follows a similar two-phase protocol,
 except instead of propagating the maximum tag $t_{\mathit{max}}$ and associated
 value received in the first phase, it generates a new tag
-$t = (t_{\mathit{max}}.\mathit{ts} + 1, \mathit{id}_c)$ to associate with $v$.
+$t = (t_{\mathit{max}}.\mathit{ts} + 1, \mathit{id})$ to associate with the value
+to be written where $\mathit{id}$ is the identifier of the coordinator.
 In the second phase, the coordinator propagates this new tag and value to a
 quorum waits for acknowledgments.
 
@@ -167,20 +212,6 @@ use the dependency graph to execute conflicting commands in a linearizable
 order by waiting to execute a command until all of its dependencies have been
 executed.
 
-\subsection{Overview}
-\label{subsec:overview}
-\sys{} provides fault tolerance by maintaining the value $v$ of the shared object at
-each replica. To consistently reason about the values of the object across
-different replicas, each replica also maintains a \timestamp{} $q$ for the object
-representing the logical point in time at which the replica last observed that
-the object was updated. We say that a replica \emph{applies} a value $v'$ and
-\timestamp{} $q'$ if it overwrites its $v$ and $q$
-with $v'$ and $q'$ conditioned on $q'$ being larger than $q$.
-
-The read, write, and rmw protocols are driven by logical coordinators. We assume that
-a coordinator has a unique \textit{identifier} that it can use to distinguish its operations
-from the operations of other coordinators.
-
 \subsection{Read \& Write Protocols}
 \label{subsec:read-write}
 \begin{algorithm}[t]
@@ -192,10 +223,28 @@ from the operations of other coordinators.
   \label{alg:write-coordinator}
 \end{algorithm}
 
-Algorithms~\ref{alg:read-coordinator} and~\ref{alg:write-coordinator} show pseudocode
-for coordinators of reads and writes. Reads often take only one phase and always
-finish after at most two phases. Writes take two phases.
+The read and write protocols are based on Multi-Writer ABD.
+Algorithms~\ref{alg:read-coordinator} and~\ref{alg:write-coordinator} show
+the pseudocode for the respective coordinators. The key difference is that replicas
+maintain a \timestamp{} associated with the current value of the shared object
+instead of a tag.
 
+\paragraph{Reads.} We make the simple observation that the second phase in the
+read protocol of Multi-Writer ABD is redundant when a quorum already stores the
+value and associated \timestamp{} that are chosen after the first phase. In such
+cases, the coordinator may immediately complete the read
+(Line~\ref{lst:line:read-2-cond} of Algorithm~\ref{alg:read-coordinator}).
+Otherwise, it continues
+as normal to the second phase in order to propagate the observed value and \timestamp{}
+to a quorum.
+
+\paragraph{Writes.} When generating a \timestamp{} after the first phase of a write,
+the coordinator chooses the $\textit{ts}$ and $\textit{id}$ fields as is done in
+Multi-Writer ABD. The $\textit{rmwc}$ field is simply reset to $0$
+(Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). While
+not strictly necessary, this helps curb the growth of the $\textit{rmwc}$ field.
+
+\begin{comment}
 \paragraph{Read Phase 1.} In the first read phase, the coordinator sends \textit{Read1}
 messages to all of the replicas to determine the most recent value and \timestamp{}.
 When a replica receives a $\textit{Read1}$ message, it responds with its current \timestamp{} and its current
@@ -221,6 +270,7 @@ identifier as the $\textit{id}$
 (Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). The new value
 and \timestamp{} are persisted by sending \textit{Write2} messages to the
 replicas and waiting for a quorum to reply.
+\end{comment}
 
 \subsection{Read-Modify-Write Protocol}
 \label{subsec:rmw}
@@ -233,7 +283,56 @@ replicas and waiting for a quorum to reply.
   \input{figs/epaxos-preaccept}
   \label{alg:epaxos-preaccept}
 \end{algorithm}
+\begin{algorithm}[t]
+  \input{figs/epaxos-execute}
+  \label{alg:epaxos-execute}
+\end{algorithm}
 
+The rmw protocol is based on EPaxos. In EPaxos, clients forward their requests
+to a replica and the replica coordinates the commitment and execution of the
+request. We leverage this so that the coordinator of a rmw has access to the
+value and \timestamp{} of the shared object at the coordinating replica.
+
+Algorithms~\ref{alg:epaxos-coordinate} and~\ref{alg:epaxos-preaccept} show the
+pseudocode for a rmw coordinator during normal case processing and the pseudocode
+for a replica receiving $\textit{PreAccept}$ messages respectively. The highlighted
+portions of the code show what has been added or modified to canonical EPaxos in
+order to unify it with \sys{}'s read and write protocols.
+
+In particular, in addition to the $\mathit{deps}$ and $\mathit{seq}$ attributes
+that are normally committed along with a command in EPaxos, \sys{} adds a base
+update attributed $\mathit{base}$ that represents the value and associated
+\timestamp{} on which the rmw will execute. Initially, the coordinating replica
+sets this to what it believes are the current value and \timestamp{} of the shared
+object (Line~\ref{lst:line:} of Algorithm~\ref{alg:epaxos-coordinate}).
+
+A replica merges what is believes is the correct base update with base updates
+that it has received from other replicas by applying its current value and
+\timestamp{} to the base update attribute (Line~\ref{lst:line:} of
+Algorithm~\ref{alg:epaxos-preaccept}). The fast path condition remains essentially
+unchanged: the coordinator commits the command if it receives $\textit{PreAcceptOK}$
+responses from a fast quorum indicating that all replicas in the quorum agree on
+the attributes for the command.
+
+Otherwise, the coordinator merges all attributes it has received following a similar
+process as outlined above. The final attributes are sent in the Accept phase and
+the coordinator waits for a quorum of responses.
+
+We also modify the execution algorithm. To execute a rmw, the executing replica
+determines the \timestamp{} and value of the rmw by looking at the base update
+attribute as determined during the commit protocol. Then, this new value and
+\timestamp{} are applied to the replica's current value and \timestamp{}. This
+ensures that every replica applies the same value and \timestamp{} as the value
+and \timestamp{} for the rmw, instead of using whatever their current values are
+which may be different.
+
+Finally, a key difference between canonical EPaxos and \sys{}'s rmw protocol is
+that the Commit phase must be done synchronously (i.e., before responding to the
+client). This is to ensure that a quorum have executed the rmw, and thus applied
+the rmw's value and \timestamp{}, before completing. We introduce $\textit{Executed}$
+messages that replicas send to the coordinator once they have executed the rmw.
+
+\begin{comment}
 %\titlecap{\timestamp{}s} enable a modular implementa
 A consequence of the fact that \timestamp{}s isolate the performance of the
 read and write protocols from the performance of the rmw protocol is that the
@@ -293,6 +392,7 @@ These modifications to EPaxos guarantee the four generic properties from the
 beginning of this subsection (\S\ref{subsec:rmw}). We prove this formally in
 Appendix~\ref{appendix:rmw-prop-proof}, but we give informal proofs here to provide
 intuition for our design choices.
+\end{comment}
 
 \begin{comment}
 \begin{proposition}

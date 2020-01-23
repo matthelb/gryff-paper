@@ -159,6 +159,33 @@ path and 2 RTT on the slow path because the coordinator and the other replica in
 quorum can immediately commit the rmw at the end of the fast or slow path as these two
 replicas constitute a quorum.
 
+\begin{comment}
+\begin{table*}
+  \centering
+  \renewcommand{\arraystretch}{1.2}
+  \setlength\tabcolsep{3pt}
+  \begin{tabular}{@{} l  lclcl  c  lclcl  @{}}
+  \toprule
+  \multicolumn{1}{c}{\bfseries System} & \multicolumn{11}{c}{\bfseries Latency} \\
+    & \multicolumn{5}{c}{\bfseries WAN ($t = t_{\mathit{quorum}} \gg t_{\mathit{nearest}}$)} & \phantom{~} & \multicolumn{5}{c}{\bfseries LAN ($t = t_{\mathit{quorum}} = t_{\mathit{nearest}}$)} \\
+    \cmidrule{2-6} \cmidrule{8-12}
+    & \multicolumn{1}{c}{\bfseries Read} & \phantom{~} &
+      \multicolumn{1}{c}{\bfseries Write} & \phantom{~} &
+      \multicolumn{1}{c}{\bfseries RMW} &&
+      \multicolumn{1}{c}{\bfseries Read} & \phantom{~} &
+      \multicolumn{1}{c}{\bfseries Write} & \phantom{~} &
+      \multicolumn{1}{c}{\bfseries RMW} \\
+  \midrule
+    ABD & $2t$ or $4t$ && $4t$ &&  N/A && \bfseries $\bm{2t}$ or $\bm{4t}$ && $\bm{4t}$ &&  N/A \\
+    MultiPaxos (any) & $4t$ && $4t$ && $4t$ && $4t$ && $\bm{4t}$ && $\bm{4t}$ \\
+    EPaxos & $2t + b_{\mathit{w,rmw}}$ && $\bm{2t}$ && $2t + b_{\mathit{w,rmw}}$ && $4t + b_{\mathit{w,rmw}}$ && $\bm{4t}$ && $4t + b_{\mathit{w,rmw}}$ \\
+    \sys{} & $\bm{2t}$ && $4t$ && $\bm{2t + b_{\mathit{rmw}}}$ && \bfseries $\bm{2t}$ or $\bm{4t}$ && $\bm{4t}$ && $4t + b_{\mathit{rmw}}$ \\
+  \bottomrule
+  \end{tabular}
+  \caption{Comparison of latency of operations in replication protocols for $n = 3$ where $t_{\mathit{quorum}}$ is the one-way
+  message delay from any process to the nearest quorum and $t_{\mathit{nearest}}$ is the one-way message delay from any process
+  to its nearest replica. Bolded cells indicate lowest latency.}
+\end{table*}
 \begin{table*}
   \renewcommand{\arraystretch}{1.2}
   \setlength\tabcolsep{3pt}
@@ -191,3 +218,4 @@ replicas constitute a quorum.
   \caption{One-way message delays. Left side shows wide-area message delays
   (when $t_{local} << t_{remote}$). Right side shows all message delays.}
 \end{table*}
+\end{comment}
