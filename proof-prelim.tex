@@ -1,4 +1,85 @@
 \section{Preliminaries}
+Formally, we model objects and processes using a simplified form of I/0
+automata [22] despite not making use of the full power of the formalism.
+Nevertheless, simplified I/0 automata provide a convenient way to describe the
+basic structure of our model. For brevity, our protocol are expressed less
+formally using pseudocode. It is a straightforward exercise to translate this
+notation into I/0 automata.
+
+We model the behavior of a computer program as a \emph{process}. A distributed system
+consists of a set of such processes, denoted by $P$, each process running a
+particular algorithm. Processes are possibly (but not necessarily) running on a
+different hardware. In principle, we consider systems with the fixed number of
+processes, denoted by $n$. Elements of $P$ are distinguished by unique process
+identifiers and denoted by $P={p_1,p_2,...,p_n}$.
+
+A process is a state machine (or an I/O automaton [Lynch and Tuttle,1989]) whose
+states are divided into variables, and that has a set of discrete actions, which
+classify as internal and external. External actions might be input actions (e.g.,
+when a process receives a message) or output actions (e.g.,when a process sends
+a message). Internal and external actions may change the state of a process. Each
+process is sequential in a sense that it deterministically run their algorithm
+instructions step by step. However, different processes execute their algorithms
+concurrently: hence, their steps can interleave. 
+
+When processes run the distributed algorithm, they generate \emph{executions}.
+An execution is a (possibly infinite) sequence of alternating global system
+states $s_j$ and individual process action $\pi_j$, starting with an initial state
+denoted by $s_0$. For example, an execution is $s_0,\pi_1,s_1,\pi_2,s_2,...$;
+where each triple $(s_i,\pi_i,s_{i+1})$ denotes a \emph{step}, and its associated
+state transition. A \emph{partial execution} is a finite prefix of some execution.
+A (partial) execution $e$ \emph{extends} some partial execution $e'$ if $e'$ is
+a prefix of $e$.
+
+Processes communicate by sending and receiving messages. We assume that processes
+are fully interconnected by bidirectional point-to-point channels, i.e., each
+pair of processes is connected by a bidirectional point-to-point channel.
+Processes exchange message using send (an output action) and receive (an input
+action) events which are assumed to be atomic. However, since we are dealing
+with point-to-point channel multicasts and broadcasts are not atomic. For
+example, ``send to all'' algorithm instruction is not atomic.
+
+An operation execution can be complete, if an invocation event is followed by a
+response. Otherwise, an operation execution is called pending. For simplicity,
+with slight abuse of language, we sometimes simply write ``operation'' when we
+should be referring to operation execution.
+
+We consider fault-prone distributed systems in which processes and shared
+objects might be faulty. A benign process is said to be crash faulty, if it
+stops executing its algorithm prematurely. After the process crashes, it does
+not perform any additional step.
+
+Given a set of processes $P$, and an execution $e$ we denote the set of correct
+processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty process in
+$P$ by $\textit{faulty}(e, P)$. When $e$ is understood, we simply write
+$\textit{alive}(P)$, resp. $\textit{faulty}(P)$.
+
+Processes may fail accord-
+ing to the crash failure model: a failed process ceases exe-
+cuting instructions and its failure is not detectable by other
+processes. The system is asynchronous such that there is no
+upper bound on the time it takes for a message to be delivered
+and there is no bound on relative speeds at which processes
+execute instructions.
+
+We assume: (a) that processes take internal steps of their algorithms in
+negligible time; and (b) a global clock. In the asynchronous model, the notion
+of global clock is external to the system: processes and shared objects do not
+have access to the global clock in the asynchronous model.
+
+We assume there are no bounds on message propagation delays. However, we assume
+reliable channels: a message sent between two correct processes is eventually
+received. This assumption is fairly weak in that reliable channels may be implemented
+on top of unreliable channels that guarantee eventual delivery via retransmissions.
+
+An execution $e$ is said to be well-formed if: (a) no benign
+process $c$ invokes a new operation in $e$ before all operations previously
+invoked by $c$ have completed in $e$, and (b) no operation completes at a
+benign process before it is invoked. In this monograph we consider only
+well-formed executions. An operation $op$ is said to be pending in an execution
+$e$, if $e$ contains the invocation step of $op$, but not its response step.
+
+\begin{comment}
 We use modifications of the definitions from \citet{linearizability:toplas:1990} to
 formalize our proof. We reproduce much of their text to make this proof
 self-contained.
@@ -120,3 +201,4 @@ properties:
 \item{$\forall Q \in \mathbb{Q}\ldotp Q \subseteq S$}
 \item{$\forall Q_1, Q_2 \in \mathbb{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
 \end{itemize}
+\end{comment}
