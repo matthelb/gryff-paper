@@ -73,7 +73,7 @@ leader-based protocols have drawbacks
 for geo-replicated storage~(\S\ref{sec:background}), their popularity
 allows us to evaluate how much \sys{} improves upon standard practice.
 
-EPaxos~\cite{epaxos:sosp:2012}  is the state-of-the-art for geo-replicated storage. All of
+EPaxos~\cite{epaxos:sosp:2013}  is the state-of-the-art for geo-replicated storage. All of
 our experiments use the Thrifty optimization for EPaxos, which reduces its fast
 path quorum and allows operations to always commit on the fast path for $n=3$
 replicas. This comes at the expense of increased latency when the initial fast

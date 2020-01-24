@@ -45,7 +45,7 @@ machine with read, write, and rmw commands. The state machine approach to implem
 fault-tolerant services~\cite{statemachine:csur:1990}, then, can implement shared objects
 with fault tolerance. In asynchronous systems where processes can fail, consensus
 protocols~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,gpaxos:techreport:2005,
-mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos:arxiv:2016}
+mencius:osdi:2008,epaxos:sosp:2013,flexiblepaxos:arxiv:2016}
 are used to ensure that all processes replicating the state machine agree on the
 order of commands. Moreover, consensus protocols are
 not only sufficient to implement a shared
@@ -129,7 +129,7 @@ read and update the object based on the value read. Thus, only $w_1
 A SMR protocol that uses consensus can enforce the
 additional constraint in Figure~\ref{fig:rmw-order} because the constraints are
 explicit in a totally ordered log~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014} or equivalent data
-structure (e.g., directed graph~\cite{epaxos:sosp:2012}). However, explicitly
+structure (e.g., directed graph~\cite{epaxos:sosp:2013}). However, explicitly
 materializing these constraints creates unnecessary restrictions when ordering
 weaker operations, like reads and writes. Moreover, consensus protocols require
 complex control flow paths to handle leader elections, replica failures, and

@@ -3,7 +3,7 @@ $\textit{seq}_\gamma \gets \max(\{\textit{seq}_\gamma\}\cup
   \{1+\mathrm{cmds}_R[Q][j].\textit{seq} | Q.j \in \mathrm{Interf}_{R,\gamma}\})$\;
 $\textit{deps}_\gamma \gets \textit{deps}_\gamma \cup \mathrm{Interf}_{R,\gamma}$\;
 \If{\hl{$q[\gamma.o] > \textit{base}_\gamma.q$}}{
-  \hl{$\textit{base}_\gamma \gets (v[\gamma.o],q[\gamma.o])$}
+  \hl{$\textit{base}_\gamma \gets (v[\gamma.o],q[\gamma.o])$}\; \label{lst:line:epaxos-preaccept-merge-base}
 }
 $\mathrm{cmds}_R[s][i] \gets (\gamma, \textit{seq}_\gamma,
   \textit{deps}_\gamma, $\hl{$\textit{base}_\gamma$}$, \textbf{pre-accepted})$\;

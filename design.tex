@@ -130,6 +130,8 @@ of the coordinator. Writes are ordered lexicographically by their tags, where
 $t_1 < t_2$ if and only if $t_1.\mathit{ts} < t_2.\mathit{ts}$ or
 $t_1.\mathit{ts} = t_2.\mathit{ts}$ and $t_1.\mathit{id} < t_2.\mathit{id}$.
 
+
+\begin{comment}
 The correctness of Multi-Writer ABD relies on the quorum intersection property and the
 manner in which tags are compared and generated. Coordinators observe and
 persist values and tags to quorums. The quorum intersection property guarantees
@@ -166,6 +168,7 @@ identifier as the $\textit{id}$
 (Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). The new value
 and \timestamp{} are persisted by sending \textit{Write2} messages to the
 replicas and waiting for a quorum to reply.
+\end{comment}
 
 Each replica stores a value $v$ and an associated tag $t$.
 A read begins with the coordinator reading the current tag and value from a quorum.
@@ -186,31 +189,33 @@ In the second phase, the coordinator propagates this new tag and value to a
 quorum waits for acknowledgments.
 
 \paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that
-provides optimal commit
-latency in the wide area and optimal load balancing across all replicas. It achieves
-these properties by allowing any replica to be the leader for a command.
-A dependency graph is built during the execution of the protocol
-to determine the order in which two conflicting commands are to be executed.
+provides optimal commit latency in the wide area and optimal load balancing
+across all replicas. It proceeds in two synchronous phases, the PreAccept and
+Accept phases, followed by an asynchronous Commit phase. The purpose of the
+PreAccept and Accept phases is to establish the \emph{dependencies} for a command,
+or the set of commands that must be executed before the current command.
 
-In the PreAccept phase, a replica becomes a leader for a command it receives
-from a client by building a preliminary dependency graph for the command that
-contains all conflicting commands of which the leader is aware and sending the
-graph to a fast quorum of replicas. When replicas receive the proposed
-graph, they update it to contain what they believe are the proper dependencies
-for the command and respond to the leader with the possibly updated graph. If
+In the PreAccept phase, the coordinator of a command constructs the preliminary
+dependency set consisting of all other commands of which the coordinator is aware
+that interfere (i.e., access the same state machine state) with this command.
+It sends the command and its dependencies to a fast quorum of replicas.
+When replicas receive the proposed dependencies, they update them with any interfering
+commands of which they are aware that are not already in the set and respond to
+the coordinator with the possibly updated dependencies. If
 the leader receives a fast quorum of responses that all contain the same
-dependency graph as the one it originally sent, it commits the command with said
-graph.
+dependencies, it proceeds to Commit phase.
 
 Otherwise, the leader continues to the Accept phase where it builds the
-final dependency graph for the command by unioning together all of the dependency
-graphs that it received in the PreAccept phase. It sends this graph to a quorum
-of replicas and waits for a quorum of acknowledgments before it committing. Regardless
+final dependencies for the command by unioning together all of the dependencies
+that it received in the PreAccept phase. It sends these to a quorum
+and waits for a quorum of acknowledgments before committing. Regardless
 of if the command is committed after the first or second phase, once it is committed,
-a quorum of replicas store the same dependency graph for the command. The replicas
-use the dependency graph to execute conflicting commands in a linearizable
-order by waiting to execute a command until all of its dependencies have been
-executed.
+a quorum store the same dependency set for the command.
+
+Dependency sets for distinct commands define a dependency graph over all
+interfering commands. The EPaxos execution algorithm, separate from the commit
+protocol, executes all commands in the deterministic order specified by the
+graph. 
 
 \subsection{Read \& Write Protocols}
 \label{subsec:read-write}
@@ -288,37 +293,32 @@ replicas and waiting for a quorum to reply.
   \label{alg:epaxos-execute}
 \end{algorithm}
 
-The rmw protocol is based on EPaxos. In EPaxos, clients forward their requests
-to a replica and the replica coordinates the commitment and execution of the
-request. We leverage this so that the coordinator of a rmw has access to the
-value and \timestamp{} of the shared object at the coordinating replica.
-
+The rmw protocol is based on EPaxos where each command is a rmw.
 Algorithms~\ref{alg:epaxos-coordinate} and~\ref{alg:epaxos-preaccept} show the
 pseudocode for a rmw coordinator during normal case processing and the pseudocode
 for a replica receiving $\textit{PreAccept}$ messages respectively. The highlighted
 portions of the code show what has been added or modified to canonical EPaxos in
 order to unify it with \sys{}'s read and write protocols.
 
-In particular, in addition to the $\mathit{deps}$ and $\mathit{seq}$ attributes
-that are normally committed along with a command in EPaxos, \sys{} adds a base
-update attributed $\mathit{base}$ that represents the value and associated
-\timestamp{} on which the rmw will execute. Initially, the coordinating replica
-sets this to what it believes are the current value and \timestamp{} of the shared
-object (Line~\ref{lst:line:} of Algorithm~\ref{alg:epaxos-coordinate}).
+In particular, in addition to the dependencies that are normally committed with
+a command in EPaxos, \sys{} adds a base update attributed $\mathit{base}$ that
+represents the value and associated \timestamp{} on which the rmw will execute.
+Initially, the coordinating replica sets this to what it believes are the current
+value and \timestamp{} of the shared object (Line~\ref{lst:line:epaxos-initial-base} of
+Algorithm~\ref{alg:epaxos-coordinate}).
 
-A replica merges what is believes is the correct base update with base updates
-that it has received from other replicas by applying its current value and
-\timestamp{} to the base update attribute (Line~\ref{lst:line:} of
+When a replica receives a $\textit{PreAccept}$ message, it merges what is
+believes is the correct base update with the base update proposed by the coordinator
+(Line~\ref{lst:line:epaxos-preaccept-merge-base} of
 Algorithm~\ref{alg:epaxos-preaccept}). The fast path condition remains essentially
 unchanged: the coordinator commits the command if it receives $\textit{PreAcceptOK}$
 responses from a fast quorum indicating that all replicas in the quorum agree on
-the attributes for the command.
+the attributes for the command. Otherwise, the coordinator merges all attributes
+it has received in the PreAccept phase and sends out the final attributes in the
+Accept phase.
 
-Otherwise, the coordinator merges all attributes it has received following a similar
-process as outlined above. The final attributes are sent in the Accept phase and
-the coordinator waits for a quorum of responses.
-
-We also modify the execution algorithm. To execute a rmw, the executing replica
+Algorithm~\ref{alg:epaxos-execute} shows the pseudocode for executing a rmw
+once all of its dependencies have been executed. The executing replica
 determines the \timestamp{} and value of the rmw by looking at the base update
 attribute as determined during the commit protocol. Then, this new value and
 \timestamp{} are applied to the replica's current value and \timestamp{}. This
@@ -331,6 +331,10 @@ that the Commit phase must be done synchronously (i.e., before responding to the
 client). This is to ensure that a quorum have executed the rmw, and thus applied
 the rmw's value and \timestamp{}, before completing. We introduce $\textit{Executed}$
 messages that replicas send to the coordinator once they have executed the rmw.
+
+The \textit{Accept} message handling and replica failure handling are nearly
+identical to that of canonical EPaxos except for storing, retrieving, and merging
+the base update attribute along with the dependencies for a given command.
 
 \begin{comment}
 %\titlecap{\timestamp{}s} enable a modular implementa
@@ -358,7 +362,7 @@ $q_{rmw} = (q_u.ts, q_u.id, q_u.rmwc + 1)$.
 While \timestamp{}s enable modularity of the consensus protocol underlying the
 rmw protocol, we do not have a black-box approach for incorporating any consensus
 protocol into \sys{}. Because the focus of this work is replication over wide-area
-networks, we describe how we modified EPaxos~\cite{epaxos:sosp:2012} to work within the rmw protocol:
+networks, we describe how we modified EPaxos~\cite{epaxos:sosp:2013} to work within the rmw protocol:
 \begin{itemize}
   \item In addition to the list of dependencies $\textit{deps}$ and the sequence number
     $\textit{seq}$ of an instance, we add an attribute representing the base update $\textit{base} = (v,t)$

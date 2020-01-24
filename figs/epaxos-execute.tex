@@ -1,0 +1,6 @@
+\DontPrintSemicolon
+$v_\textit{modified} \gets \gamma.f(\textit{base}_\gamma.v)$\;
+$q_\textit{modified} \gets (\textit{base}_\gamma.q.ts,\textit{base}_\gamma.q.id,\textit{base}_\gamma.q.\textit{rmwc} + 1)$\;
+$\textsc{Apply}(v_\textit{modified}, q_\textit{modified})$\;
+\textbf{send} $\textit{Executed}(\gamma, \textit{base}_\gamma.v)$ to $s$\;
+\caption{Replica::$\textsc{Execute}(\gamma, \textit{base}_\gamma)$ at replica $R$ for $\gamma$ coordinated by $s$.}

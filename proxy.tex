@@ -85,7 +85,7 @@ replica is privy to more information---i.e., the number of replicas that contain
 the same value and \timestamp{}---than the client. Moreover, it allows \sys{}
 to always provide 1 RTT reads when $n=3$ since the proxy
 and any single other replica comprise a quorum. This optimization is, in
-some sense, the dual of the optimization that EPaxos~\cite{epaxos:sosp:2012} uses to
+some sense, the dual of the optimization that EPaxos~\cite{epaxos:sosp:2013} uses to
 always provide one wide-area round trip writes when $n=3$. In both cases, the
 coordinator and the replica in the quorum adopt each other's state so that
 the quorum always has the same state at the end of the first phase.

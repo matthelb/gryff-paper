@@ -3,7 +3,7 @@
 We review related work in geo-replicated storage systems and combining consensus with
 shared registers.
 
-\paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2012} is the state-of-the-art for linearizable
+\paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2013} is the state-of-the-art for linearizable
 replication in geo-replicated settings. Our evaluation demonstrates that EPaxos
 dominates \sys{} for blind write operation latency. On the other hand, \sys{}
 dominates EPaxos for read and rmw latency because it only uses an expensive
@@ -17,7 +17,7 @@ replica, it sacrifices write availability if a leaseholder fails until the lease
 expires. Furthermore it does not guarantee liveness for reads, as shared registers
 do, because lease configurations must be agreed on using a consensus protocol.
 In order to implement read leases safely, clocks at each process must have bounded
-skew, which is not satisfied by current commodity clocks~\cite{huygens:nsdi:2019}.
+skew, which is not satisfied by current commodity clocks~\cite{huygens:nsdi:2018}.
 Given these difficult safety and liveness tradeoffs, we do not examine read leases
 in the context of \sys{} or the baseline systems, but we believe that such mechanisms
 can be adapted to \sys{}'s write and rmw protocols.

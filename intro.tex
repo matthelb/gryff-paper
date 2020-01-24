@@ -37,7 +37,7 @@ industry~\cite{spanner:osdi:2012,megastore:cidr:2011,cockroachdb,etcd,azure:sosp
 
 Traditionally, strongly consistent storage systems for geo-replicated settings are built
 using state machine replication via consensus~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,
-gpaxos:techreport:2005,mencius:osdi:2008,epaxos:sosp:2012,flexiblepaxos:arxiv:2016}. 
+gpaxos:techreport:2005,mencius:osdi:2008,epaxos:sosp:2013,flexiblepaxos:arxiv:2016}. 
 These protocols are designed to be safe under the
 asynchronous network conditions that are common in wide-area networks. Furthermore, they
 provide the abstraction of a shared command log, which allows for the implementation of 
@@ -115,13 +115,13 @@ of a lion with the speed of an eagle.}is our system that implements this orderin
 mechanism to achieve
 unification. It is the first such system to be proven correct,
 implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr:ftcs:1997}
-of the ABD~\cite{abd:jacm:1995} protocol for reads and writes and EPaxos~\cite{epaxos:sosp:2012} for
+of the ABD~\cite{abd:jacm:1995} protocol for reads and writes and EPaxos~\cite{epaxos:sosp:2013} for
 rmws. In addition to the challenges associated with unifying these protocols,
 we introduce several optimizations that further rein in tail
 latency by reducing the frequency of operations taking multiple wide-area round
 trips.
 
-We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2012} and
+We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2013} and
 MultiPaxos~\cite{paxos:tocs:1998} and evaluated its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
 and low tail latency for workloads representative of large-scale web
@@ -136,7 +136,7 @@ The contributions of this paper are:
   \item A novel mechanism, \timestamp{}s, that enables efficient unification of
     consensus with shared registers. (\S\ref{sec:secret})
   \item The design of \sys{} which combines a shared register
-    protocol~\cite{lynchmwmr:ftcs:1997} with EPaxos~\cite{epaxos:sosp:2012} to provide reads, writes,
+    protocol~\cite{lynchmwmr:ftcs:1997} with EPaxos~\cite{epaxos:sosp:2013} to provide reads, writes,
     and rmws. (\S\ref{sec:proto}, \S\ref{sec:proxy})
   \item The implementation and evaluation
     of \sys{}, which demonstrate how this approach improves latency in a geo-replicated setting. (\S\ref{sec:eval})
