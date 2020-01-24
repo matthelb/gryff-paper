@@ -1,7 +1,10 @@
-
-\wl{How about this more interesting and information name for the section? But then change quorum systems to registers.}
 \section{Consensus vs.\@ Shared Registers}
 \label{sec:background}
+
+This section cover preliminaries and then compares and contrasts
+consensus and shared register protocols. It looks at the data types
+they support, the ordering constraints they impose, and the ordering
+mechanisms they use.
 
 \paragraph{Model and Preliminaries.}
 We study systems comprised of a set of processes that communicate with
@@ -24,8 +27,9 @@ For the remainder of this text, we consider linearizable replication of a single
 shared object by omitting object identifiers; it is straightforward to compose
 such protocols to obtain a linearizable multi-object storage system.
 
-A \emph{shared object} is a data type that exposes
-the following interface:
+\subsection{Shared Objects and Consensus}
+
+A \emph{shared object} is a data type with the following interface:
 \begin{itemize}[leftmargin=*]
 \item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
 \item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
@@ -41,8 +45,8 @@ primitives to synchronize concurrent accesses to data. For example, a
 conditional write can be implemented with a rmw by using a function $f(\cdot)$
 that returns the new value to be written only if some condition is met.
 
-
-\paragraph{Consensus.} A shared object can be viewed as a deterministic state
+%\paragraph{Consensus.}
+A shared object can be viewed as a deterministic state
 machine with read, write, and rmw commands. The state machine approach to implementing
 fault-tolerant services~\cite{statemachine:csur:1990}, then, can implement shared objects
 with fault tolerance. In asynchronous systems where processes can fail, consensus
@@ -55,12 +59,57 @@ object as demonstrated in theory by Herlihy's universal
 object~\cite{waitfreesynch:toplas:1991} and in practice by implementations that use
 consensus protocols~\cite{etcd}.
 Moreover, they are also necessary by Herlihy's reduction from
-a rmw register to solving consensus among any number of processes~\cite{waitfreesynch:toplas:1991}.
+a rmw object to solving consensus among any number of processes~\cite{waitfreesynch:toplas:1991}.
 
-\paragraph{Shared Registers.} A \emph{shared register} is a simpler data type than
-a shared object that only provides read and write operations. Shared register
+\paragraph{Exact Ordering}
+State machine replication protocols exactly order 
+
+The state-machine approach requires that reads, writes, and rmws be
+encapsulated in generic state machine commands that are replicated and
+processed by a consensus protocol.  It 
+
+While conceptually simple, not
+distinguishing between operations couples the more complex ordering
+constraints of rmws with the ordering of reads and writes.
+
+%\paragraph{Shared Registers.}
+\subsection{Shared Registers and Their Protocols}
+A \emph{shared object} is a data type with the following interface:
+\begin{itemize}[leftmargin=*]
+\item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
+\item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
+\end{itemize}
+
+It is a simpler data type than a shared object because it does not provide rmw operations.
+
+While the state machine approach via consensus protocols can be used
+to implement shared registers, it is not necessary and introduces
+inefficiencies we discuss below.  As a result, there are specialized
+protocol for implementing shared registers. These protocols replicate
+shared registers across multiple processes for fault
+tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}.
+
+Shared registers and their protocols cannot be used to implement rmw operations, 
+
+Because they do not 
+
+
+
+
+we colloquially note
+that there is a distinction between shared register protocols and shared
+registers implemented via state machine replication in that shared register
+protocols ``natively'' implement read and
+write operations. A more formal, yet still not completely formal, distinction
+between these two classes of protocols is that shared register protocols can
+
+
+
+Shared register
 protocols replicate shared registers across multiple processes for fault
-tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}. While the state machine approach via consensus
+tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}.
+
+While the state machine approach via consensus
 protocols can also be used to implement shared registers, we colloquially note
 that there is a distinction between shared register protocols and shared
 registers implemented via state machine replication in that shared register
