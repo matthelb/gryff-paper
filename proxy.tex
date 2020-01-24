@@ -137,6 +137,50 @@ replicas to reduce the number of one-way message delays. This increases the numb
 of message processed by each replica in the system, which in turn reduces the
 overall throughput.
 
+To manage this tradeoff, we introduce a configuration parameter $T$ that controls
+how often a rmw in \sys{} uses the broadcast optimization versus the basic message
+pattern. Each replica tracks the last time $t$ that it used the broadcast optimization.
+When a replica is about to respond to a \textit{PreAccept} message, if the difference
+between the current time and $t$ is larger than $T$, it uses the broadcast optimization.
+Otherwise, it reverts to the basic message pattern.
+
+\paragraph{Model.} For the purpose of understanding the tradeoff between number
+of message delays and number of messages, we consider a simple model of a \sys{}
+execution. We assume that rmws are not concurrent with each other such that they
+each commit on the fast path and that the time between committing and executing
+is negligible. We also assume that rmws arrive at the system at a uniform
+interval $t$. Finally, we assume that the Thrifty optimization is used such that
+coordinators only send \textit{PreAccept} messages to a fast quorum instead of
+every replica.
+
+Let $k = T / t$ be the number of rmws that arrive at the system during each period
+of length $T$. Then in each period, a single rmw uses the broadcast optimization
+and $k-1$ rmws do not. The average number of message delays is
+
+\begin{equation}
+  d(k) = \frac{3 + (k - 1)4}{k}
+\end{equation}
+
+\noindent We similarly calculate a weighted average of the number of messages sent
+when using the broadcast optimization and when not to obtain an expression for the
+average number of messages. To avoid having ceilings in the expression, we assume
+that $n \bmod 4 = 1$.
+
+\begin{equation}
+  m(k) = \frac{3n^2}{4k} - \frac{3n}{k} + \frac{21}{4k} + 3n - 7
+\end{equation}
+
+We can combine these two expressions to derive an expression for the average
+number of messages as a function of the average number of message delays
+
+\begin{equation}
+  m(d) = \frac{-3dn^2}{4} + 3dn - \frac{21d}{4} + 3n^2 - 9n + 14
+\end{equation}
+
+Since each rmw will take between 3 and 4 message delays, the average lies in $[3, 4]$.
+At the left extreme, every rmw uses the broadcast optimization and takes 3 message
+delays, but at the cost of.
+
 However, if this optimization is only applied to the rmw protocol in \sys{} and
 there are relatively few rmws, then the overall impact on
 system throughput is negligible. Thus, \sys{} can improve its rmw latency to
