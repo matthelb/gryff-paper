@@ -22,7 +22,7 @@ that returns the new value to be written only if some condition is met.
 
 The system is comprised of a set of processes that communicate with
 each other over \emph{unreliable} point-to-point message channels that guarantee
-evenetual delivery. Note that reliable FIFO channels can be implemented on top of
+eventual delivery. Note that reliable FIFO channels can be implemented on top of
 this abstraction, so we assume as much. Processes may fail according to
 the \emph{crash failure model}: a failed process ceases executing instructions
 and its failure is not detectable by other processes. The system is
@@ -34,7 +34,7 @@ execute instructions.
 requires (a) operations invoked by processes accessing the object appear to
 execute in some total order that is consistent with the semantics of the object
 and (b) the total order is consistent with the order that operations happened
-in real-time. Linearizability is a \emph{local} property, meaning that it holds
+in real-time~\cite{linearizability:toplas:1990}. Linearizability is a \emph{local} property, meaning that it holds
 for a collection of objects if and only if it holds for each individual object.
 For the remainder of this text, we consider linearizable replication of a single
 shared object by omitting object identifiers; it is straightforward to compose
@@ -58,15 +58,18 @@ a rmw register to solving consensus among any number of processes~\cite{waitfree
 a shared object in that it only provides read and write operations. Shared register
 protocols replicate shared registers across multiple processes for fault
 tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}. While the state machine approach via consensus
-protocols can also be used to implement shared registers, we colloquiually note
-that there is a dinstinction between shared register protocols and shared
+protocols can also be used to implement shared registers, we colloquially note
+that there is a distinction between shared register protocols and shared
 registers implemented via state machine replication in that shared register
 protocols ``natively'' implement read and
 write operations. A more formal, yet still not completely formal, distinction
 between these two classes of protocols is that shared register protocols can
-provably provide safety and liveness in asynconhronous systems where machines
+provably provide safety and liveness in asynchronous systems where machines
 can fail whereas, as previously noted, state machine replication via consensus
 cannot guarantee both.
+
+\wlcr{``as previously noted'' is stale, it's now noted later.}
+
 
 It would appear that efficient fault tolerant storage systems can be built using
 shared register protocols, but the tradeoff is that these protocols do not support
@@ -84,7 +87,7 @@ in practice, consensus protocols unnecessarily constrain the performance of read
 and writes.
 
 The state-machine approach requires that reads, writes, and rmws be encapsulated
-in generic generic state machine commands that
+in generic state machine commands that
 are replicated and processed by an SMR protocol. While conceptually simple, not
 distinguishing between operations couples the more complex ordering constraints
 of rmws with the ordering of reads and writes.

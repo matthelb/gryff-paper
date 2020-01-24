@@ -70,6 +70,8 @@ perceived page load times.  What we're talking about executes before a
 page is returned from a front-end web server to a user's browser, so
 it must happen before the user even starts to render!}\mb{done}
 
+\wlcr{the ``this tradeoff'' you're discussing is 2 paragraphs away now, so you should be more explicit.  Maybe ``guarantees vs. tail latency tradeoff''?}
+
 Consensus protocols demonstrate this tradeoff. Fundamentally, no protocol can solve consensus
 and guarantee termination in an asynchronous system with failures~\cite{flp:jacm:1985}. In practice,
 this impossibility result manifests as performance inefficiencies, such as serializing
@@ -78,7 +80,9 @@ wide-area round trips. In geo-replicated settings at scale, these inefficiencies
 impact tail latency.
 
 Consensus, however, is not necessary for a bulk of the storage system operations
-in workloads of large-scale web applications. Shared register
+in workloads of large-scale web applications.
+\wlcr{There is a missing connection or maybe sentence here. Something like we only need reads and writes most of the time ... (and that's what shared registers give us with better performance)}
+Shared register
 protocols implement strongly consistent reads and writes with strong liveness
 guarantees, even in asynchronous systems with failures~\cite{abd:jacm:1995}.
 Given that stronger synchronization primitives both simplify the complexity of
@@ -92,10 +96,12 @@ consensus only when necessary.
 worth citing them directly in the introduction due to their overlap with us?} 
 \wl{i'd say no because it's an unimplemented workshop paper on BFT+Quorums.}
 
+\wlcr{Do you still want to mention AQS up front in the intro like this? Or shift it later?}
+
 We are not the first to make this observation: Active Quorum Systems~\cite{aqs:hotdep:2010}
 hypothesized that combining shared register protocols with consensus could
 lead to better performance without sacrificing strong synchronization. However,
-AQS' proof of correctness is incomplete and its mechanism for combining shared
+AQS' mechanism for combining shared
 registers and consensus allows for non-linearizable~\cite{linearizability:toplas:1990}
 executions.
 

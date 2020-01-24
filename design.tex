@@ -186,7 +186,7 @@ value received in the first phase, it generates a new tag
 $t = (t_{\mathit{max}}.\mathit{ts} + 1, \mathit{id})$ to associate with the value
 to be written where $\mathit{id}$ is the identifier of the coordinator.
 In the second phase, the coordinator propagates this new tag and value to a
-quorum waits for acknowledgments.
+quorum and waits for acknowledgments.
 
 \paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that
 provides optimal commit latency in the wide area and optimal load balancing
@@ -206,7 +206,7 @@ the leader receives a fast quorum of responses that all contain the same
 dependencies, it proceeds to Commit phase.
 
 Otherwise, the leader continues to the Accept phase where it builds the
-final dependencies for the command by unioning together all of the dependencies
+final dependencies for the command by taking the union of all the dependencies
 that it received in the PreAccept phase. It sends these to a quorum
 and waits for a quorum of acknowledgments before committing. Regardless
 of if the command is committed after the first or second phase, once it is committed,

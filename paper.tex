@@ -16,9 +16,12 @@
 \newcommand{\PAGENUMBERS}{no}       % "yes" or "no"
 \newcommand{\COLOR}{yes}
 \newcommand{\showComments}{no}
+\newcommand{\showCommentsNew}{yes}
 \newcommand{\newpagesections}{no}
 \newcommand{\doCut}{no}
 \newcommand{\onlyAbstract}{no}
+\newcommand{\makePasteable}{no}  % eliminates hyphens and put everything on one massive one-column page                                                                                                  
+
 
 \newcommand{\timestamp}{gstamp}
 
@@ -162,7 +165,18 @@ bookmarksopen = {true}
 \newcommand{\placeholder}[1]{%
 \fcolorbox{black}{placeholderbg}{\parbox[top]{0.95\columnwidth}{#1}}}
 \newcommand{\placeholderwide}[1]{%
-\fcolorbox{black}{placeholderbg}{\parbox[top]{1.95\columnwidth}{#1}}}
+  \fcolorbox{black}{placeholderbg}{\parbox[top]{1.95\columnwidth}{#1}}}
+
+
+%% Eliminate hyphenation and paging (for pasting text in word, grammarly, abstract box %%                                                                                                                
+\ifthenelse{\equal{\makePasteable}{yes}}{%                                                                                                                                                               
+  \hyphenpenalty 10000
+  \exhyphenpenalty 10000
+  \setlength{\paperheight}{10740pt}
+  \setlength{\textheight}{10740pt}
+  \onecolumn
+}{%                                                                                                                                                                                                      
+}
 
 
 %%%
@@ -274,6 +288,9 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\note}[2]{
     \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}[#2]}}{}
 }
+\newcommand{\noteNew}[2]{
+    \ifthenelse{\equal{\showCommentsNew}{yes}}{{\color{#1}[#2]}}{}
+}
 \newcommand{\commentcolor}[2]{
     \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}#2}}{#2}
 }
@@ -292,6 +309,7 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\wl}[1]{\note{worange}{W: #1}}
 \newcommand{\wlnew}[1]{\note{worange}{W NEW: #1}}
 \newcommand{\wllater}[1]{} % comments to be discussed after submission
+\newcommand{\wlcr}[1]{\noteNew{worange}{W: #1}}
 \newcommand{\wltext}[2]{\note{red}{\st{#1}}\commentcolor{worange}{#2}}
 \newcommand{\mb}[1]{\note{mblue}{M: #1}}
 \newcommand{\mbtext}[2]{\note{red}{\st{#1}}\commentcolor{mblue}{#2}}

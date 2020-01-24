@@ -16,8 +16,10 @@ and p50 rmw latency by up to $156\,$ms relative to EPaxos, but has up to $72\,$m
 write latency and up to $89\,$ms higher p99 write latency. This tradeoff, however,
 allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
 
-\wl{I commented out the line about the evaluation.  Let's leave that out of what's in HotCRP until you have the results.}
-\wl{IamChristopher: How do you know that most of the gains are not just from providing weaker consistency? Can you realize most by doing that rather than the extra stuff TUPAQ does? Also, is sequential consistency really "strong consistency"?}
+\wlcr{Can you abstract out these specific numbers? Something like can
+  significantly reduce tail read latency and median rmw latency at the
+  cost of increased write latency. Or something in between but without
+  specific numbers? }
 
 %% Our evaluation
 %% shows that these techniques allow \sys{} to achieve a $\geq X$\% improvement in tail latency
