@@ -27,15 +27,79 @@ For the remainder of this text, we consider linearizable replication of a single
 shared object by omitting object identifiers; it is straightforward to compose
 such protocols to obtain a linearizable multi-object storage system.
 
-\subsection{Shared Objects and Consensus}
+\wlcr{We say up here we're focusing on single objects only, so we can take 'o' out of all the of interfaces.}
 
-A \emph{shared object} is a data type with the following interface:
+\subsection{State Machines and Consensus}
+%\subsection{Shared Objects and Consensus}
+
+The state machine approach is the canonical way to implement
+fault-tolerant services~\cite{statemachine:csur:1990}. It provides a
+fault tolerant \emph{state machine} that exposes the following
+interface:
+\begin{itemize}[leftmargin=*]
+\item{$\operatorname{\textsc{Command}}(c(\cdot))$}: atomically apply
+  function $c(\cdot)$ to the object
+\end{itemize}
+
+\noindent Each command includes arguments, can read local state,
+perform deterministic computation, and produce output.  The state
+machine approach applies these commands one by one starting from the
+same initial state to move replicas through identical states. Thus, if
+some replicas fail the remaining replicas still have the state and can
+continue to provide the service.
+
+Applying commands in the same order on all replicas requires an
+ordering mechanism that is \textit{stable}, i.e., a replica knows when
+a command's position is fixed and it will never recieve an earlier
+command~\cite{statemachine:csur:1990}. In asynchronous systems where
+processes can fail, consensus
+protocols~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,gpaxos:techreport:2005,
+  mencius:osdi:2008,epaxos:sosp:2013,flexiblepaxos:arxiv:2016} are
+used to agree on this stable ordering.
+%
+Figure TBD shows a common way to visualize the stable ordering
+provided by consensus protocol for state machine replication.  There
+is a stable log of commands that are applied by each replica in log
+order.
+
+%\paragraph{Shared Registers.}
+\subsection{Shared Registers and Their Protocols}
+A \emph{shared register} is a data type with the following interface:
+\begin{itemize}[leftmargin=*]
+\item{$\operatorname{\textsc{Read}}()$: returns the value of the object}
+\item{$\operatorname{\textsc{Write}}(v)$: updates the value of the object to $v$}
+%\item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
+%\item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
+\end{itemize}
+
+\noindent Shared registers provide a simple interface with read and
+write operations. They are less general than state machines as they
+provably cannot be used to implement
+consensus~\cite{waitfreesynch:toplas:1991}.  Shared register protocols
+replicate shared registers across multiple processes for fault
+tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}.
+
+Shared register protocols provide a linearizable ordering of
+operations. That ordering does not have to be stable, however, because
+each write operation fully defines the state of the object.  Thus, a
+replica can safely apply a write $w_2$ even if it does not know about
+earlier writes.  If an earlier write $w_1$ ever does arrive at a
+replica, the replica simply ignores that write because it already has
+the resulting state from applying $w_1$ and then $w_2$.
+%
+Figure TBD
+shows shared register ordering where there is a total order of all
+operations (denoted by $<$) without stability.
+
+\subsection{Shared Objects and Their Ordering}
+A \emph{shared object} exposes the following interface:
 \begin{itemize}[leftmargin=*]
 \item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
 \item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
 \item{$\operatorname{\textsc{RMW}}(o,f(\cdot))$: atomically reads the value $v$ of the
   object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
 \end{itemize}
+
 \noindent The abstraction of a shared object captures an
 intuitive programming model that is used in real-world systems~\cite{minos:nsdi:2019,
 netcache:sosp:2017,kvdirect:sosp:2017,pileus:sosp:2013,cops:sosp:2011,redis,ramcloud:sosp:2011,
@@ -44,6 +108,60 @@ dynamo:sosp:2007,bigtable:osdi:2006}. Most operations read or write data, but rm
 primitives to synchronize concurrent accesses to data. For example, a
 conditional write can be implemented with a rmw by using a function $f(\cdot)$
 that returns the new value to be written only if some condition is met.
+
+Shared objects are equally general to state machines: they can be used
+to implement state machines by Herlihy's reduction from a rmw object
+to solving consensus among any number of
+processes~\cite{waitfreesynch:toplas:1991}.  The difference is the
+explicit read and write operations whose protocols can be specialized
+in shared objects.
+
+Neither the stable ordering of state machine replication, nor the
+unstable total ordering of shared register protocols is a good fit for
+shared objects. A stable order over constrains how reads and writes
+are ordered and results in less efficient protocols.  While an
+unstable total order underconstrains how rmws are ordered and result
+in an incorrect protocol.
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{0.35\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{figs/write-order-crop.pdf}
+    \caption{$w_2$ and $w_3$ may be\\arbitrarily ordered.}
+    \label{fig:write-order}
+  \end{subfigure}
+  \begin{subfigure}{0.35\linewidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop.pdf}
+    \caption{if $rmw$ reads $w_1$, it must be before $w_2$.}
+    \label{fig:rmw-order}
+  \end{subfigure}
+  \caption{Solid arrows are real time ordering constraints.
+  Dashed arrows are operation semantic constraints.}
+  \label{fig:order}
+\end{figure}
+
+Figure~\ref{fig:order} demonstrates these different constraints. Consider the execution in
+Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to the
+same object concurrently. Linearizability
+stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
+after $w_1$ completes in real time. Yet, because writes do not depend on their
+preceding operations, there is no stipulation for how $w_2$ and $w_3$ are ordered
+with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
+$w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
+
+On the other hand, consider the execution in Figure~\ref{fig:rmw-order}
+involving a rmw. Here, $c_2$ writes to an object while $c_3$
+concurrently executes a rmw on the same object. Assume that $rmw$ reads $w_1$.
+Then, not only does $rmw$ need to be ordered
+after $w_1$, but no other write may be ordered between $w_1$ and $rmw$.
+This additional constraint is required because a rmw must appear to atomically
+read and update the object based on the value read. Thus, only $w_1
+\rightarrow rmw \rightarrow w_2$ is a valid order.
+
+\subsection{OLD TEXT}
+
 
 %\paragraph{Consensus.}
 A shared object can be viewed as a deterministic state
@@ -72,22 +190,13 @@ While conceptually simple, not
 distinguishing between operations couples the more complex ordering
 constraints of rmws with the ordering of reads and writes.
 
-%\paragraph{Shared Registers.}
-\subsection{Shared Registers and Their Protocols}
-A \emph{shared object} is a data type with the following interface:
-\begin{itemize}[leftmargin=*]
-\item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
-\item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
-\end{itemize}
 
-It is a simpler data type than a shared object because it does not provide rmw operations.
+
 
 While the state machine approach via consensus protocols can be used
 to implement shared registers, it is not necessary and introduces
 inefficiencies we discuss below.  As a result, there are specialized
-protocol for implementing shared registers. These protocols replicate
-shared registers across multiple processes for fault
-tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}.
+protocol for implementing shared registers. 
 
 Shared registers and their protocols cannot be used to implement rmw operations, 
 
@@ -129,15 +238,9 @@ rmws for synchronizing access to data. Applications that only sparingly
 require this stronger form of synchronization are currently unable to leverage the
 efficiency of these protocols for reads and writes.
 
-\paragraph{SMR Inefficiencies.}
-The power of consensus protocols comes with a fundamental tradeoff:
-no consensus protocol can guarantee both safety and liveness in an asynchronous
-system where at least one process can experience a crash failure~\cite{flp:jacm:1985}.
-Many  protocols circumvent this impossibility by weakening their liveness guarantees
-such that pathological executions never terminate. While these executions are rare
-in practice, consensus protocols unnecessarily constrain the performance of reads
-and writes.
 
+
+%\paragraph{SMR Inefficiencies.}
 The state-machine approach requires that reads, writes, and rmws be encapsulated
 in generic state machine commands that
 are replicated and processed by an SMR protocol. While conceptually simple, not

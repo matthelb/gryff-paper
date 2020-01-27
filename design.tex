@@ -1,6 +1,14 @@
 \section{\titlecap{\timestamp{}s} for Correct Ordering}
 \label{sec:secret}
 
+\timestamp{}s precisely capture the ordering constraints of shared
+objects. They provide the necessary stable order for rmw operations
+and the more efficient unstable total order for read and write
+operations. This section describes the requirements of a precise
+ordering mechanism for shared objects and then describes \timestamp{}s.
+
+\subsection{Precise Ordering for Shared Objects}
+
 An ordering mechanism is an injective function $g: X \rightarrow Y$ from a set
 of updates $X$ to a totally ordered set $(Y,<_Y)$. A total order $<_X$ on $X$
 is then defined: for all $x_1,x_2 \in X$, $x_1 <_X x_2$ if and only if $g(x_1) <_Y
@@ -56,6 +64,8 @@ $g(\mathit{rmw})$. This means that there is no $y \in Y$ such that $g(u) <_Y y
 <_Y g(\mathit{rmw})$. If such a requirement is fulfilled, then neither the write
 protocol nor the rmw protocol needs contain logic that prevents write insertion.
 Informally, we believe this is a simpler problem to solve.
+
+\subsection{\timestamp{}s}
 
 The instanation of our solution is called \emph{\timestamp{}}s. \timestamp{}s
 are a triple $q = (\mathit{ts},\mathit{id},\mathit{rmwc})$ with three fields:
