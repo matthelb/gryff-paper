@@ -24,6 +24,7 @@ its own versions and values with information received from other
 replicas in the first phase before deciding how to proceed.
 
 \newlength{\graphwidth}
+\begin{comment}
 \begin{figure*}
   \begin{subfigure}[b]{0.33\linewidth}
     \global\graphwidth=\linewidth
@@ -50,6 +51,7 @@ replicas in the first phase before deciding how to proceed.
   \label{fig:epaxos-broadcast}
   \vspace{-2.5ex}
 \end{figure*}
+\end{comment}
 
 \paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
 for $o$, the proxy can include in the $\textit{Read1}$ messages its current value $v[o]$
@@ -114,64 +116,98 @@ the quorum always has the same state at the end of the first phase.
 %phase by using $t$.
 
 \subsection{EPaxos Broadcast}
+In canonical EPaxos, a coordinator can acknowledge the commitment of a command
+on the fast path after 1 RTT from the coordinator to a fast quorum
+(Figure~\ref{fig:rmw-messages-epaxos}). In contrast, a coordinator in Basic
+\sys{} can acknowledge a rmw that commits on the fast path after 2 RTT
+(Figure~\ref{fig:rmw-messages-system}).
+\begin{figure}[h]
+  \begin{subfigure}[b]{0.49\linewidth}
+    \global\graphwidth=\linewidth
+    \centering
+    \includegraphics[width=0.75\linewidth]{figs/epaxos-normal-messages-crop.pdf}
+    \caption{Canonical EPaxos.}
+    \label{fig:rmw-messages-epaxos}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.75\linewidth]{figs/epaxos-tupaq-messages-crop.pdf}
+    \caption{Basic \sys{}.}
+    \label{fig:rmw-messages-system}
+  \end{subfigure}
+  \caption{Message patterns for rmws in EPaxos \& \sys{}.}
+  \label{fig:rmw-messages}
+\end{figure}
+The difference is due to how reads are executed in these respective systems.
+Reads are committed and executed through the same state machine replication protocol
+as rmws in canonical EPaxos, so reads invoked after an rmw completes are guaranteed
+to execute on a state that includes the completed rmw. On the other hand, \sys{}'s
+shared register read protocol allows reads to directly read state from a quorum.
+This implies that a quorum must contain the executed rmw state by the time the
+rmw completes so that at least one replica in the intersection of the two quorums
+makes the rmw visible to the read.
 
-In canonical EPaxos, a client can be notified of the completion of its rmw request
-once a single replica executes the rmw and obtains the result. In contrast, a quorum
-must execute a rmw in \sys{} before the request can be acknowledged.
-The difference is due to how reads are handled: canonical EPaxos requires reads to
-go through the same consensus protocol to obtain a consistent result
-whereas \sys{} allows reads to directly read the state from a quorum.
+\paragraph{Broadcast Optimization.} To address the relative increase in rmw latency
+over canonical EPaxos, we make the observation that the \textit{Commit} phase
+need not be initiated by the coordinator. Consider a command that commits on the
+fast path. Each replica responds to the
+\textit{PreAccept} command from the coordinator with a \textit{PreAcceptOK}
+message indicating that it agrees with the proposed attributes. The coordinator
+waits to receive a fast quorum of these messages and then informs all replicas
+that the command has committed by sending \textit{Commit} messages.
 
-A consequence of waiting for a quorum to execute a rmw before notifying the client
-is that, even when a rmw commits on the fast path and has no unexecuted dependencies,
-the client experiences two wide-area round trips while the \textit{Commit} messages
-arrive at a quorum and the execution acknowledgement messages arrive back at
-the local coordinator.
+Alternatively, instead of only sending the \textit{PreAcceptOK} messages to the
+coordinator, each replica can broadcast its \textit{PreAcceptOK} message to each
+other replica. Then, when any replica receives a fast quorum of \textit{PreAcceptOK}
+messages, it can locally commit the command without waiting for a \textit{Commit}
+message from the coordinator.
 
-While separating the shared register operations in \sys{} from rmws necessitates
-this extra waiting, it also makes practical a countermeasure that normally would
-inhibit the overall throughput of the system. Crash-tolerant consensus protocols
-with one-to-many and many-to-one message patterns from coordinator to other
-replicas and back can instead use a many-to-many message pattern between all
-replicas to reduce the number of one-way message delays. This increases the number
-of message processed by each replica in the system, which in turn reduces the
-overall throughput.
+This optimization reduces the number of message delays to acknowledge a rmw from
+4 to 3 when the rmw commits on the fast path. This can also be applied to commands that
+commit on the slow path. The
+\textit{AcceptReply} messages that are normally sent only to the coordinator can
+be broadcast to all othe replicas. Any replica that receives a slow quorum of
+such messages can locally commit. This reduces the number of message delays to
+acknowledge a rmw from 6 to 5 when the rmw commits on the slow path.
 
-To manage this tradeoff, we introduce a configuration parameter $T$ that controls
-how often a rmw in \sys{} uses the broadcast optimization versus the basic message
-pattern. Each replica tracks the last time $t$ that it used the broadcast optimization.
-When a replica is about to respond to a \textit{PreAccept} message, if the difference
-between the current time and $t$ is larger than $T$, it uses the broadcast optimization.
-Otherwise, it reverts to the basic message pattern.
+This broadcast optimization introduces a tradeoff between number of message delays
+until a client is notified of the result of its rmw and the number of messages that
+are sent to execute the rmw. To manage this tradeoff, we introduce a configuration
+parameter $T$ that controls how often a rmw in \sys{} uses the broadcast
+optimization versus the basic message pattern. Each replica tracks the last time
+that it used the broadcast optimization. When a replica is about to respond to a
+\textit{PreAccept}/\textit{Accept} message, if the difference between the
+current time and the last time is larger than $T$, it uses the broadcast optimization.
+Otherwise, it uses the canonical message pattern.
 
-\paragraph{Model.} For the purpose of understanding the tradeoff between number
+\paragraph{Analytic model.} For the purpose of understanding the tradeoff between number
 of message delays and number of messages, we consider a simple model of a \sys{}
 execution. We assume that rmws are not concurrent with each other such that they
 each commit on the fast path and that the time between committing and executing
 is negligible. We also assume that rmws arrive at the system at a uniform
-interval $t$. Finally, we assume that the Thrifty optimization is used such that
-coordinators only send \textit{PreAccept} messages to a fast quorum instead of
-every replica.
+interval $t$. Finally, we assume that the Thrifty optimization is used.
 
 Let $k = T / t$ be the number of rmws that arrive at the system during each period
 of length $T$. Then in each period, a single rmw uses the broadcast optimization
 and $k-1$ rmws do not. The average number of message delays is
 
 \begin{equation}
+  \label{eq:delays}
   d(k) = \frac{3 + (k - 1)4}{k}
 \end{equation}
 
 \noindent We similarly calculate a weighted average of the number of messages sent
-when using the broadcast optimization and when not to obtain an expression for the
-average number of messages. To avoid having ceilings in the expression, we assume
-that $n \bmod 4 = 1$.
+when using the broadcast optimization and when not. To simplify the ceilings in
+this expression, we assume that $n \bmod 5 = 0$:
 
 \begin{equation}
+  \label{eq:messages}
   m(k) = \frac{3n^2}{4k} - \frac{3n}{k} + \frac{21}{4k} + 3n - 7
 \end{equation}
 
-We can combine these two expressions to derive an expression for the average
-number of messages as a function of the average number of message delays
+Equations~\ref{eq:delays} and~\ref{eq:messages} can be combined to obtain an
+expression for the average number of messages as a function of the average
+number of message delays:
 
 \begin{equation}
   m(d) = \frac{-3dn^2}{4} + 3dn - \frac{21d}{4} + 3n^2 - 9n + 14
@@ -183,27 +219,11 @@ average number of messages ($m(3) = \frac{3n^2-7}{4}$). On the other hand,
 worst-case latency is an average of $d=4$ message delays and this results in
 a linear average number of messages ($m(4) = 3n - 7$).
 
-However, if this optimization is only applied to the rmw protocol in \sys{} and
-there are relatively few rmws, then the overall impact on
-system throughput is negligible. Thus, \sys{} can improve its rmw latency to
-1.5 RTT when there are no concurrent rmws and 2.5 RTT otherwise.
-
-Figure~\ref{fig:epaxos-broadcast} demonstrates the optimized message pattern in
-relation to canonical EPaxos and EPaxos in \sys{} without broadcasting.
-When a replica receives a \textit{PreAccept} message to which it would reply with the same attributes,
-it broadcasts its \textit{PreAcceptOK} message to all replicas (including itself).
-If a replica receives a $|\mathcal{F}|-1$ matching \textit{PreAcceptOK} messages
-and the initial \textit{PreAccept} message from the coordinator, it can immediately
-commit the rmw and its attributes without waiting for a \textit{Commit} message from
-the coordinator. This is safe because the coordinator will arrive at the same decision
-after receiving the \textit{PreAcceptOK}s. Similarly, if a rmw takes the slow path, the
-\textit{AcceptOK} messages can be broadcast from each participating replica and replicas
-can commit as soon as they receive $f+1$ \textit{AcceptOK}s.
-
-Furthermore, when $n=3$, this optimization allows rmws to complete in 1 RTT on the fast
-path and 2 RTT on the slow path because the coordinator and the other replica in the
-quorum can immediately commit the rmw at the end of the fast or slow path as these two
-replicas constitute a quorum.
+\paragraph{Always fast rmws when $n=3$.} When $n=3$, this optimization allows rmws to
+complete in 1 RTT on the fast path and 2 RTT on the slow path. This is because
+the coordinator and the other replica in the quorum can immediately commit the
+rmw at the end of the fast or slow path as these two replicas constitute a
+quorum.
 
 \begin{comment}
 \begin{table*}
