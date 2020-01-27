@@ -177,9 +177,11 @@ number of messages as a function of the average number of message delays
   m(d) = \frac{-3dn^2}{4} + 3dn - \frac{21d}{4} + 3n^2 - 9n + 14
 \end{equation}
 
-Since each rmw will take between 3 and 4 message delays, the average lies in $[3, 4]$.
-At the left extreme, every rmw uses the broadcast optimization and takes 3 message
-delays, but at the cost of.
+This expression directly demonstrates the latency-throughput tradeoff. Optimal
+latency is an average of $d=3$ message delays, but this results in a quadratic
+average number of messages ($m(3) = \frac{3n^2-7}{4}$). On the other hand,
+worst-case latency is an average of $d=4$ message delays and this results in
+a linear average number of messages ($m(4) = 3n - 7$).
 
 However, if this optimization is only applied to the rmw protocol in \sys{} and
 there are relatively few rmws, then the overall impact on
