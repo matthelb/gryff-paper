@@ -131,7 +131,8 @@ to which client processes forward their requests. We assume all processes posses
 a unique \emph{identifier} that can it can use when coordinating an operation to
 distinguish itself from other processes.
 
-\paragraph{Multi-Writer ABD.} The multi-writer variant~\cite{lynchmwmr:ftcs:1997}
+\subsubsection{Multi-Writer ABD}
+The multi-writer variant~\cite{lynchmwmr:ftcs:1997}
 of ABD~\cite{abd:jacm:1995} is a shared register protocol that requires two phases
 for both reads and writes. To provide a linearizable order of reads and writes,
 it associates a \emph{tag} $t = (\mathit{ts}, \mathit{id})$ with each write
@@ -198,14 +199,15 @@ to be written where $\mathit{id}$ is the identifier of the coordinator.
 In the second phase, the coordinator propagates this new tag and value to a
 quorum and waits for acknowledgments.
 
-\paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that
+\subsubsection{EPaxos}
+EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that
 provides optimal commit latency in the wide area and optimal load balancing
 across all replicas. It proceeds in two synchronous phases, the PreAccept and
 Accept phases, followed by an asynchronous Commit phase. The purpose of the
 PreAccept and Accept phases is to establish the \emph{dependencies} for a command,
 or the set of commands that must be executed before the current command.
 
-In the PreAccept phase, the coordinator of a command constructs the preliminary
+\paragraph{PreAccept phase.} The coordinator of a command constructs the preliminary
 dependency set consisting of all other commands of which the coordinator is aware
 that interfere (i.e., access the same state machine state) with this command.
 It sends the command and its dependencies to a fast quorum of replicas.
@@ -213,16 +215,18 @@ When replicas receive the proposed dependencies, they update them with any inter
 commands of which they are aware that are not already in the set and respond to
 the coordinator with the possibly updated dependencies. If
 the leader receives a fast quorum of responses that all contain the same
-dependencies, it proceeds to Commit phase.
+dependencies, it proceeds to Commit phase. If a command commits after the PreAccept
+phase, we say that it commits on the \emph{fast path}.
 
-Otherwise, the leader continues to the Accept phase where it builds the
+\paragraph{Accept phase.} Otherwise, the leader continues to the Accept phase where it builds the
 final dependencies for the command by taking the union of all the dependencies
 that it received in the PreAccept phase. It sends these to a quorum
 and waits for a quorum of acknowledgments before committing. Regardless
 of if the command is committed after the first or second phase, once it is committed,
-a quorum store the same dependency set for the command.
+a quorum store the same dependency set for the command. If a command commits after
+the Accept phase, we say that it commits on the \emph{slow path}.
 
-Dependency sets for distinct commands define a dependency graph over all
+\paragraph{Excecution.} Dependency sets for distinct commands define a dependency graph over all
 interfering commands. The EPaxos execution algorithm, separate from the commit
 protocol, executes all commands in the deterministic order specified by the
 graph. 
