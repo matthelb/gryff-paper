@@ -94,10 +94,10 @@ operations (denoted by $<$) without stability.
 \subsection{Shared Objects and Their Ordering}
 A \emph{shared object} exposes the following interface:
 \begin{itemize}[leftmargin=*]
-\item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
-\item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
-\item{$\operatorname{\textsc{RMW}}(o,f(\cdot))$: atomically reads the value $v$ of the
-  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
+\item{$\operatorname{\textsc{Read}}()$: returns the value of the object}
+\item{$\operatorname{\textsc{Write}}(v)$: updates the value of the object to $v$}
+\item{$\operatorname{\textsc{RMW}}(f(\cdot))$: atomically reads the value $v$,
+  updates the value to $f(v)$, and returns $v$}
 \end{itemize}
 
 \noindent The abstraction of a shared object captures an
@@ -143,8 +143,7 @@ in an incorrect protocol.
 \end{figure}
 
 Figure~\ref{fig:order} demonstrates these different constraints. Consider the execution in
-Figure~\ref{fig:write-order} where two processors, $c_2$ and $c_3$, write to the
-same object concurrently. Linearizability
+Figure~\ref{fig:write-order} where two processes, $c_2$ and $c_3$, write concurrently. Linearizability
 stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
 after $w_1$ completes in real time. Yet, because writes do not depend on their
 preceding operations, there is no stipulation for how $w_2$ and $w_3$ are ordered
@@ -152,14 +151,15 @@ with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
 $w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
 
 On the other hand, consider the execution in Figure~\ref{fig:rmw-order}
-involving a rmw. Here, $c_2$ writes to an object while $c_3$
-concurrently executes a rmw on the same object. Assume that $rmw$ reads $w_1$.
+involving a rmw. Here, $c_2$ writes while $c_3$
+concurrently executes a rmw. Assume that $rmw$ reads $w_1$.
 Then, not only does $rmw$ need to be ordered
 after $w_1$, but no other write may be ordered between $w_1$ and $rmw$.
 This additional constraint is required because a rmw must appear to atomically
 read and update the object based on the value read. Thus, only $w_1
 \rightarrow rmw \rightarrow w_2$ is a valid order.
 
+\begin{comment}
 \subsection{OLD TEXT}
 
 
@@ -297,3 +297,4 @@ shared register protocols precisely capture the constraints of
 Figure~\ref{fig:write-order}, but are unable to capture the constraints of
 Figure~\ref{fig:rmw-order} because of the gap between shared registers and
 consensus~\cite{waitfreesynch:toplas:1991}.
+\end{comment}
