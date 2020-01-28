@@ -105,7 +105,14 @@ every rmw invoked by a correct process eventually completes.}
 
 The system is composed of a set of processes $P$.
 A subset of processes $S \subseteq P$ are replicas that store the value of
-the object. A \emph{quorum system} $\mathbb{Q}
+the object. We assume that the replicas are deployed across a wide-area network
+such that failures correlated by geographic location do not immediately cause
+the system to lose availability. Client processes are also geo-distributed, so
+each client has a single replica such that the network latency is much less than
+the network latency to every other replica. Such a deployment is common, for example,
+when clients and replica processes live within geo-distributed data centers.
+
+A \emph{quorum system} $\mathbb{Q}
 \subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
 \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathbb{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
