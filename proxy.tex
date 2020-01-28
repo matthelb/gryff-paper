@@ -166,7 +166,7 @@ This optimization reduces the number of message delays to acknowledge a rmw from
 4 to 3 when the rmw commits on the fast path. This can also be applied to commands that
 commit on the slow path. The
 \textit{AcceptReply} messages that are normally sent only to the coordinator can
-be broadcast to all othe replicas. Any replica that receives a slow quorum of
+be broadcast to all other replicas. Any replica that receives a slow quorum of
 such messages can locally commit. This reduces the number of message delays to
 acknowledge a rmw from 6 to 5 when the rmw commits on the slow path.
 
@@ -180,12 +180,19 @@ that it used the broadcast optimization. When a replica is about to respond to a
 current time and the last time is larger than $T$, it uses the broadcast optimization.
 Otherwise, it uses the canonical message pattern.
 
+\wlcr{I don't think the analytic model is worth the space in the main
+  paper, I think it should go to the appendix. I think that if you
+  need space even more of the ePaxos broadcast section is a good
+  candidate for the appendix with just a summary in the main paper.}
+
 \paragraph{Analytic model.} For the purpose of understanding the tradeoff between number
 of message delays and number of messages, we consider a simple model of a \sys{}
 execution. We assume that rmws are not concurrent with each other such that they
 each commit on the fast path and that the time between committing and executing
 is negligible. We also assume that rmws arrive at the system at a uniform
 interval $t$. Finally, we assume that the Thrifty optimization is used.
+
+\wlcr{You need to explain what the thrifty optimization is.}
 
 Let $k = T / t$ be the number of rmws that arrive at the system during each period
 of length $T$. Then in each period, a single rmw uses the broadcast optimization
@@ -224,6 +231,8 @@ complete in 1 RTT on the fast path and 2 RTT on the slow path. This is because
 the coordinator and the other replica in the quorum can immediately commit the
 rmw at the end of the fast or slow path as these two replicas constitute a
 quorum.
+
+\wlcr{IMPORTANT: I don't follow the logic for always fast rmws when n=3. Can you add how they know there's a quorum with the executed rmw state? and can you ping me when you do?}
 
 \begin{comment}
 \begin{table*}
