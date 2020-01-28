@@ -87,14 +87,54 @@ so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $\mathit{rmw}$.
 \section{\sys{} Protocol}
 \label{sec:proto}
 \sys{} unifies shared registers with consensus using \timestamp{}s.
-It implements a shared object (\S\ref{sec:background}) with the following properties:
-\paragraph{Linearizability:}{a legal total order of operations exists such
-that if operation $a$ completes before operation $b$ is invoked, $a$ is
-before $b$ in the total order.}
-\paragraph{Read/Write Liveness:}{every read or write invoked by a correct process eventually completes.}
-\paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
-every rmw invoked by a correct process eventually completes.}
+It implements a collection of linearizable shared objects (\S\ref{sec:background}).
+We divide its description into three components. First, we
+provide additional background including 
+the shared register protocol and consensus protocol upon which its read, write,
+and rmw protocols are built (\S\ref{subsec:proto-background}). Second, we describe
+how \sys{} adapts these protocols with \timestamp{}s
+(\S\ref{subsec:read-write},\S\ref{subsec:rmw}). Third, we describe optmizations
+to the basic \sys{} protocol that improve latency in WANs (\S\ref{sec:proxy}).
 
+In addition, in Appendix~\ref{appendix:correctness} we prove that
+\sys{} implements a collection of shared objects with linearizability.
+\true{Appendix~\ref{appendix:correctness} also proves read/write
+  liveness---every read or write invoked by a correct process
+  eventually completes---and rmw livenss with partial synchrony---if
+  there is a point in time after which the system is synchronous,
+  every rmw invoked by a correct process eventually completes.}
+
+\wlcr{The terminology around collection of shared objects, vs shared
+  object should be unified and cleaned up.  I favor collection of
+  shared objects. Similarly, either interfaces in section 2 should
+  include an object or we should take the o out of the pseudocode in
+  section 4. If we go with collection of shared objects, then to match
+  that it should include an object.}
+
+%% In
+%% Appendix~\ref{appendix:correctness} we prove that, for $|S| = n = 2f + 1$ and
+%% $\forall Q \in \mathbb{Q} \ldotp |Q| = f + 1$, these properties hold with up to
+%% $f$ replica failures.
+
+
+%% \paragraph{Read/Write Liveness:}{every read or write invoked by a correct process eventually completes.}
+%% \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
+%%   every rmw invoked by a correct process eventually completes.}
+
+\wlcr{I don't see liveness proof in the appendix. If we have proofs we
+  should say that, and I suspect you have proofs you'll add? But if we
+  don't have proofs, we shouldn't make these liveness claims.}
+
+
+\subsection{Background}
+\label{subsec:proto-background}
+
+Section~\ref{sec:background} provides background on our model,
+linearizability, and state machines and shared registers in general.
+This subsection adds useful definitions and then describes the two
+specific protocols that Gryff adapts.
+
+\paragraph{Definitions.}
 A subset of processes $S \subseteq P$ are replicas that store the value of
 the object. We assume reliable message delivery. This abstraction can be implemented
 on top of unreliable message channels that guarantee eventual delivery via
@@ -111,18 +151,6 @@ A \emph{quorum system} $\mathbb{Q}
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 replicas in a particular quorum system and the size of such a set.
 
-We divide the description of \sys{} into three components. First, we describe
-the shared register protocol and consensus protocol upon which its read, write,
-and rmw protocols are built (\S\ref{subsec:proto-background}). Second, we describe
-how \sys{} adapts these protocols with \timestamp{}s
-(\S\ref{subsec:read-write},\S\ref{subsec:rmw}). Third, we describe optmizations
-to the basic \sys{} protocol that improve latency in WANs (\S\ref{sec:proxy}). In
-Appendix~\ref{appendix:correctness} we prove that, for $|S| = n = 2f + 1$ and
-$\forall Q \in \mathbb{Q} \ldotp |Q| = f + 1$, these properties hold with up to
-$f$ replica failures.
-
-\subsection{Background}
-\label{subsec:proto-background}
 A \emph{coordinator} is a process that executes a read, write, or rmw protocol
 when it receives such an operation from an application. In shared register protocols,
 the coordinators are typically the client processes on which the application is
@@ -131,15 +159,18 @@ to which client processes forward their requests. We assume all processes posses
 a unique \emph{identifier} that can it can use when coordinating an operation to
 distinguish itself from other processes.
 
-\subsubsection{Multi-Writer ABD}
+
+
+%\subsubsection{Multi-Writer ABD}
+\paragraph{Multi-Writer ABD.}
 The multi-writer variant~\cite{lynchmwmr:ftcs:1997}
 of ABD~\cite{abd:jacm:1995} is a shared register protocol that requires two phases
 for both reads and writes. To provide a linearizable order of reads and writes,
 it associates a \emph{tag} $t = (\mathit{ts}, \mathit{id})$ with each write
-where $t.\mathit{ts}$ is a logical timestamp and $t.\mathit{id}$ is identifier
+where $\mathit{t.ts}$ is a logical timestamp and $\mathit{t.id}$ is identifier
 of the coordinator. Writes are ordered lexicographically by their tags, where
-$t_1 < t_2$ if and only if $t_1.\mathit{ts} < t_2.\mathit{ts}$ or
-$t_1.\mathit{ts} = t_2.\mathit{ts}$ and $t_1.\mathit{id} < t_2.\mathit{id}$.
+$\mathit{t_1} < \mathit{t_2}$ if and only if $\mathit{t_1.ts} < \mathit{t_2.ts}$ or
+$\mathit{t_1.ts} = \mathit{t_2.ts}$ and $\mathit{t_1.id} < \mathit{t_2.id}$.
 
 
 \begin{comment}
@@ -199,15 +230,23 @@ to be written where $\mathit{id}$ is the identifier of the coordinator.
 In the second phase, the coordinator propagates this new tag and value to a
 quorum and waits for acknowledgments.
 
-\subsubsection{EPaxos}
-EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that
-provides optimal commit latency in the wide area and optimal load balancing
-across all replicas. It proceeds in two synchronous phases, the PreAccept and
-Accept phases, followed by an asynchronous Commit phase. The purpose of the
-PreAccept and Accept phases is to establish the \emph{dependencies} for a command,
-or the set of commands that must be executed before the current command.
+%\subsubsection{EPaxos}
+\paragraph{EPaxos}
+EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that provides
+optimal commit latency in the wide area and optimal load balancing
+across all replicas. It has three phases in failure-free executions:
+PreAccept, Accept, and Commit. If a command commits on the fast path,
+the coordinator returns to the client after the PreAccept phase and
+skips the Accept phase. Otherwise, the command commits on the slow path
+after the Accept phase. In either cases, the final Commit phase is
+asynchronous.  The purpose of the PreAccept and Accept phases is to
+establish the \emph{dependencies} for a command, or the set of
+commands that must be executed before the current command. The purpose
+of the Commit phase is for the coordinator to notify the other replicas of
+the agreed upon dependencies.
 
-\paragraph{PreAccept phase.} The coordinator of a command constructs the preliminary
+%\paragraph{PreAccept phase.}
+\textit{PreAccept phase.} The coordinator of a command constructs the preliminary
 dependency set consisting of all other commands of which the coordinator is aware
 that interfere (i.e., access the same state machine state) with this command.
 It sends the command and its dependencies to a fast quorum of replicas.
@@ -218,7 +257,8 @@ the leader receives a fast quorum of responses that all contain the same
 dependencies, it proceeds to Commit phase. If a command commits after the PreAccept
 phase, we say that it commits on the \emph{fast path}.
 
-\paragraph{Accept phase.} Otherwise, the leader continues to the Accept phase where it builds the
+%\paragraph{Accept phase.}
+\textit{Accept phase.} Otherwise, the leader continues to the Accept phase where it builds the
 final dependencies for the command by taking the union of all the dependencies
 that it received in the PreAccept phase. It sends these to a quorum
 and waits for a quorum of acknowledgments before committing. Regardless
@@ -226,10 +266,15 @@ of if the command is committed after the first or second phase, once it is commi
 a quorum store the same dependency set for the command. If a command commits after
 the Accept phase, we say that it commits on the \emph{slow path}.
 
-\paragraph{Excecution.} Dependency sets for distinct commands define a dependency graph over all
+%\paragraph{Excecution.}
+\textit{Execution.} Dependency sets for distinct commands define a dependency graph over all
 interfering commands. The EPaxos execution algorithm, separate from the commit
 protocol, executes all commands in the deterministic order specified by the
-graph. 
+graph.
+
+\wlcr{The algorithms can be made a bit more accessible through some comments. For instance, what are o, v, q? (q should be g now). More confusing were v[o], and q[o] in rmw}
+
+\wlcr{Please be sure to mathit or textit all variables so they kern properly when going through the pseudocode!}
 
 \subsection{Read \& Write Protocols}
 \label{subsec:read-write}
@@ -259,7 +304,7 @@ to a quorum.
 
 \paragraph{Writes.} When generating a \timestamp{} after the first phase of a write,
 the coordinator chooses the $\textit{ts}$ and $\textit{id}$ fields as is done in
-Multi-Writer ABD. The $\textit{rmwc}$ field is simply reset to $0$
+Multi-Writer ABD. The $\textit{rmwc}$ field is reset to $0$
 (Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:write-coordinator}). While
 not strictly necessary, this helps curb the growth of the $\textit{rmwc}$ field.
 
@@ -307,6 +352,12 @@ replicas and waiting for a quorum to reply.
   \label{alg:epaxos-execute}
 \end{algorithm}
 
+\wlcr{IMPORTANT: I think you need to include all the replica-side
+  psuedocode as well (alg 9 and 13 in the appendix). It's helpful for
+  reads and writes. But it's critical to include the APPLY
+  function. Without that, I don't think readers will be able to
+  understand how EPaxos fits in. }
+
 The rmw protocol is based on EPaxos where each command is a rmw.
 Algorithms~\ref{alg:epaxos-coordinate} and~\ref{alg:epaxos-preaccept} show the
 pseudocode for a rmw coordinator during normal case processing and the pseudocode
@@ -321,7 +372,7 @@ Initially, the coordinating replica sets this to what it believes are the curren
 value and \timestamp{} of the shared object (Line~\ref{lst:line:epaxos-initial-base} of
 Algorithm~\ref{alg:epaxos-coordinate}).
 
-When a replica receives a $\textit{PreAccept}$ message, it merges what is
+When a replica receives a $\textit{PreAccept}$ message, it merges what it
 believes is the correct base update with the base update proposed by the coordinator
 (Line~\ref{lst:line:epaxos-preaccept-merge-base} of
 Algorithm~\ref{alg:epaxos-preaccept}). The fast path condition remains essentially
@@ -334,7 +385,7 @@ Accept phase.
 Algorithm~\ref{alg:epaxos-execute} shows the pseudocode for executing a rmw
 once all of its dependencies have been executed. The executing replica
 determines the \timestamp{} and value of the rmw by looking at the base update
-attribute as determined during the commit protocol. Then, this new value and
+attribute as determined by the commit protocol. Then, this new value and
 \timestamp{} are applied to the replica's current value and \timestamp{}. This
 ensures that every replica applies the same value and \timestamp{} as the value
 and \timestamp{} for the rmw, instead of using whatever their current values are
