@@ -7,10 +7,9 @@ they support, the ordering constraints they impose, and the ordering
 mechanisms they use.
 
 \paragraph{Model and Preliminaries.}
-We study systems comprised of a set of processes that communicate with
-each other over \emph{unreliable} point-to-point message channels that guarantee
-eventual delivery. Reliable FIFO channels can be implemented on top of
-this abstraction, so we assume as much. Processes may fail according to
+We study systems comprised of a set $P$ of $m$ processes $p_1, ..., p_m$ that
+communicate with each other over point-to-point message channels.
+Processes may fail according to
 the \emph{crash failure model}: a failed process ceases executing instructions
 and its failure is not detectable by other processes. The system is
 \emph{asynchronous} such that there is no upper bound on the time it takes for a
@@ -20,7 +19,7 @@ execute instructions.
 \emph{Linearizability} is a correctness condition for a concurrent object that
 requires (a) operations invoked by processes accessing the object appear to
 execute in some total order that is consistent with the semantics of the object
-and (b) the total order is consistent with the order that operations happened
+(i.e., that is \emph{legal}) and (b) the total order is consistent with the order that operations happened
 in real-time~\cite{linearizability:toplas:1990}. Linearizability is a \emph{local} property, meaning it holds
 for a collection of objects if and only if it holds for each individual object.
 For the remainder of this text, we consider linearizable replication of a single
@@ -88,8 +87,8 @@ order.
 \subsection{Shared Registers and Their Protocols}
 A \emph{shared register} is a data type with the following interface:
 \begin{itemize}[leftmargin=*]
-\item{$\operatorname{\textsc{Read}}()$: returns the value of the object}
-\item{$\operatorname{\textsc{Write}}(v)$: updates the value of the object to $v$}
+\item{$\operatorname{\textsc{Read}}()$: returns the value of the register}
+\item{$\operatorname{\textsc{Write}}(v)$: updates the value of the register to $v$}
 %\item{$\operatorname{\textsc{Read}}(o)$: returns the value of the object $o$}
 %\item{$\operatorname{\textsc{Write}}(o,v)$: updates the value of the object $o$ to $v$}
 \end{itemize}
