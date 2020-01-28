@@ -14,27 +14,13 @@ of updates $X$ to a totally ordered set $(Y,<_Y)$. A total order $<_X$ on $X$
 is then defined: for all $x_1,x_2 \in X$, $x_1 <_X x_2$ if and only if $g(x_1) <_Y
 g(x_2)$. Shared register protocols precisely capture the constraints of writes
 by allowing gaps in their ordering mechanisms. This is visualized in
-Figure~\ref{fig:ordering-mechanism-old}.
+Figure~\ref{fig:shared-register-ordering}.
 
-\begin{figure}[h]
+\begin{figure}[t]
   \centering
-  \begin{subfigure}{\linewidth}
-    \centering
-    \includegraphics[page=1,width=0.5\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{Old ordering mechanism.}
-    \label{fig:ordering-mechanism-old}
-    \vspace{3ex}
-  \end{subfigure}
-  \begin{subfigure}{\linewidth}
-    \centering
-    \includegraphics[page=2,width=0.55\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{New ordering mechanism.}
-    \label{fig:ordering-mechanism-new}
-  \end{subfigure}
-  \caption{Ordered by increasing darkness. The new mechanism introduces a second
-  ordering dimension shown as increasing downward. Any object in column $j$
-  is larger than any object in column $i$ if $i < j$.}
-  \label{fig:ordering-mechanism}
+  \includegraphics[page=3,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
+  \caption{Unified ordering provided by \timestamp{}s for writes and rmws.}
+  \label{fig:gstamp-ordering}
 \end{figure}
 
 Let $w$ be the base update of $\mathit{rmw}$. Both updates are assigned to
@@ -79,7 +65,7 @@ $q_{rmw}.id = q_u.id$, and $q_{rmw}.rmwc = q_u.rmwc + 1$. By incrementing the
 lowest order field of the \timestamp{}, no other operation can be ordered in
 between $rmw$ and the preceding operation.
 
-\timestamp{}s are visualized in Figure~\ref{fig:ordering-mechanism-new}. Writes
+\timestamp{}s are visualized in Figure~\ref{fig:gstamp-ordering}. Writes
 are still assigned to \timestamp{}s in the first row in increasing order. Rmws
 are assigned to \timestamp{}s in the column to which their base update belongs
 immediately below their base update.

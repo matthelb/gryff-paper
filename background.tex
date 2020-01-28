@@ -57,7 +57,29 @@ protocols~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,gpa
   mencius:osdi:2008,epaxos:sosp:2013,flexiblepaxos:arxiv:2016} are
 used to agree on this stable ordering.
 %
-Figure TBD shows a common way to visualize the stable ordering
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[page=2,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{Stable ordering of operations in consensus protocols.}
+    \vspace{1ex}
+    \label{fig:consensus-ordering}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[page=1,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{Unstable ordering of writes in shared register protocols.}
+    \label{fig:shared-register-ordering}
+  \end{subfigure}
+  \caption{Comparison of ordering in consensus and shared register protocols.
+  Shared register protocols provide unstable ordering, so new writes can be
+  inserted in between writes that have already completed.}
+  \label{fig:ordering-mechanism}
+\end{figure}
+
+Figure~\ref{fig:consensus-ordering} shows a common way to visualize the stable ordering
 provided by consensus protocol for state machine replication.  There
 is a stable log of commands that are applied by each replica in log
 order.
@@ -87,9 +109,8 @@ earlier writes.  If an earlier write $w_1$ ever does arrive at a
 replica, the replica simply ignores that write because it already has
 the resulting state from applying $w_1$ and then $w_2$.
 %
-Figure TBD
-shows shared register ordering where there is a total order of all
-operations (denoted by $<$) without stability.
+Figure~\ref{fig:shared-register-ordering} shows shared register ordering where
+there is a total order of all operations (denoted by $<$) without stability.
 
 \subsection{Shared Objects and Their Ordering}
 A \emph{shared object} exposes the following interface:
