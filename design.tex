@@ -1,7 +1,7 @@
 \section{\titlecap{\timestamp{}s} for Correct Ordering}
 \label{sec:secret}
 
-\timestamp{}s precisely capture the ordering constraints of shared
+\titlecap{\timestamp{}s} precisely capture the ordering constraints of shared
 objects. They provide the necessary stable order for rmw operations
 and the more efficient unstable total order for read and write
 operations. This section describes the requirements of a precise
@@ -51,9 +51,9 @@ $g(\mathit{rmw})$. This means that there is no $y \in Y$ such that $g(u) <_Y y
 protocol nor the rmw protocol needs contain logic that prevents write insertion.
 Informally, we believe this is a simpler problem to solve.
 
-\subsection{\timestamp{}s}
+\subsection{\titlecap{\timestamp{}s}}
 
-The instanation of our solution is called \emph{\timestamp{}}s. \timestamp{}s
+The instanation of our solution is called \emph{\timestamp{}}s. \titlecap{\timestamp{}s}
 are a triple $q = (\mathit{ts},\mathit{id},\mathit{rmwc})$ with three fields:
 a logical timestamp $ts$, a coordinator identifier $id$, and
 a rmw counter $rmwc$. The fields encode ordering constraints between operations
@@ -65,7 +65,7 @@ $q_{rmw}.id = q_u.id$, and $q_{rmw}.rmwc = q_u.rmwc + 1$. By incrementing the
 lowest order field of the \timestamp{}, no other operation can be ordered in
 between $rmw$ and the preceding operation.
 
-\timestamp{}s are visualized in Figure~\ref{fig:gstamp-ordering}. Writes
+\titlecap{\timestamp{}s} are visualized in Figure~\ref{fig:gstamp-ordering}. Writes
 are still assigned to \timestamp{}s in the first row in increasing order. Rmws
 are assigned to \timestamp{}s in the column to which their base update belongs
 immediately below their base update.
