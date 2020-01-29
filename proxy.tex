@@ -148,13 +148,19 @@ rmw completes so that at least one replica in the intersection of the two quorum
 makes the rmw visible to the read.
 
 \paragraph{Broadcast Optimization.} To address the relative increase in rmw latency
-over canonical EPaxos, we make the observation that the \textit{Commit} phase
-need not be initiated by the coordinator. Consider a command that commits on the
-fast path. Each replica responds to the
-\textit{PreAccept} command from the coordinator with a \textit{PreAcceptOK}
-message indicating that it agrees with the proposed attributes. The coordinator
-waits to receive a fast quorum of these messages and then informs all replicas
-that the command has committed by sending \textit{Commit} messages.
+over canonical EPaxos, we make the observation that the Commit phase
+need not be initiated by the coordinator when using the thrifty optimization. The
+thrifty optimization has coordinators only send \textit{PreAccept} messages to a
+fast quorum instead of all replicas. In doing so, the fast quorum size
+may be reduced to 2 replicas when $n=3$ and 3 replicas when $n=5$. This improves
+latency and reduces the number of messages in the system when all replicas are
+correct and responsive, but increases latency when a coordinator does not promptly
+receive responses.
+
+To see why the Commit phase need not be initiated by the coordinator, consider a
+command that commits on the fast path. The coordinator waits to receive a fast
+quorum of \textit{PreAcceptOK} messages and then informs all replicas that the
+command has committed by sending \textit{Commit} messages.
 
 Alternatively, instead of only sending the \textit{PreAcceptOK} messages to the
 coordinator, each replica can broadcast its \textit{PreAcceptOK} message to each
@@ -163,18 +169,20 @@ messages, it can locally commit the command without waiting for a \textit{Commit
 message from the coordinator.
 
 This optimization reduces the number of message delays to acknowledge a rmw from
-4 to 3 when the rmw commits on the fast path. This can also be applied to commands that
-commit on the slow path. The
-\textit{AcceptReply} messages that are normally sent only to the coordinator can
-be broadcast to all other replicas. Any replica that receives a slow quorum of
-such messages can locally commit. This reduces the number of message delays to
-acknowledge a rmw from 6 to 5 when the rmw commits on the slow path.
+4 to 3 when the rmw commits on the fast path. This can also be applied to rmws
+that commit on the slow path. The \textit{AcceptReply} messages that are
+normally sent only to the coordinator can be broadcast to all other replicas.
+Any replica that receives a slow quorum of such messages can locally commit.
+This reduces the number of message delays to acknowledge a rmw from 6 to 5 when
+the rmw commits on the slow path.
 
 This broadcast optimization introduces a tradeoff between number of message delays
 until a client is notified of the result of its rmw and the number of messages that
 are sent to execute the rmw. To manage this tradeoff, we introduce a configuration
 parameter $T$ that controls how often a rmw in \sys{} uses the broadcast
-optimization versus the basic message pattern. Each replica tracks the last time
+optimization versus the basic message pattern.
+
+Each replica tracks the last time
 that it used the broadcast optimization. When a replica is about to respond to a
 \textit{PreAccept}/\textit{Accept} message, if the difference between the
 current time and the last time is larger than $T$, it uses the broadcast optimization.
@@ -226,11 +234,15 @@ average number of messages ($m(3) = \frac{3n^2-7}{4}$). On the other hand,
 worst-case latency is an average of $d=4$ message delays and this results in
 a linear average number of messages ($m(4) = 3n - 7$).
 
-\paragraph{Always fast rmws when $n=3$.} When $n=3$, this optimization allows rmws to
+\paragraph{Even faster rmws when $n=3$.} When $n=3$, this optimization allows rmws to
 complete in 1 RTT on the fast path and 2 RTT on the slow path. This is because
 the coordinator and the other replica in the quorum can immediately commit the
 rmw at the end of the fast or slow path as these two replicas constitute a
-quorum.
+quorum. On the other hand, unlike in canonical EPaxos where commands always commit
+on the fast path when $n=3$ and the thrifty optimization is used, the modified
+commit condition that also requires the $\mathit{base}$ attribute to be the same
+will not always hold. This means that concurrent rmws may cause one of the rmws
+to take the slow path.
 
 \wlcr{IMPORTANT: I don't follow the logic for always fast rmws when n=3. Can you add how they know there's a quorum with the executed rmw state? and can you ping me when you do?}
 
