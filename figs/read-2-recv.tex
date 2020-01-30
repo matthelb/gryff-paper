@@ -1,5 +1,5 @@
 \DontPrintSemicolon
-\When{receive $\textit{Read2}(o,v,q)$ from $s$}{
-$\textsc{Apply}(o,v,q)$\; \label{lst:line:read-replica-2-apply}
-\textbf{send} $\textit{Read2Reply}$ to $s$
+\When{receive $\textit{Read2}(v',\mts')$}{
+$\textsc{Apply}(v',\mts')$\; \label{lst:line:read-replica-2-apply}
+\textbf{send} $\textit{Read2Reply}$ to $p_i$
 }

@@ -1,4 +1,4 @@
 \DontPrintSemicolon
-\When{receive $\textit{Write1}(o)$ from $s$}{
-\textbf{send} $\textit{Write1Reply}(q[o])$ to $s$
+\When{receive $\textit{Write1}$}{
+\textbf{send} $\textit{Write1Reply}(\mts)$ to $s$
 }

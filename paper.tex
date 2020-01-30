@@ -24,6 +24,7 @@
 
 
 \newcommand{\timestamp}{gstamp}
+\newcommand{\mts}{g}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -201,6 +202,9 @@ bookmarksopen = {true}
 \usepackage{bm}
 %\usepackage[blocks,affil-it]{authblk}
 \usepackage{pf2}
+\usepackage{multicol}
+\usepackage{vwcol}  
+\usepackage{varwidth}
 %\usepackage[subtle,wordspacing=normal]{savetrees}
 \frenchspacing %no extra space between sentences
 
@@ -328,6 +332,8 @@ https://doi.org/10.1145/3132747.3132775
 \newtheorem{proposition}{Proposition}[section]
 \newtheorem{property}{Property}[section]
 
+\SetKwBlock{Empty}{}{}
+\SetKwBlock{Proc}{procedure}{}
 \SetKwInput{KwReadPhaseI}{Read Phase 1:}
 \SetKwInput{KwWritePhaseI}{Write Phase 1:}
 \SetKwInput{KwReadPhaseII}{Read Phase 2:}

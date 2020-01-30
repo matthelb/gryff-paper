@@ -246,7 +246,7 @@ to take the slow path.
 
 \wlcr{IMPORTANT: I don't follow the logic for always fast rmws when n=3. Can you add how they know there's a quorum with the executed rmw state? and can you ping me when you do?}
 
-\begin{comment}
+%\begin{comment}
 \begin{table*}
   \centering
   \renewcommand{\arraystretch}{1.2}
@@ -266,13 +266,14 @@ to take the slow path.
     ABD & $2t$ or $4t$ && $4t$ &&  N/A && \bfseries $\bm{2t}$ or $\bm{4t}$ && $\bm{4t}$ &&  N/A \\
     MultiPaxos (any) & $4t$ && $4t$ && $4t$ && $4t$ && $\bm{4t}$ && $\bm{4t}$ \\
     EPaxos & $2t + b_{\mathit{w,rmw}}$ && $\bm{2t}$ && $2t + b_{\mathit{w,rmw}}$ && $4t + b_{\mathit{w,rmw}}$ && $\bm{4t}$ && $4t + b_{\mathit{w,rmw}}$ \\
-    \sys{} & $\bm{2t}$ && $4t$ && $\bm{2t + b_{\mathit{rmw}}}$ && \bfseries $\bm{2t}$ or $\bm{4t}$ && $\bm{4t}$ && $4t + b_{\mathit{rmw}}$ \\
+    \sys{} & $\bm{2t}$ && $4t$ && \bfseries $\bm{2t + b_{\mathit{rmw}}}$ or  $\bm{4t + b_{\mathit{rmw}}}$ && \bfseries $\bm{2t}$ or $\bm{4t}$ && $\bm{4t}$ && $4t + b_{\mathit{rmw}}$ \\
   \bottomrule
   \end{tabular}
   \caption{Comparison of latency of operations in replication protocols for $n = 3$ where $t_{\mathit{quorum}}$ is the one-way
   message delay from any process to the nearest quorum and $t_{\mathit{nearest}}$ is the one-way message delay from any process
   to its nearest replica. Bolded cells indicate lowest latency.}
 \end{table*}
+\begin{comment}
 \begin{table*}
   \renewcommand{\arraystretch}{1.2}
   \setlength\tabcolsep{3pt}

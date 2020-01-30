@@ -278,18 +278,26 @@ graph.
 
 \subsection{Read \& Write Protocols}
 \label{subsec:read-write}
-\begin{algorithm}[t]
-  \input{figs/read-client}
+\begin{algorithm*}[t]
+  \begin{multicols}{2}
+    \input{figs/read-client}
+    \input{figs/write-client}
+    \columnbreak
+    \Empty(Replica $s \in S$ receives a message from $p_i \in P$){
+      \input{figs/read-recv}
+      \input{figs/read-2-recv}
+      \input{figs/write-1-recv}
+      \input{figs/write-2-recv}
+    }
+    \input{figs/rmw-server-apply}
+  \end{multicols}
+  \caption{Read and write protocols in \sys{}.}
   \label{alg:read-coordinator}
-\end{algorithm}
-\begin{algorithm}[t]
-  \input{figs/write-client}
-  \label{alg:write-coordinator}
-\end{algorithm}
+\end{algorithm*}
 
 The read and write protocols are based on Multi-Writer ABD.
-Algorithms~\ref{alg:read-coordinator} and~\ref{alg:write-coordinator} show
-the pseudocode for the respective coordinators. The key difference is that replicas
+Algorithms~\ref{alg:read-coordinator} show
+the pseudocode for the coordinators and replicas. The key difference is that replicas
 maintain a \timestamp{} associated with the current value of the shared object
 instead of a tag.
 
