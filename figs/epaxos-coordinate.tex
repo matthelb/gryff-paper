@@ -34,6 +34,6 @@
       {deps}_\gamma,$\hl{$\textit{base}_\gamma$}$, \textbf{committed})$\;
   \textbf{send} $\textit{Commit}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
       $\hl{$\textit{base}_\gamma$}$)$ at $L.i$ to all $s \in S \setminus \{L\}$\;
-  \hl{\textbf{wait} to receive $\textit{Executed}(\gamma,v)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$}\;
+  \hl{\textbf{wait} to receive $\textit{Executed}(\gamma,v)$ from all $s \in Q$ for some $Q \in \mathcal{Q}$}\;
   \Return $v$
 \caption{Coordinator::$\textsc{RMW}(o,f(\cdot))$ at replica $L$ where $\gamma = (o,f(\cdot))$}

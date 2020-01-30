@@ -42,7 +42,7 @@
   TUPAQ-EPaxos provides Property~\ref{prop:propagation}.
   \begin{proof}
     A read-modify-write $rmw$ only completes when every replica in some quorum
-    $Q\in\mathbb{Q}$ has executed it. In executing a $rmw$, a replica $s$ applies
+    $Q\in\mathcal{Q}$ has executed it. In executing a $rmw$, a replica $s$ applies
     the tag $q_{rmw}$ of the $rmw$ by overwriting its tag $q_s[o]$ for the
     targeted object $o$ if $q_{rmw}$ is greater than $q_s[o]$. This implies
     that every replica in $Q$ will have a tag greater than or equal to $q_{rmw}$

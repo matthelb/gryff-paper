@@ -7,7 +7,7 @@
   }
   \textbf{send} \textit{Read1(o)} to all $s \in S$ \tcp*{first round of read}
   \textbf{wait} until receive \textit{Read1Reply}$(v_s,t_s)$ from all $s \in Q$
-      for some $Q \in \mathbb{Q}$ $\parallel$ $ongoingReqs$[$n$].shortRead == $true$\;
+      for some $Q \in \mathcal{Q}$ $\parallel$ $ongoingReqs$[$n$].shortRead == $true$\;
   \If(\tcp*[f]{check if read can be shortcircuited}){$ongoingReqs$[$n$].shortRead == $true$}{
     $v \gets$ $ongoingReqs$[$n$].v\;
     $ongoingReqs$[$n$] = $null$\;
@@ -21,7 +21,7 @@
   \Else{
     \textbf{send} \textit{Read2}$(o,v,t_{max})$ to all $s \in S$ \tcp*{second round of read}
     \textbf{wait} until receive \textit{Read2Reply}$(t_s)$ from all $s \in Q'$ for some
-        $Q' \in \mathbb{Q}$ $\parallel$ $ongoingReqs$[$n$].shortRead == $true$\;
+        $Q' \in \mathcal{Q}$ $\parallel$ $ongoingReqs$[$n$].shortRead == $true$\;
     \If(\tcp*[f]{check if read can be shortcircuited}){$ongoingReqs$[$n$].shortRead == $true$}{
       $v \gets$ $ongoingReqs$[$n$].v\;
       $ongoingReqs$[$n$] = $null$\;

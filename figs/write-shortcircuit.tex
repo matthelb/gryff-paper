@@ -8,7 +8,7 @@
   }
   \textbf{send} \textit{Write1}$(t_{last \, applied})$ to all $s \in S$ \tcp*{first round of write}
   \textbf{wait} until receive \textit{Write1Reply}$(v_s,t_s)$ from all $s \in Q$
-      for some $Q \in \mathbb{Q}$ $\parallel$ $ongoingReqs$[$n$].shortWrite == $true$\;
+      for some $Q \in \mathcal{Q}$ $\parallel$ $ongoingReqs$[$n$].shortWrite == $true$\;
   \If{$ongoingReqs$[$n$].shortWrite == $true$}{
     $ongoingReqs$[$n$] = $null$\;
     \Return
@@ -30,7 +30,7 @@
     $v_{max} = v$\;
     \textbf{send} \textit{Write2}$(o,v_{max},t_{max})$ to all $s \in S$ \tcp*{second round of write}
     \textbf{wait} until receive \textit{Write2Reply}$(applied_s, t_s)$ from all $s \in Q'$
-        for some $Q' \in \mathbb{Q}$\;
+        for some $Q' \in \mathcal{Q}$\;
     apply $v_{max}$ and $t_{max}$\;
     \textbf{wait} for check with client that write with qstamp $t_s$ hasn't finished elsewhere\;
   }

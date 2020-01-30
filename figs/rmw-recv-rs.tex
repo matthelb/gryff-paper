@@ -2,7 +2,7 @@
 $b \gets \textsc{ChooseNextBallot}()$\;
 \textbf{send} $Prepare(o,b,dep)$ to all $s \in S$\;
 \textbf{wait} until receive $Promise(b_s, accepted_s, v_s, t_s)$ from all $s \in Q$
-  for some $Q \in \mathbb{Q}$\; \label{lst:line:rmw-wait-promise}
+  for some $Q \in \mathcal{Q}$\; \label{lst:line:rmw-wait-promise}
 $dep \gets \bot$\;
 $b_{max} \gets \max_{s\in Q} b_s$\;
 \If{$b = b_{max}$}{
@@ -14,11 +14,11 @@ $b_{max} \gets \max_{s\in Q} b_s$\;
     $prop \gets (v, v',(ts_{max},id_{max},rmwc_{max}+1))$ \label{lst:line:rmw-tag}\;
     \textbf{send} $Propose(o,b,prop)$ to all $s \in S$\;
     \textbf{wait} until receive $Accept(b_s')$ from all
-      $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:rmw-wait-accept}
+      $s \in Q'$ for some $Q' \in \mathcal{Q}$\; \label{lst:line:rmw-wait-accept}
     \If{$\forall s\in Q'\ldotp~b=b_s'$}{
       \textbf{send} $Commit(o,prop)$ to all $s \in S$\;
       \textbf{wait} until receive $CommitReply$ from all $s \in Q''$ for
-        some $Q'' \in \mathbb{Q}$\; \label{lst:line:rmw-coordinator-commit-wait}
+        some $Q'' \in \mathcal{Q}$\; \label{lst:line:rmw-coordinator-commit-wait}
       \textbf{return} $v$\;
     }
   }

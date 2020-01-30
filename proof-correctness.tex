@@ -9,12 +9,12 @@ system to be correct.
 
 \begin{property}{(Freshness)}
   \label{prop:freshness}
-  For all quorums $Q \in \mathbb{Q}$, a read-modify-write $rmw$ is assigned a 
+  For all quorums $Q \in \mathcal{Q}$, a read-modify-write $rmw$ is assigned a 
   qstamp $q_{rmw}$ larger than the minimum qstamp in $Q$ when $rmw$ is invoked.
 \end{property}
 \begin{property}{(Propagation)}
   \label{prop:propagation}
-  When a read-modfiy-write $rmw$ completes, $\exists Q \in \mathbb{Q}$ such that
+  When a read-modfiy-write $rmw$ completes, $\exists Q \in \mathcal{Q}$ such that
   the qstamp at each replica in $Q$ is greater than or equal to the qstamp $q_{rmw}$
   assigned to $rmw$.
 \end{property}
@@ -97,7 +97,7 @@ We begin with some definitions that are useful for analyzing the system.
   \label{lemma:update-quorum}
   Consider a schedule $\sigma$ and an object $o \in O$. Let $q_{op}$
   be the \timestamp{} assigned to an operation $op \in \ops{\sigma/o}$.
-  If $op$ is complete, then there exists a $Q \in \mathbb{Q}$ such that $\forall
+  If $op$ is complete, then there exists a $Q \in \mathcal{Q}$ such that $\forall
   s \in Q \ldotp q_s[o] \geq q_{op}$.
   \begin{proof}~\newline
   \vspace{-3ex}
@@ -108,7 +108,7 @@ We begin with some definitions that are useful for analyzing the system.
     \pflongnumbers
     \step{3}{\case{$op \in \writes{\sigma/o}$}}
       \begin{structproof}
-        \step{3a}{Let $Q \in \mathbb{Q}$ be the quorum from which the coordinator
+        \step{3a}{Let $Q \in \mathcal{Q}$ be the quorum from which the coordinator
         of $op$ receives $Write2Reply$ messages.}
           \begin{structproof}
             \pf\ By the hypothesis that $op$ is complete and the requirement
@@ -146,7 +146,7 @@ We begin with some definitions that are useful for analyzing the system.
           (Line~\ref{lst:line:read-fast-return}
           of Algorithm~\ref{alg:read-client}).}}
           \begin{structproof}
-            \step{4aa}{Let $Q \in \mathbb{Q}$ be the quorum from which the
+            \step{4aa}{Let $Q \in \mathcal{Q}$ be the quorum from which the
             coordinator of $op$ receives $Read1Reply$ messages.}
               \begin{structproof}
                 \pf\ By the hypothesis that $op$ is complete and the requirement
@@ -171,7 +171,7 @@ We begin with some definitions that are useful for analyzing the system.
           (Line~\ref{lst:line:read-slow-return}
           of Algorithm~\ref{alg:read-client}).}}
           \begin{structproof}
-            \step{4ba}{Let $Q \in \mathbb{Q}$ be the quorum from which the
+            \step{4ba}{Let $Q \in \mathcal{Q}$ be the quorum from which the
               coordinator of $op$ receives $Read2Reply$ messages.}
               \begin{structproof}
                 \pf\ By the hypothesis that $op$ is complete, the case
@@ -229,7 +229,7 @@ We begin with some definitions that are useful for analyzing the system.
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-    \step{1}{Let $Q_{op} \in \mathbb{Q}$ be a quorum such that $\forall s \in
+    \step{1}{Let $Q_{op} \in \mathcal{Q}$ be a quorum such that $\forall s \in
       Q_{op} \ldotp q_s[o] \geq q_{op}$ when $u$ is invoked.}
       \begin{structproof}
         \pf\ By the hypothesis that $op$ completed before $u$ was invoked and
@@ -237,7 +237,7 @@ We begin with some definitions that are useful for analyzing the system.
       \end{structproof}
     \step{2}{\case{$u \in \writes{\sigma/o}$}}
       \begin{structproof}
-        \step{2a}{Let $Q_u \in \mathbb{Q}$ be the quorum from which the coordinator
+        \step{2a}{Let $Q_u \in \mathcal{Q}$ be the quorum from which the coordinator
           of $u$ receives $Write1Reply$ messages and $q_{max}$ be the largest
           \timestamp{} contained in these messages.}
           \begin{structproof}
@@ -320,13 +320,13 @@ We begin with some definitions that are useful for analyzing the system.
       \end{structproof}
     \step{3}{\case{$u \neq op$}}
       \begin{structproof}
-        \step{3a}{Let $Q_{op} \in \mathbb{Q}$ be a quorum such that $\forall s \in
+        \step{3a}{Let $Q_{op} \in \mathcal{Q}$ be a quorum such that $\forall s \in
           Q_{op} \ldotp q_s[o] \geq q_{op}$ when $r$ is invoked.}
           \begin{structproof}
             \pf\ By the hypothesis that $op$ completed before $r$ was invoked and
             Lemma~\ref{lemma:update-quorum}.
           \end{structproof}
-        \step{3b}{Let $Q_r \in \mathbb{Q}$ be the quorum from which the coordinator
+        \step{3b}{Let $Q_r \in \mathcal{Q}$ be the quorum from which the coordinator
           of $r$ receives $Read1Reply$ messages and $q_{max}$ be the largest
           \timestamp{} contained in these messages.}
           \begin{structproof}

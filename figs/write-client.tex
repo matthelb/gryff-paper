@@ -2,13 +2,13 @@
 \SetKwInOut{WritePhaseII}{Write Phase 2}
 \DontPrintSemicolon
 \Proc(~Coordinator::\textsc{Write$(v)$}){
-\WritePhaseI{}
-\textbf{send} $\textit{Write1}$ to all $s \in S$\;
-\textbf{wait} to receive $\textit{Write1Reply}(\mts_s)$ from all $s \in Q \in \mathbb{Q}$\; \label{lst:line:write-client-1-wait}
-\WritePhaseII{}
-$\mts_{max} \gets \max_{s \in Q} \mts_s$\; \label{lst:line:write-max-ts}
+%\WritePhaseI{}
+\textbf{send} $\textit{Write1}$ to all $r \in R$\;
+\textbf{wait} to receive $\textit{Write1Reply}(\mts_r)$ from all $r \in Q \in \mathcal{Q}$\; \label{lst:line:write-client-1-wait}
+%\WritePhaseII{}
+$\mts_{max} \gets \max_{r \in Q} \mts_r$\; \label{lst:line:write-max-ts}
 $\mts \gets (\mts_{max}.ts+1,id,0)$\; \label{lst:line:write-tag}
-\textbf{send} $\textit{Write2}(v,\mts)$ to all $s \in S$\; \label{lst:line:write-max-no-ts}
+\textbf{send} $\textit{Write2}(v,\mts)$ to all $r \in R$\; \label{lst:line:write-max-no-ts}
 \textbf{wait} to receive $\textit{Write2Reply}$ from all
-    $s \in Q' \in \mathbb{Q}$\; \label{lst:line:write-client-2-wait}
+    $r \in Q' \in \mathcal{Q}$\; \label{lst:line:write-client-2-wait}
 }
