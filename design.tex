@@ -144,12 +144,16 @@ specific protocols that Gryff adapts.
 A subset of processes $R \subseteq P$ are replicas $r_1, ..., r_n$ that store the value of
 the object. We assume reliable message delivery. This abstraction can be implemented
 on top of unreliable message channels that guarantee eventual delivery via
-retransmission and deduplication. We assume that the replicas are deployed across a wide-area network
-such that failures correlated by geographic location do not immediately cause
-the system to lose availability. Client processes are also geo-distributed, so
-each client has a single replica such that the network latency is much less than
-the network latency to every other replica. Such a deployment is common, for example,
-when clients and replica processes live within geo-distributed data centers.
+retransmission and deduplication.
+
+Replicas are deployed across a wide-area network such that inter-replica message
+delivery latency is on the order of tens of milliseconds. This is done to ensure
+that replica or network failures correlated by geographic region do not immediately
+cause the system to become unavailable. We say that a process $p$ is
+\emph{co-located} with a replica $r$ if the message delivery latency between $p$
+and $r$ is much less than the minimum inter-replica latency. Client processes
+running applications are typically co-located with a single replica, for example,
+within the same datacenter.
 
 A \emph{quorum system} $\mathbb{Q}
 \subseteq \mathcal{P}(S)$ over $S$ is a set of subsets of $S$ with the
@@ -259,6 +263,26 @@ graph.
   \caption{Read and write protocols in \sys{}.}
   \label{alg:read-coordinator}
 \end{algorithm*}
+
+\begin{figure}[t]
+  \begin{itemize}
+    \item $v$ - current value of shared object
+    \item $\mts$ - current \timestamp{} of shared object
+    \item $i$ - current unused instance number
+    \item $\mathit{cmds}$ - two-dimensional array of state machine commands indexed
+      by replica id and instance number
+      \begin{itemize}
+        \item $\mathit{cmd}$ - the command to be executed
+        \item $\mathit{deps}$ - the instances whose commands must be executed
+          before this one
+        \item $\mathit{seq}$ - approximate sequence number of command used to
+          break cycles in dependency graph
+        \item $\mathit{base}$ - base update for rmw
+        \item $\mathit{ballot}$ - ballot number
+      \end{itemize}
+  \end{itemize}
+  \caption{Replica state.}
+\end{figure}
 
 The read and write protocols are based on Multi-Writer ABD.
 Algorithms~\ref{alg:read-coordinator} show
