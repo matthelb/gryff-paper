@@ -81,9 +81,9 @@ are assigned to \timestamp{}s in the column to which their base update belongs
 immediately below their base update.
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
-is assigned \timestamp~$q_{w_1} = (1,1,0)$ by $c_1$. Then, since $\mathit{rmw}$ reads $w_1$, $c_3$
-will assign $\mathit{rmw}$ \timestamp~$q_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
-\timestamp{}s, there does not exist a \timestamp{} $q$ such that $q_{w_1} < q < q_{\mathit{rmw}}$,
+is assigned \timestamp~$\mts_{w_1} = (1,1,0)$ by $c_1$. Then, since $\mathit{rmw}$ reads $w_1$, $c_3$
+will assign $\mathit{rmw}$ \timestamp~$\mts_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
+\timestamp{}s, there does not exist a \timestamp{} $q$ such that $\mts_{w_1} < \mts < \mts_{\mathit{rmw}}$,
 so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $\mathit{rmw}$.
 
 \wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}

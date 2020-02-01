@@ -1,147 +1,51 @@
 \section{Preliminaries}
-Formally, we model objects and processes using a simplified form of I/0
-automata [22] despite not making use of the full power of the formalism.
-Nevertheless, simplified I/0 automata provide a convenient way to describe the
-basic structure of our model. For brevity, our protocol are expressed less
-formally using pseudocode. It is a straightforward exercise to translate this
-notation into I/0 automata.
+We do not use a fully formal I/O automata abstraction~\cite{automata:techreport:1988}
+in our definitions and proofs. Instead, our model includes what we believe is
+enough detail to have confidence in correctness while maintaining ease of translation
+into real code. Besides, recent techniques for machine checked proofs~\cite{ironfleet:sosp:2015}
+are most appropriate for achieving high levels of confidence in correctness.
+We leave such challenges to future work.
 
-We model the behavior of a computer program as a \emph{process}. A distributed system
-consists of a set of such processes, denoted by $P$, each process running a
-particular algorithm. Processes are possibly (but not necessarily) running on a
-different hardware. In principle, we consider systems with the fixed number of
-processes, denoted by $n$. Elements of $P$ are distinguished by unique process
-identifiers and denoted by $P={p_1,p_2,...,p_n}$.
+The system is comprised of a set $P$ of processes $\{p_1,...,p_m\}$ that
+communicate with each other over point-to-point message channels. We assume
+reliable message delivery. This abstraction can be implemented on top of
+unreliable message channels that guarantee eventual delivery via retransmission
+and deduplication.
 
-A process is a state machine (or an I/O automaton [Lynch and Tuttle,1989]) whose
-states are divided into variables, and that has a set of discrete actions, which
-classify as internal and external. External actions might be input actions (e.g.,
-when a process receives a message) or output actions (e.g.,when a process sends
-a message). Internal and external actions may change the state of a process. Each
-process is sequential in a sense that it deterministically run their algorithm
-instructions step by step. However, different processes execute their algorithms
-concurrently: hence, their steps can interleave. 
+A subset $R \subseteq P$ of processes are \emph{replicas} $\{r_1, ..., r_n\}$.
+Processes may fail according to the \emph{crash failure model}: a failed process
+ceases executing instructions and its failure is not detectable by other
+processes. The system is \emph{asynchronous} such that there is no upper bound
+on the time it takes for a message to be delivered and there is no bound on
+relative speeds at which processes execute instructions.
 
-When processes run the distributed algorithm, they generate \emph{executions}.
-An execution is a (possibly infinite) sequence of alternating global system
-states $s_j$ and individual process action $\pi_j$, starting with an initial state
-denoted by $s_0$. For example, an execution is $s_0,\pi_1,s_1,\pi_2,s_2,...$;
-where each triple $(s_i,\pi_i,s_{i+1})$ denotes a \emph{step}, and its associated
-state transition. A \emph{partial execution} is a finite prefix of some execution.
-A (partial) execution $e$ \emph{extends} some partial execution $e'$ if $e'$ is
-a prefix of $e$.
+The \emph{global system state} is comprised of the local memory of each process
+and the set of oustanding messages that have not yet been delivered to their
+destination processes. An \emph{event} is the result of a process atomically transitioning
+the global system state. Events may be the invocation of an operation, the
+response to an operation, the sending or receiving of a message, or an internal
+transition of the state of the process.
 
-Processes communicate by sending and receiving messages. We assume that processes
-are fully interconnected by bidirectional point-to-point channels, i.e., each
-pair of processes is connected by a bidirectional point-to-point channel.
-Processes exchange message using send (an output action) and receive (an input
-action) events which are assumed to be atomic. However, since we are dealing
-with point-to-point channel multicasts and broadcasts are not atomic. For
-example, ``send to all'' algorithm instruction is not atomic.
+An \emph{execution} is an infinite sequence of events generated when the processes
+run a distributed algorithm. A \emph{partial execution} is a finite prefix of
+some execution. A process is \emph{correct} in an execution if there are infinite
+number of events associated with it in the execution. Otherwise, the process is
+\emph{faulty}. Given a set of processes $P$ and an execution $e$, we denote the
+set of correct processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty
+process in $P$ by $\textit{faulty}(e, P)$.
 
-An operation execution can be complete, if an invocation event is followed by a
-response. Otherwise, an operation execution is called pending. For simplicity,
-with slight abuse of language, we sometimes simply write ``operation'' when we
-should be referring to operation execution.
-
-We consider fault-prone distributed systems in which processes and shared
-objects might be faulty. A benign process is said to be crash faulty, if it
-stops executing its algorithm prematurely. After the process crashes, it does
-not perform any additional step.
-
-Given a set of processes $P$, and an execution $e$ we denote the set of correct
-processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty process in
-$P$ by $\textit{faulty}(e, P)$. When $e$ is understood, we simply write
-$\textit{alive}(P)$, resp. $\textit{faulty}(P)$.
-
-Processes may fail accord-
-ing to the crash failure model: a failed process ceases exe-
-cuting instructions and its failure is not detectable by other
-processes. The system is asynchronous such that there is no
-upper bound on the time it takes for a message to be delivered
-and there is no bound on relative speeds at which processes
-execute instructions.
-
-We assume: (a) that processes take internal steps of their algorithms in
-negligible time; and (b) a global clock. In the asynchronous model, the notion
-of global clock is external to the system: processes and shared objects do not
-have access to the global clock in the asynchronous model.
-
-We assume there are no bounds on message propagation delays. However, we assume
-reliable channels: a message sent between two correct processes is eventually
-received. This assumption is fairly weak in that reliable channels may be implemented
-on top of unreliable channels that guarantee eventual delivery via retransmissions.
-
-An execution $e$ is said to be well-formed if: (a) no benign
-process $c$ invokes a new operation in $e$ before all operations previously
-invoked by $c$ have completed in $e$, and (b) no operation completes at a
-benign process before it is invoked. In this monograph we consider only
-well-formed executions. An operation $op$ is said to be pending in an execution
-$e$, if $e$ contains the invocation step of $op$, but not its response step.
-
-\begin{comment}
-We use modifications of the definitions from \citet{linearizability:toplas:1990} to
-formalize our proof. We reproduce much of their text to make this proof
-self-contained.
-
-\sys{} implements a collection $O$ of shared objects where each object $o \in O$
-supports the following operations:
-\begin{itemize}
-\item{$\textsc{Read}(o)$: returns the value of the object $o$}
-\item{$\textsc{Write}(o,v)$: updates the value of the object $o$ to $v$}
-\item{$\textsc{RMW}(o,f(\cdot))$: atomically reads the value $v$ of the
-  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
-\end{itemize}
-
-The system is comprised of a set $P$ of processes $\{p_1,...,p_m\}$. A subset
-$S \subseteq P$ of these are \emph{replica processes} $\{s_1, ..., s_n\}$.
-The state of communication channels is viewed as a set of messages $mset$
-containing messages that are sent but not yet received. We assume that every
-message has two tags which identify the sender and the receiver of the message.
-
-A distributed algorithm $A$ is a collection of automata, where $A_{p_i}$ is the
-automata assigned to process $p_i$~\cite{automata:techreport:1988}. Computation proceeds in
-\emph{steps} of $A$. A step of $A$ is denoted by a pair of a process and a
-message set $(p, M)$ ($M$ might be $\emptyset$). In step $(p, M)$, process $p$
-atomically does the following: (1) remove the messages in $M$ from $mset$, (2)
-apply $M$ and its current state $st_p$ to $A_p$, which outputs a new state
-$st_p'$ and a set of messages to be sent, and then (3) $p$ adopts $st_p'$ as its
-new state and puts the output messages in $mset$.
-
-Given any algorithm $A$, a run of $A$ is an infinite sequence of steps of $A$
-such that the following properties
-hold for each process $p$: (1) initially, $mset=\emptyset$, (2) the current state
-in the first step of $p$ is a special state $Init$, (3) for each step $(p, M)$,
-and for every message $m \in M$, $p$ is the receiver of $m$ and $mset$ contains
-$m$ immediately before the step $(p, M)$ is taken, and (4) (reliable channels) if
-there is a step that puts a message $m$ in $mset$ such that $p$ is the receiver
-of $m$ and both $p$ and the sender of $m$ take an infinite number of steps, then
-there is a step $(p, M)$ such that $m \in M$. A partial run is a finite prefix
-of some run.
-
-We say that a process is correct in a run if it takes an infinite number of
-steps in that run. Otherwise the process is faulty. In a run of our model, any
-number of processes in $P \setminus S$ may be faulty, and at most $f$ out of $n$
-replicas may be faulty. We say that a (faulty) process $p$ crashes at step $sp$
-in a run, if $sp$ is the last step of $p$ in that run. Notice that the
-assumption of reliable channels does not guarantee that correct processes always
-receive messages sent by faulty processes.
-
-We assume that the algorithm $A$ initializes the processes, and schedules
-invocation/response of operations (i.e., $A$ modifies the states of the
-processes accordingly). However, we say that $p$ invokes an operation $op$ at
-step $sp$, if $A$ modifies the state of a process $p$ in step $sp$ so as to
-invoke an operation (and similarly for ressponse).
+We borrow the rest of definitions directly from \citet{linearizability:toplas:1990}.
+We reproduce much of their text to make this document self-contained.
 
 A \emph{history} $H$ of a partial run $p$ is a finite sequence of operation
 invocation and response events in the same order as they appear in $p$. A
 \emph{subhistory} of a history $H$ is a subsequence of the events of $H$. The
-invocation of an
-operation $\mathit{op}$ is written as $\mathit{inv}(\mathit{op})$. The response
-to an operation $\mathit{op}$ is written as $\mathit{resp}(\mathit{op})$. An
-invocation is \emph{pending} in a history if no matching response follows the
-invocation. If $H$ is a history, $\mathit{complete}(H)$ is the maximal
-subsequence of $H$ consisting only of invocations and matching responses.
+invocation of an operation $\mathit{op}$ is written as
+$\mathit{inv}(\mathit{op})$. The response to an operation $\mathit{op}$ is
+written as $\mathit{resp}(\mathit{op})$. An invocation is \emph{pending} in a
+history if no matching response follows the invocation. If $H$ is a history,
+$\mathit{complete}(H)$ is the maximal subsequence of $H$ consisting only of
+invocations and matching responses.
 
 \begin{definition}{(Sequential History)}
 	A history $H$ is \emph{sequential} if:
@@ -167,6 +71,18 @@ for an object $o$ is a prefix-closed set of single-object sequential histories
 for $o$. A sequential history $H$ is legal if $\forall o \in O \ldotp H/o$
 belongs to the sequential specification for $o$.
 
+A history induces an irreflexive partial order on $\ops{H}$, denoted $<_H$, as
+$op_1 <_H op_2$ if and only if the response of $op_1$ occurs before the invocation of $op_2$
+in $H$ ($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
+
+A shared object is a data type that supports the following operations:
+\begin{itemize}
+\item{$\textsc{Read}()$: returns the value of the object}
+\item{$\textsc{Write}(v)$: updates the value of the object to $v$}
+\item{$\textsc{RMW}(f(\cdot))$: atomically reads the value $v$ of the
+  object, updates the value to $f(v)$, and returns $v$}
+\end{itemize}
+
 Given a sequence of invocations and responses $H$, we denote by $\ops{H}$ the
 set of all operations whose invocations and responses appear in $H$. We use
 $\reads{H}$, $\writes{H}$, and $\rmws{H}$ to denote the set of all reads,
@@ -185,10 +101,6 @@ observe the state of a shared object in $\ops{H}$.
 	contains the initial value of $o$.
 \end{definition}
 
-A history induces an irreflexive partial order on $\ops{H}$, denoted $<_H$, as
-$op_1 <_H op_2$ if and only if the response of $op_1$ occurs before the invocation of $op_2$
-in $H$ ($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
-
 The system model captures the assumption that processes and communication are
 \emph{asynchronous} and that processes can fail by \emph{crashing}. Note that
 the model assumes that the network is \emph{reliable}, but this property can be
@@ -201,4 +113,3 @@ properties:
 \item{$\forall Q \in \mathcal{Q}\ldotp Q \subseteq S$}
 \item{$\forall Q_1, Q_2 \in \mathcal{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
 \end{itemize}
-\end{comment}
