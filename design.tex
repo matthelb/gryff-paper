@@ -235,23 +235,7 @@ graph.
 
 \subsection{Read \& Write Protocols}
 \label{subsec:read-write}
-\begin{algorithm*}[t]
-  \begin{multicols}{2}
-    \input{figs/read-client}
-    \input{figs/write-client}
-    \vfill\null
-    \columnbreak
-    \When{replica $r \in R$ receives a message $m$ from $p \in P$}{
-      \input{figs/read-recv}
-      \input{figs/read-2-recv}
-      \input{figs/write-1-recv}
-      \input{figs/write-2-recv}
-    }
-    \input{figs/rmw-server-apply}
-  \end{multicols}
-  \caption{Read and write protocols in \sys{}.}
-  \label{alg:read-coordinator}
-\end{algorithm*}
+\input{figs/read-write-protocol}
 
 \begin{figure}[t]
   \begin{itemize}

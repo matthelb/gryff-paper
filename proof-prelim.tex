@@ -19,12 +19,14 @@ processes. The system is \emph{asynchronous} such that there is no upper bound
 on the time it takes for a message to be delivered and there is no bound on
 relative speeds at which processes execute instructions.
 
-The \emph{global system state} is comprised of the local memory of each process
-and the set of oustanding messages that have not yet been delivered to their
-destination processes. An \emph{event} is the result of a process atomically transitioning
-the global system state. Events may be the invocation of an operation, the
-response to an operation, the sending or receiving of a message, or an internal
-transition of the state of the process.
+The \emph{local state} of a process $p$ is a tuple of state variables that can only
+be accessed and modified by $p$. A \emph{global state} is a vector containing a
+local state for each process and the set of oustanding messages that have not
+yet been delivered to their destination processes. An \emph{event} is the result
+of a process atomically transitioning the global system state. Events may be the
+invocation of an operation, the response to an operation, the sending or
+receiving of a message, or an internal transition of the state of the process.
+We denote the process with which an event $e$ is associated by $e.process$.
 
 An \emph{execution} is an infinite sequence of events generated when the processes
 run a distributed algorithm. A \emph{partial execution} is a finite prefix of
@@ -38,7 +40,7 @@ We borrow definitions directly from \citet{linearizability:toplas:1990} in order
 to define our safety property. We reproduce much of their text to make this
 document self-contained.
 
-A \emph{history} $H$ of a partiaul execution $e$ is a finite sequence of operation
+A \emph{history} $H$ of a partial execution $e$ is a finite sequence of operation
 invocation and response events in the same order as they appear in $e$. A
 \emph{subhistory} of a history $H$ is a subsequence of the events of $H$. The
 invocation of an operation $\mathit{op}$ is written as
@@ -48,15 +50,9 @@ history if no matching response follows the invocation. If $H$ is a history,
 $\mathit{complete}(H)$ is the maximal subsequence of $H$ consisting only of
 invocations and matching responses.
 
-\begin{definition}{(Sequential History)}
-	A history $H$ is \emph{sequential} if:
-	\begin{enumerate}
-    \item The first event of $H$ is an invocation.
-    \item Each invocation, except possibly the last, is immediately followed by
-      a matching response. Each response is immediately followed by an
-      invocation.
-  \end{enumerate}
-\end{definition}
+A history $H$ is \emph{sequential} if (1) the first event of $H$ is an invocation
+and (2) each invocation, except possibly the last, is immediately followed by
+a matching response and each response is immediately followed by an invocation.
 
 A \emph{process subhistory}, $H|i$, of a history $H$ is the subsequence of all
 events in $H$ which occured at $p_i$. An \emph{object subhistory} $H/o$ is
@@ -84,14 +80,13 @@ A shared object is a data type that supports the following operations:
   object, updates the value to $f(v)$, and returns $v$}
 \end{itemize}
 
-Given a sequence of invocations and responses $H$, we denote by $\ops{H}$ the
-set of all operations whose invocations and responses appear in $H$. We use
-$\reads{H}$, $\writes{H}$, and $\rmws{H}$ to denote the set of all reads,
-writes, and read-modify-writes in $\ops{H}$ respectively. We use
-$\updates{H} = \writes{H} \cup \rmws{H}$ to denote the set of operations which
-update the state of a shared object in $\ops{H}$. We use
-$\observes{H} = \reads{H} \cup \rmws{H}$ to denote the set of operations which
-observe the state of a shared object in $\ops{H}$.
+Given a history $H$, we denote by $\ops{H}$ the
+set of all operations whose invocations $H$. We use $\reads{H}$, $\writes{H}$,
+and $\rmws{H}$ to denote the set of all operations that are reads, writes, and
+rmws in $\ops{H}$ respectively. We use $\updates{H} = \writes{H} \cup \rmws{H}$
+to denote the set of operations which update the state of a shared object in
+$\ops{H}$. We use $\observes{H} = \reads{H} \cup \rmws{H}$ to denote the set of
+operations which observe the state of a shared object in $\ops{H}$.
 
 \begin{definition}{(Shared Object Specification)}
   \label{def:spec}

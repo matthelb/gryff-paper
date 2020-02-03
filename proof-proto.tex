@@ -1,12 +1,4 @@
-\section{Linearizable Protocol}
-\begin{algorithm}
-  \input{figs/read-client}
-  \label{alg:read-client}
-\end{algorithm}
-\begin{algorithm}
-  \input{figs/write-client}
-  \label{alg:write-client}
-\end{algorithm}
+\input{figs/read-write-protocol}
 
 \begin{algorithm}
   \input{figs/epaxos-coordinate}
@@ -14,15 +6,6 @@
 \end{algorithm}
 
 \begin{algorithm}
-  \input{figs/rmw-server-apply}
-  \label{alg:replica-apply}
-\end{algorithm}
-
-\begin{algorithm}
-  \input{figs/read-recv}
-  \input{figs/read-2-recv}
-  \input{figs/write-1-recv}
-  \input{figs/write-2-recv}
   \When{receive $\textit{PreAccept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
   $\hl{$\textit{base}_\gamma$}$,L.i)$ from $s$}{
     \input{figs/epaxos-preaccept}

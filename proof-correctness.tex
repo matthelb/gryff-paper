@@ -39,16 +39,20 @@ Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these prop
 
 We begin with some definitions that are useful for analyzing the system.
 
+The following proofs consider an execution $e$ of the distributed algorithm specified
+by the pseudocode from Appendix~\ref{appendix:protocol} with history $H$.
+
 \begin{definition}
   \label{def:observes}
-  In a schedule $\sigma$ an operation $op_{obs} \in \observes{\sigma}$ \emph{observes an update $u \in
-  \updates{\sigma}$} if the value returned in the response of $op_{obs}$ was written by $u$.
+  An operation $op_{obs} \in \observes{H}$ \emph{observes an update $u \in
+  \updates{H}$} if the value returned in $\mathit{resp}(op_{obs})$ was written
+  by $u$.
 \end{definition}
 
 \begin{definition}
   \label{def:tag}
-  Consider a schedule $\sigma$. For an operation $op \in \ops{\sigma}$,
-  $q_{op}$ is the \emph{\timestamp{}} assigned to $op$:
+  The \emph{\timestamp{} $\mts_{\mathit{op}}$ assigned to an operation} $op \in
+  \ops{H}$ is:
   \begin{itemize}
     \item If $op\in \writes{\sigma}$, $q_{op}$ is the \timestamp{} determined on
     Line \ref{lst:line:write-tag} of Algorithm~\ref{alg:write-client}.
@@ -657,12 +661,13 @@ $o$ in between the updates that the reads observe and subsequent updates.
   \end{proof}
 \end{lemma}
 
-\begin{lemma}
-  \label{lemma:linearizability}
-  Consider a schedule $\sigma$ and an object $o \in O$. There exists a legal total order $T$ of
-  $\ops{\sigma/o}$ such that $\forall op_1,op_2\in\ops{\sigma/o}\ldotp op_1 <_\sigma op_2
-  \implies op_1 <_T op_2$.
+\begin{theorem}
+  \label{thm:linearizability}
+  The system implements a shared object with linearizability.
   \begin{proof}
+    Consider an execution $e$ with history $H$. Let $H'$ be $H$ with a response
+    for each pending invocation appended to $H$.
+
     Let $T$ be a topological sort of $\po$. Lemma~\ref{lemma:legal} implies that $T$ is a legal
     total order. There are four cases:
     \begin{enumerate}
@@ -676,14 +681,19 @@ $o$ in between the updates that the reads observe and subsequent updates.
         $op_1 <_T op_2$.
     \end{enumerate}
   \end{proof}
-\end{lemma}
+\end{theorem}
+
+\begin{corollary}
+  A composition of the system for a collection of objects is linearizable.
+  \begin{proof}
+    By the locality property of linearizability and Theorem~\ref{thm:linearizability}.
+  \end{proof}
+\end{corollary}
 
 \begin{theorem}
-  \label{thm:linearizability}
-  The system implements a collection of shared objects with Linearizability.
-  \begin{proof}
-    Lemma~\ref{lemma:linearizability} implies that the system is linearizable for a single shared object.
-    Because linearizability is a local consistency condition, this implies that the system
-    is linearizable for a collection of a shared objects.
-  \end{proof}
+  The system provides read/write wait-freedom.
+\end{theorem}
+
+\begin{theorem}
+  The system provides rmw wait-freedom with partial synchrony.
 \end{theorem}
