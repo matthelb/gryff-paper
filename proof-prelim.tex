@@ -29,16 +29,17 @@ transition of the state of the process.
 An \emph{execution} is an infinite sequence of events generated when the processes
 run a distributed algorithm. A \emph{partial execution} is a finite prefix of
 some execution. A process is \emph{correct} in an execution if there are infinite
-number of events associated with it in the execution. Otherwise, the process is
+number of events associated with it. Otherwise, the process is
 \emph{faulty}. Given a set of processes $P$ and an execution $e$, we denote the
 set of correct processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty
 process in $P$ by $\textit{faulty}(e, P)$.
 
-We borrow the rest of definitions directly from \citet{linearizability:toplas:1990}.
-We reproduce much of their text to make this document self-contained.
+We borrow definitions directly from \citet{linearizability:toplas:1990} in order
+to define our safety property. We reproduce much of their text to make this
+document self-contained.
 
-A \emph{history} $H$ of a partial run $p$ is a finite sequence of operation
-invocation and response events in the same order as they appear in $p$. A
+A \emph{history} $H$ of a partiaul execution $e$ is a finite sequence of operation
+invocation and response events in the same order as they appear in $e$. A
 \emph{subhistory} of a history $H$ is a subsequence of the events of $H$. The
 invocation of an operation $\mathit{op}$ is written as
 $\mathit{inv}(\mathit{op})$. The response to an operation $\mathit{op}$ is
@@ -68,7 +69,7 @@ A set $S$ of histories is \emph{prefix-closed} if, whenever $H$ is in $S$, every
 prefix of $H$ is also in $S$. A \emph{single-object} history is one in which all
 events are associated with the same object. A \emph{sequential specification}
 for an object $o$ is a prefix-closed set of single-object sequential histories
-for $o$. A sequential history $H$ is legal if $\forall o \in O \ldotp H/o$
+for $o$. A sequential history $H$ is \emph{legal} if $\forall o \in O \ldotp H/o$
 belongs to the sequential specification for $o$.
 
 A history induces an irreflexive partial order on $\ops{H}$, denoted $<_H$, as
@@ -96,20 +97,14 @@ observe the state of a shared object in $\ops{H}$.
   \label{def:spec}
 	A sequential object subhistory $H/o$ belongs to the \emph{sequential specification of
 	a shared object} if for each $op_{obs} \in \observes{H/o}$ the response $\mathit{resp}(\mathit{op_{obs}})$
-	contains the value of the latest preceding operation $op_{upd} \in \updates{H/o}$ or
-	if there is no preceding $op_{upd}$, then $\mathit{resp}(\mathit{op_{obs}})$
+  contains the value of the latest preceding operation $\mathit{op_{upd}} \in
+  \updates{H/o}$ or
+  if there is no preceding $\mathit{op_{upd}}$, then $\mathit{resp}(\mathit{op_{obs}})$
 	contains the initial value of $o$.
 \end{definition}
 
-The system model captures the assumption that processes and communication are
-\emph{asynchronous} and that processes can fail by \emph{crashing}. Note that
-the model assumes that the network is \emph{reliable}, but this property can be
-enforced on top of an \emph{unreliable} network that guarantees eventual
-delivery via retransmission and deduplication.
-
-We denote by $\mathcal{Q}$ a set of subsets of replica processes with the following
-properties:
-\begin{itemize}
-\item{$\forall Q \in \mathcal{Q}\ldotp Q \subseteq S$}
-\item{$\forall Q_1, Q_2 \in \mathcal{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
-\end{itemize}
+A \emph{quorum system} $\mathcal{Q}
+\subseteq \mathcal{P}(R)$ over $R$ is a set of subsets of $R$ with the
+\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathcal{Q}$,
+$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
+replicas in a particular quorum system and the size of such a set.
