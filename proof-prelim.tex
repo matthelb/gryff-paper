@@ -5,35 +5,27 @@ conditions (\S\ref{appendix:correctness-conditions}).
 
 \subsection{Model}
 \label{appendix:model}
-
-We do not use a fully formal I/O automata abstraction~\cite{automata:techreport:1988}
-in our definitions and proofs. Instead, our model includes what we believe is
-enough detail to have confidence in correctness while maintaining ease of translation
-into real code. Besides, recent techniques for machine checked proofs~\cite{ironfleet:sosp:2015}
-are most appropriate for achieving high levels of confidence in correctness.
-We leave such challenges to future work.
-
-The system is comprised of a set $P$ of processes $\{p_1,...,p_m\}$ that
-communicate with each other over point-to-point message channels. We assume
-reliable message delivery. This abstraction can be implemented on top of
+The system is comprised of a set $P$ of \emph{processes} $\{p_1,...,p_m\}$.
+A subset $R \subseteq P$ of processes are \emph{replicas} $\{r_1, ..., r_n\}$.
+Processes communicate with each other over point-to-point message channels. We assume
+\emph{reliable message delivery}. This abstraction can be implemented on top of
 unreliable message channels that guarantee eventual delivery via retransmission
 and deduplication.
 
-A subset $R \subseteq P$ of processes are \emph{replicas} $\{r_1, ..., r_n\}$.
 Processes may fail according to the \emph{crash failure model}: a failed process
 ceases executing instructions and its failure is not detectable by other
 processes. The system is \emph{asynchronous} such that there is no upper bound
 on the time it takes for a message to be delivered and there is no bound on
 relative speeds at which processes execute instructions.
 
-The \emph{local state} of a process $p$ is a tuple of state variables that can only
-be accessed and modified by $p$. A \emph{global state} is a vector containing a
-local state for each process and the set of oustanding messages that have not
-yet been delivered to their destination processes. An \emph{event} is the result
-of a process atomically transitioning the global system state. Events may be the
-invocation of an operation, the response to an operation, the sending or
-receiving of a message, or an internal transition of the state of the process.
-We denote the process with which an event $e$ is associated by $e.process$.
+Processes are state machines that deterministically transition between states
+when an \emph{event} occurs. A process interacts with
+its environment via a set of object $O$. The process may
+receive an operation $op$ for an object via an invocation event $inv(op)$.
+The process indicates the result of the operation by generating a response
+event $resp(op)$. Internal events are the modification of local state at a
+process, the sending or receipt of a message, and the failure of process.
+We denote the process associated with an event $e$ by $process(e)$.
 
 An \emph{execution} is an infinite sequence of events generated when the processes
 run a distributed algorithm. A \emph{partial execution} is a finite prefix of
@@ -43,15 +35,14 @@ number of events associated with it. Otherwise, the process is
 set of correct processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty
 process in $P$ by $\textit{faulty}(e, P)$.
 
-A \emph{history} $h$ of a partial execution $e$ is a finite sequence of operation
-invocation and response events in the same order as they appear in $e$. A
-\emph{subhistory} of a history $h$ is a subsequence of the events of $h$.
+A \emph{history} $h$ of an execution $e$ is an infinite sequence of operation
+invocation and response events in the same order as they appear in $e$. A history
+may also be defined with respect to a partial execution $e'$; such a history is
+a finite sequence. A \emph{subhistory} of a history $h$ is a subsequence of the
+events of $h$.
 
-Processes may invoke operations on a set of objects $O$. The
-invocation of an operation $\mathit{op}$ is written as
-$\mathit{inv}(\mathit{op})$. The response to an operation $\mathit{op}$ is
-written as $\mathit{resp}(\mathit{op})$. We denote by $\ops{h}$ ($\ops{e}$) the
-set of all operations whose invocations appear in $h$ ($e$).
+We denote by $\ops{h}$ the
+set of all operations whose invocations appear in $h$.
 An invocation is \emph{pending} in a
 history if no matching response follows the invocation. If $h$ is a history,
 $\textit{complete}(h)$ is the maximal subsequence of $h$ consisting only of
@@ -101,7 +92,7 @@ operations which observe the state of a shared object in $\ops{h}$.
 \begin{definition}{(Shared Object Specification)}
   \label{def:spec}
 	A sequential object subhistory $h/o$ belongs to the \emph{sequential specification of
-	a shared object} if for each $op_{obs} \in \observes{H/o}$ the response $\mathit{resp}(\mathit{op_{obs}})$
+	a shared object} if for each $op_{obs} \in \observes{h/o}$ the response $\mathit{resp}(\mathit{op_{obs}})$
   contains the value of the latest preceding operation $\mathit{op_{upd}} \in
   \updates{h/o}$ or
   if there is no preceding $\mathit{op_{upd}}$, then $\mathit{resp}(\mathit{op_{obs}})$
@@ -118,7 +109,7 @@ Linearizability~\cite{linearizability:toplas:1990} is one such condition.
   \label{def:linearizability}
   A complete history $h$ satisfies \emph{linearizability} if there exists a
   legal total order $\tau$ of $\ops{h}$ such that $\forall op_1,op_2 \in
-  \ops{h} \ldotp op_1 <_H op_2 \implies op_1 <_\tau op_2$.
+  \ops{h} \ldotp op_1 <_h op_2 \implies op_1 <_\tau op_2$.
 \end{definition}
 
 Given a particular consistency condition, the safety property with which we are
@@ -133,20 +124,20 @@ executions of all possible executions.
 We are concerned with whether and when a response event is generated for an
 operation.
 \begin{definition}{(Wait-Freedom)}
-  A subset $S \subseteq \ops{e}$ of operations are \emph{wait-free} in an execution $e$ if
-  $\forall \mathit{op} \in S \ldotp \textit{inv}(\mathit{op}).\mathit{process}
-  \in \textit{alive}(e, P) \implies \textit{resp}(\mathit{op}) \in e$.
+  A subset $S \subseteq \ops{h}$ of operations are \emph{wait-free} in a history $h$ with execution $e$ if
+  $\forall \mathit{op} \in S \ldotp \textit{process}(\textit{inv}(\mathit{op}))
+  \in \textit{alive}(e, P) \implies \textit{resp}(\mathit{op}) \in h$.
 \end{definition}
 
 We have separate liveness properties for reads/writes and rmws.
 
 \begin{definition}
-  The system provides \emph{read/write wait-freedom} if, for every execution $e$ of the
-  system, $\reads{h} \cup \writes{h}$ are wait-free in $e$.
+  The system provides \emph{read/write wait-freedom} if, for every execution $e$ with history $h$ of the
+  system, $\reads{h} \cup \writes{h}$ are wait-free in $h$.
 \end{definition}
 
 \begin{definition}
-  The system provides \emph{rmw wait-freedom with partial synchrony} if, for every execution $e$
+  The system provides \emph{rmw wait-freedom with partial synchrony} if, for every execution $e$ with history $h$
   of the system, if there is a point in time after which the system is synchronous,
-  then $\rmws{h}$ are wait-free in $e$.
+  then $\rmws{h}$ are wait-free in $h$.
 \end{definition}

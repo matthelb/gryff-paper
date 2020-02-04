@@ -1,49 +1,16 @@
+\section{Proofs}
+\label{appendix:correctness}
+
+\newcommand{\po}{<_{\sigma,o}}
+
+
+We begin with some definitions that are useful for analyzing the system.
+
 A \emph{quorum system} $\mathcal{Q}
 \subseteq \mathcal{P}(R)$ over $R$ is a set of subsets of $R$ with the
 \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathcal{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 replicas in a particular quorum system and the size of such a set.
-
-\section{RMW Properties}
-TUPAQ separates read and write operations from read-modify-write operations in
-order to isolate the performance limitations of consensus protocols relative
-to shared registers. A consequence of this hybrid approach is that different
-consensus protocols with different performance characteristics can be substituted
-in to the TUPAQ read-modify-write protocol. We define a set of four properties
-of any consensus variant used in TUPAQ that must hold in order for the overall
-system to be correct.
-
-\begin{property}{(Freshness)}
-  \label{prop:freshness}
-  For all quorums $Q \in \mathcal{Q}$, a read-modify-write $rmw$ is assigned a 
-  qstamp $q_{rmw}$ larger than the minimum qstamp in $Q$ when $rmw$ is invoked.
-\end{property}
-\begin{property}{(Propagation)}
-  \label{prop:propagation}
-  When a read-modfiy-write $rmw$ completes, $\exists Q \in \mathcal{Q}$ such that
-  the qstamp at each replica in $Q$ is greater than or equal to the qstamp $q_{rmw}$
-  assigned to $rmw$.
-\end{property}
-\begin{property}{(Uniqueness)}
-  \label{prop:uniqueness}
-  No two read-modify-writes $rmw_1$ and $rmw_2$ are assigned the same qstamp.
-\end{property}
-\begin{property}{(Assignment)}
-  \label{prop:assignment}
-  A read-modify-write $rmw$ that observes an update $u$ with qstamp $q_u = (ts_u, id_u, rmwc_u)$
-  is assigned the qstamp $q_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
-\end{property}
-
-We use these four properties in our proof of correctness (\S\ref{appendix:correctness}),
-so the proof does not depend on behaviors of a particular consensus variant. In
-Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these properties.
-
-\section{Proof of Linearizability}
-\label{appendix:correctness}
-
-\newcommand{\po}{<_{\sigma,o}}
-
-We begin with some definitions that are useful for analyzing the system.
 
 The following proofs consider an execution $e$ of the distributed algorithm specified
 by the pseudocode from Appendix~\ref{appendix:protocol} with history $H$.
@@ -67,6 +34,33 @@ by the pseudocode from Appendix~\ref{appendix:protocol} with history $H$.
     that $op$ observes.}
   \end{itemize}
 \end{definition}
+
+The rmw protocol must provide the following properties so that \sys{} guarantees
+linearizability.
+
+\begin{property}{(Freshness)}
+  \label{prop:freshness}
+  For all quorums $Q \in \mathcal{Q}$, a read-modify-write $rmw$ is assigned a 
+  qstamp $q_{rmw}$ larger than the minimum qstamp in $Q$ when $rmw$ is invoked.
+\end{property}
+\begin{property}{(Propagation)}
+  \label{prop:propagation}
+  When a read-modfiy-write $rmw$ completes, $\exists Q \in \mathcal{Q}$ such that
+  the qstamp at each replica in $Q$ is greater than or equal to the qstamp $q_{rmw}$
+  assigned to $rmw$.
+\end{property}
+\begin{property}{(Uniqueness)}
+  \label{prop:uniqueness}
+  No two read-modify-writes $rmw_1$ and $rmw_2$ are assigned the same qstamp.
+\end{property}
+\begin{property}{(Assignment)}
+  \label{prop:assignment}
+  A read-modify-write $rmw$ that observes an update $u$ with qstamp $q_u = (ts_u, id_u, rmwc_u)$
+  is assigned the qstamp $q_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
+\end{property}
+
+We use these four properties in our proof of correctness (\S\ref{appendix:correctness}),
+In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these properties.
 
 \begin{lemma}
   \label{lemma:apply}
