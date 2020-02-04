@@ -1,4 +1,11 @@
 \section{Preliminaries}
+We introduce the system model (\S\ref{appendix:model}), define a shared
+object (\S\ref{appendix:shared-object}), and define correctness
+conditions (\S\ref{appendix:correctness-conditions}).
+
+\subsection{Model}
+\label{appendix:model}
+
 We do not use a fully formal I/O automata abstraction~\cite{automata:techreport:1988}
 in our definitions and proofs. Instead, our model includes what we believe is
 enough detail to have confidence in correctness while maintaining ease of translation
@@ -36,41 +43,45 @@ number of events associated with it. Otherwise, the process is
 set of correct processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty
 process in $P$ by $\textit{faulty}(e, P)$.
 
-We borrow definitions directly from \citet{linearizability:toplas:1990} in order
-to define our safety property. We reproduce much of their text to make this
-document self-contained.
-
-A \emph{history} $H$ of a partial execution $e$ is a finite sequence of operation
+A \emph{history} $h$ of a partial execution $e$ is a finite sequence of operation
 invocation and response events in the same order as they appear in $e$. A
-\emph{subhistory} of a history $H$ is a subsequence of the events of $H$. The
+\emph{subhistory} of a history $h$ is a subsequence of the events of $h$.
+
+Processes may invoke operations on a set of objects $O$. The
 invocation of an operation $\mathit{op}$ is written as
 $\mathit{inv}(\mathit{op})$. The response to an operation $\mathit{op}$ is
-written as $\mathit{resp}(\mathit{op})$. An invocation is \emph{pending} in a
-history if no matching response follows the invocation. If $H$ is a history,
-$\mathit{complete}(H)$ is the maximal subsequence of $H$ consisting only of
-invocations and matching responses.
+written as $\mathit{resp}(\mathit{op})$. We denote by $\ops{h}$ ($\ops{e}$) the
+set of all operations whose invocations appear in $h$ ($e$).
+An invocation is \emph{pending} in a
+history if no matching response follows the invocation. If $h$ is a history,
+$\textit{complete}(h)$ is the maximal subsequence of $h$ consisting only of
+invocations and matching responses. A history $h$ is \emph{complete} if it
+contains no pending invocations.
 
-A history $H$ is \emph{sequential} if (1) the first event of $H$ is an invocation
+A history $h$ is \emph{sequential} if (1) the first event of $h$ is an invocation
 and (2) each invocation, except possibly the last, is immediately followed by
 a matching response and each response is immediately followed by an invocation.
 
-A \emph{process subhistory}, $H|i$, of a history $H$ is the subsequence of all
-events in $H$ which occured at $p_i$. An \emph{object subhistory} $H/o$ is
-similarly defined for an object $o \in O$. Two histories $H$ and $H'$ are
-\emph{equivalent} if $\forall 1 \leq i \leq m \ldotp H|i = H'$. A history $H$ is
-\emph{well-formed} if $\forall 1 \leq i \leq m \ldotp H|i$ is sequential. We
+A \emph{process subhistory}, $h|i$, of a history $h$ is the subsequence of all
+events in $h$ which occured at $p_i$. An object subhistory $h/o$ is similarly
+defined for an object $o \in O$. Two histories $h$ and $h'$ are
+\emph{equivalent} if $\forall 1 \leq i \leq m \ldotp h|i = h'|i$. A history $h$ is
+\emph{well-formed} if $\forall 1 \leq i \leq m \ldotp h|i$ is sequential. We
 assume all histories are well-formed.
 
-A set $S$ of histories is \emph{prefix-closed} if, whenever $H$ is in $S$, every
-prefix of $H$ is also in $S$. A \emph{single-object} history is one in which all
+A set $S$ of histories is \emph{prefix-closed} if, whenever $h$ is in $S$, every
+prefix of $h$ is also in $S$. A \emph{single-object} history is one in which all
 events are associated with the same object. A \emph{sequential specification}
-for an object $o$ is a prefix-closed set of single-object sequential histories
-for $o$. A sequential history $H$ is \emph{legal} if $\forall o \in O \ldotp H/o$
+for an object $o \in O$ is a prefix-closed set of single-object sequential histories
+for $o$. A sequential history $h$ is \emph{legal} if $\forall o \in O \ldotp h/o$
 belongs to the sequential specification for $o$.
 
-A history induces an irreflexive partial order on $\ops{H}$, denoted $<_H$, as
+A history induces an irreflexive partial order on $\ops{h}$, denoted $<_h$, as
 $op_1 <_H op_2$ if and only if the response of $op_1$ occurs before the invocation of $op_2$
 in $H$ ($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
+
+\subsection{Shared Objects}
+\label{appendix:shared-object}
 
 A shared object is a data type that supports the following operations:
 \begin{itemize}
@@ -80,26 +91,62 @@ A shared object is a data type that supports the following operations:
   object, updates the value to $f(v)$, and returns $v$}
 \end{itemize}
 
-Given a history $H$, we denote by $\ops{H}$ the
-set of all operations whose invocations $H$. We use $\reads{H}$, $\writes{H}$,
-and $\rmws{H}$ to denote the set of all operations that are reads, writes, and
-rmws in $\ops{H}$ respectively. We use $\updates{H} = \writes{H} \cup \rmws{H}$
+We use $\reads{h}$, $\writes{h}$,
+and $\rmws{h}$ to denote the set of all operations that are reads, writes, and
+rmws in $\ops{h}$ respectively. We use $\updates{h} = \writes{h} \cup \rmws{h}$
 to denote the set of operations which update the state of a shared object in
-$\ops{H}$. We use $\observes{H} = \reads{H} \cup \rmws{H}$ to denote the set of
-operations which observe the state of a shared object in $\ops{H}$.
+$\ops{h}$. We use $\observes{h} = \reads{h} \cup \rmws{h}$ to denote the set of
+operations which observe the state of a shared object in $\ops{h}$.
 
 \begin{definition}{(Shared Object Specification)}
   \label{def:spec}
-	A sequential object subhistory $H/o$ belongs to the \emph{sequential specification of
+	A sequential object subhistory $h/o$ belongs to the \emph{sequential specification of
 	a shared object} if for each $op_{obs} \in \observes{H/o}$ the response $\mathit{resp}(\mathit{op_{obs}})$
   contains the value of the latest preceding operation $\mathit{op_{upd}} \in
-  \updates{H/o}$ or
+  \updates{h/o}$ or
   if there is no preceding $\mathit{op_{upd}}$, then $\mathit{resp}(\mathit{op_{obs}})$
 	contains the initial value of $o$.
 \end{definition}
 
-A \emph{quorum system} $\mathcal{Q}
-\subseteq \mathcal{P}(R)$ over $R$ is a set of subsets of $R$ with the
-\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathcal{Q}$,
-$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
-replicas in a particular quorum system and the size of such a set.
+\subsection{Correctness Conditions}
+\label{appendix:correctness-conditions}
+
+A \emph{consistency condition} is specified by a particular set of schedules.
+Linearizability~\cite{linearizability:toplas:1990} is one such condition.
+
+\begin{definition}[Linearizability]
+  \label{def:linearizability}
+  A complete history $h$ satisfies \emph{linearizability} if there exists a
+  legal total order $\tau$ of $\ops{h}$ such that $\forall op_1,op_2 \in
+  \ops{h} \ldotp op_1 <_H op_2 \implies op_1 <_\tau op_2$.
+\end{definition}
+
+Given a particular consistency condition, the safety property with which we are
+concerned is that the system enforces the consistency condition for partial
+executions of all possible executions.
+\begin{definition}
+  The system \emph{implements a shared object with consistency condition $C$} if,
+  for every partial execution $e$ of the system, the history $h$ of $e$ can be extended
+  to some history $h'$ such that $complete(h')$ is in $C$.
+\end{definition}
+
+We are concerned with whether and when a response event is generated for an
+operation.
+\begin{definition}{(Wait-Freedom)}
+  A subset $S \subseteq \ops{e}$ of operations are \emph{wait-free} in an execution $e$ if
+  $\forall \mathit{op} \in S \ldotp \textit{inv}(\mathit{op}).\mathit{process}
+  \in \textit{alive}(e, P) \implies \textit{resp}(\mathit{op}) \in e$.
+\end{definition}
+
+We have separate liveness properties for reads/writes and rmws.
+
+\begin{definition}
+  The system provides \emph{read/write wait-freedom} if, for every execution $e$ of the
+  system, $\reads{h} \cup \writes{h}$ are wait-free in $e$.
+\end{definition}
+
+\begin{definition}
+  The system provides \emph{rmw wait-freedom with partial synchrony} if, for every execution $e$
+  of the system, if there is a point in time after which the system is synchronous,
+  then $\rmws{h}$ are wait-free in $e$.
+\end{definition}
