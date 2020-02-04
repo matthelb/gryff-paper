@@ -1,8 +1,7 @@
 \section{Proofs}
 \label{appendix:correctness}
 
-\newcommand{\po}{<_{\sigma,o}}
-
+\newcommand{\po}{<_{\psi}}
 
 We begin with some definitions that are useful for analyzing the system.
 
@@ -12,26 +11,31 @@ A \emph{quorum system} $\mathcal{Q}
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
 replicas in a particular quorum system and the size of such a set.
 
-The following proofs consider an execution $e$ of the distributed algorithm specified
-by the pseudocode from Appendix~\ref{appendix:protocol} with history $H$.
+The following proofs consider any execution $e$ of the distributed algorithm specified
+by the pseudocode from Appendix~\ref{appendix:protocol} with history $h$.
 
+We assume that each $u \in \updates{h}$ writes a unique value to the shared object
+such that following relation is well-defined. It is easy to see how the protocols
+can be modified such that the value of the object is concatenated with a process-specific
+counter and the unique id of the coordinating process to make the composite value
+unique.
 \begin{definition}
   \label{def:observes}
-  An operation $op_{obs} \in \observes{H}$ \emph{observes an update $u \in
-  \updates{H}$} if the value returned in $\mathit{resp}(op_{obs})$ was written
+  An operation $op_{obs} \in \observes{h}$ \emph{observes an update $u \in
+  \updates{h}$} if the value returned in $\mathit{resp}(op_{obs})$ was written
   by $u$.
 \end{definition}
 
 \begin{definition}
   \label{def:tag}
-  The \emph{\timestamp{} $\mts_{\mathit{op}}$ assigned to an operation} $op \in
-  \ops{H}$ is:
+  The \emph{\timestamp{} $\mts_{\mathit{op}}$ assigned to an operation}
+  $\mathit{op} \in \ops{h}$ is:
   \begin{itemize}
-    \item If $op\in \writes{\sigma}$, $q_{op}$ is the \timestamp{} determined on
+    \item If $op\in \writes{\sigma}$, $\mts_{\mathit{op}}$ is the \timestamp{} determined on
     Line \ref{lst:line:write-tag} of Algorithm~\ref{alg:write-client}.
-    \item If $op\in \rmws{\sigma}$, $q_{op}$ is the \timestamp{} determined by Property~\ref{prop:assignment}.
-    \item{If $op\in \reads{\sigma}$, $q_{op}$ is the \timestamp{} $q_u$ assigned to the update $u$
-    that $op$ observes.}
+    \item If $op\in \rmws{\sigma}$, $\mts_{\mathit{op}}$ is the \timestamp{} determined by Property~\ref{prop:assignment}.
+    \item{If $op\in \reads{\sigma}$, $\mts_{\mathit{op}}$ is the \timestamp{} $\mts_u$ assigned to the update $u$
+    that $\mathit{op}$ observes.}
   \end{itemize}
 \end{definition}
 
@@ -41,22 +45,22 @@ linearizability.
 \begin{property}{(Freshness)}
   \label{prop:freshness}
   For all quorums $Q \in \mathcal{Q}$, a read-modify-write $rmw$ is assigned a 
-  qstamp $q_{rmw}$ larger than the minimum qstamp in $Q$ when $rmw$ is invoked.
+  \timestamp{} $q_{rmw}$ larger than the minimum \timestamp{} in $Q$ when $rmw$ is invoked.
 \end{property}
 \begin{property}{(Propagation)}
   \label{prop:propagation}
   When a read-modfiy-write $rmw$ completes, $\exists Q \in \mathcal{Q}$ such that
-  the qstamp at each replica in $Q$ is greater than or equal to the qstamp $q_{rmw}$
+  the \timestamp{} at each replica in $Q$ is greater than or equal to the \timestamp{} $q_{rmw}$
   assigned to $rmw$.
 \end{property}
 \begin{property}{(Uniqueness)}
   \label{prop:uniqueness}
-  No two read-modify-writes $rmw_1$ and $rmw_2$ are assigned the same qstamp.
+  No two read-modify-writes $rmw_1$ and $rmw_2$ are assigned the same \timestamp{}.
 \end{property}
 \begin{property}{(Assignment)}
   \label{prop:assignment}
-  A read-modify-write $rmw$ that observes an update $u$ with qstamp $q_u = (ts_u, id_u, rmwc_u)$
-  is assigned the qstamp $q_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
+  A read-modify-write $rmw$ that observes an update $u$ with \timestamp{} $\mts_u = (ts_u, id_u, rmwc_u)$
+  is assigned the \timestamp{} $\mts_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
 \end{property}
 
 We use these four properties in our proof of correctness (\S\ref{appendix:correctness}),
@@ -64,8 +68,8 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
 
 \begin{lemma}
   \label{lemma:apply}
-  After a replica $s$ applies a tuple $(o,v,q)$ and before it executes any other
-  instruction, $q_s[o] \geq q$.
+  After a replica $r \in R$ applies a tuple $(v,\mts)$ and before it executes any other
+  instruction, $\mts_r \geq \mts$.
   \begin{proof}
     By the condition on Line~\ref{lst:line:tag-monotonic-increase-check} of
     Algorithm~\ref{alg:replica-apply}.
@@ -74,7 +78,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
 
 \begin{lemma}
   \label{lemma:monotonic}
-  $\forall s \in S, o \in O \ldotp q_s[o]$ monotonically increases.
+  $\forall r \in R, \mts_r$ monotonically increases.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -82,11 +86,11 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
     \pflongnumbers
-    \step{2a}{$q_s[o]$ is only modified via the $\textsc{Apply}$ function.}
+    \step{2a}{$\mts_r$ is only modified via the $\textsc{Apply}$ function.}
       \begin{structproof}
         \pf\ By the fact that, out of all of the replica pseudocode, the
         $\textsc{Apply}$ function in Algorithm~\ref{alg:replica-apply} is
-        the only place that $q_s[o]$ is assigned a value.
+        the only place that $\mts_r$ is assigned a value.
       \end{structproof}
     \qedstep
       \begin{structproof}
@@ -99,10 +103,9 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
 
 \begin{lemma}
   \label{lemma:update-quorum}
-  Consider a schedule $\sigma$ and an object $o \in O$. Let $q_{op}$
-  be the \timestamp{} assigned to an operation $op \in \ops{\sigma/o}$.
-  If $op$ is complete, then there exists a $Q \in \mathcal{Q}$ such that $\forall
-  s \in Q \ldotp q_s[o] \geq q_{op}$.
+  If an operation $\mathit{op} \in \ops{h}$ is complete, then after
+  $\textit{resp}(\mathit{op})$ there exists a $Q \in \mathcal{Q}$ such that
+  $\forall r \in Q \ldotp \mts_r \geq \mts_{\mathit{op}}$.
   \begin{proof}~\newline
   \vspace{-3ex}
   \begin{structproof}
@@ -110,31 +113,32 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
     \pflongnumbers
-    \step{3}{\case{$op \in \writes{\sigma/o}$}}
+    \step{3}{\case{$\mathit{op} \in \writes{h}$}}
       \begin{structproof}
         \step{3a}{Let $Q \in \mathcal{Q}$ be the quorum from which the coordinator
-        of $op$ receives $Write2Reply$ messages.}
+        of $\mathit{op}$ receives $\textit{Write2Reply}$ messages.}
           \begin{structproof}
-            \pf\ By the hypothesis that $op$ is complete and the requirement
-            that the coordinator of $op$ waits to receive $Write2Reply$ messages
-            from a quorum before completing $op$
-            (Line~\ref{lst:line:write-client-2-wait} of
+            \pf\ By the hypothesis that $\mathit{op}$ is complete and the requirement
+            that the coordinator of $\mathit{op}$ waits to receive
+            $\textit{Write2Reply}$ messages from a quorum before completing
+            $\mathit{op}$ (Line~\ref{lst:line:write-client-2-wait} of
             Algorithm~\ref{alg:write-client}).
           \end{structproof}
-        \step{3b}{Each $s \in Q$ received a $Write2$ message containing
-          $(o,v,q_{op})$ from the coordinator of $op$ where $v$ is the value
-          written by $op$.}
+        \step{3b}{Each $r \in Q$ received a $\textit{Write2}$ message containing
+          $(v,\mts_{\mathit{op}})$ from the coordinator of $\mathit{op}$ where
+          $v$ is the value written by $\mathit{op}$.}
           \begin{structproof}
-            \pf\ By \stepref{3a} and that a replica sends a $Write2Reply$
-            message for $op$ to the coordinator of $op$ only if it receives
-            a $Write2$ message from the coordinator of $op$ containing
-            $(o,v,q_{op})$.
+            \pf\ By \stepref{3a} and that a replica sends a
+            $\textit{Write2Reply}$ message for $\mathit{op}$ to the coordinator
+            of $\mathit{op}$ only if it receives a $\textit{Write2}$ message
+            from the coordinator of $\mathit{op}$ containing
+            $(v,\mts_{\mathit{op}})$.
           \end{structproof}
-        \step{3c}{Each $s \in Q$ applied $(o,v,q_{op})$.}
+        \step{3c}{Each $r \in Q$ applied $(v,\mts_{\mathit{op}})$.}
           \begin{structproof}
             \pf\ By \stepref{3a}, \stepref{3b}, and the requirement that a
-            replica sends a $Write2Reply$ message after it applies the tuple
-            it received in a $Write2$ message
+            replica sends a $\textit{Write2Reply}$ message after it applies the
+            tuple it received in a $\textit{Write2}$ message
             (Line~\ref{lst:line:write-replica-2-apply} of
             Algorithm~\ref{alg:replica-recv}).
           \end{structproof}
@@ -144,25 +148,26 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
             \stepref{3c}.
           \end{structproof}
       \end{structproof}
-    \step{4}{\case{$op \in \reads{\sigma/o}$}}
+    \step{4}{\case{$\mathit{op} \in \reads{h}$}}
       \begin{structproof}
-        \step{4a}{\case{$op$ completed after Read Phase 1
+        \step{4a}{\case{$\mathit{op}$ completed after Read Phase 1
           (Line~\ref{lst:line:read-fast-return}
           of Algorithm~\ref{alg:read-client}).}}
           \begin{structproof}
             \step{4aa}{Let $Q \in \mathcal{Q}$ be the quorum from which the
-            coordinator of $op$ receives $Read1Reply$ messages.}
+            coordinator of $\mathit{op}$ receives $\textit{Read1Reply}$
+            messages.}
               \begin{structproof}
-                \pf\ By the hypothesis that $op$ is complete and the requirement
-                that the coordinator of $op$ waits to receive $Read1Reply$ messages
-                from a quorum before completing $op$
-                (Line~\ref{lst:line:read-client-1-wait} of
+                \pf\ By the hypothesis that $\mathit{op}$ is complete and the
+                requirement that the coordinator of $\mathit{op}$ waits to receive
+                $\textit{Read1Reply}$ messages from a quorum before completing
+                $\mathit{op}$ (Line~\ref{lst:line:read-client-1-wait} of
                 Algorithm~\ref{alg:read-client}).
               \end{structproof}
-            \step{4ab}{When each $s \in Q$ sent their $Read1Reply$ message,
-              $q_s[o] = q_{op}$.}
+            \step{4ab}{When each $r \in Q$ sent their $\textit{Read1Reply}$ message,
+              $\mts_r = \mts_{\mathit{op}}$.}
               \begin{structproof}
-                \pf\  By \stepref{4aa}, the definition of $q_{op}$, and the
+                \pf\ By \stepref{4aa}, the definition of $\mts_{\mathit{op}}$, and the
                   fast read condition (Line \ref{lst:line:read-2-cond} of
                   Algorithm~\ref{alg:read-client}).
               \end{structproof}
@@ -171,34 +176,35 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
                 \pf\ By Lemma~\ref{lemma:monotonic} and \stepref{4ab}.
               \end{structproof}
           \end{structproof}
-        \step{4b}{\case{$op$ completed after Read Phase 2
+        \step{4b}{\case{$\mathit{op}$ completed after Read Phase 2
           (Line~\ref{lst:line:read-slow-return}
           of Algorithm~\ref{alg:read-client}).}}
           \begin{structproof}
             \step{4ba}{Let $Q \in \mathcal{Q}$ be the quorum from which the
-              coordinator of $op$ receives $Read2Reply$ messages.}
+              coordinator of $\mathit{op}$ receives $\textit{Read2Reply}$ messages.}
               \begin{structproof}
-                \pf\ By the hypothesis that $op$ is complete, the case
+                \pf\ By the hypothesis that $\mathit{op}$ is complete, the case
                 \stepref{4b} assumption, and the requirement that the
-                coordinator of $op$ waits to receive $Read2Reply$ messages from
-                a quorum before completing $op$ in Read Phase 2
+                coordinator of $\mathit{op}$ waits to receive $\textit{Read2Reply}$
+                messages from a quorum before completing $\mathit{op}$ in Read Phase 2
                 (Line~\ref{lst:line:read-client-1-wait} of
                 Algorithm~\ref{alg:read-client}).
               \end{structproof}
-            \step{4bb}{Each $s \in Q$ received a $Read2$ message containing
-              $(o,v,q_{op})$ from the coordinator of $op$ where $v$ is the value
-              written by $op$.}
+            \step{4bb}{Each $r \in Q$ received a $\textit{Read2}$ message
+              containing $(v,\mts_{\mathit{op}})$ from the coordinator of
+              $\mathit{op}$ where $v$ is the value written by $\mathit{op}$.}
               \begin{structproof}
-                \pf\ By \stepref{4ba} and that a replica sends a $Read2Reply$
-                message for $op$ to the coordinator of $op$ only if it receives
-                a $Read2$ message from the coordinator of $op$ containing
-                $(o,v,q_{op})$.
+                \pf\ By \stepref{4ba} and that a replica sends a
+                $\textit{Read2Reply}$ message for $\mathit{op}$ to the
+                coordinator of $\mathit{op}$ only if it receives a
+                $\textit{Read2}$ message from the coordinator of $\mathit{op}$
+                containing $(v,\mts_{\mathit{op}})$.
               \end{structproof}
-            \step{4bc}{Each $s \in Q$ applied $(o,v,q_{op})$.}
+            \step{4bc}{Each $r \in Q$ applied $(v,\mts_{\mathit{op}})$.}
               \begin{structproof}
                 \pf\ By \stepref{4ba}, \stepref{4bb}, and the requirement that a
-                replica sends a $Read2Reply$ message after it applies the tuple
-                it received in a $Read2$ message
+                replica sends a $\textit{Read2Reply}$ message after it applies
+                the tuple it received in a $\textit{Read2}$ message
                 (Line~\ref{lst:line:read-replica-2-apply} of
                 Algorithm~\ref{alg:replica-recv}).
               \end{structproof}
@@ -209,7 +215,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
               \end{structproof}
           \end{structproof}
       \end{structproof}
-    \step{5}{\case{$op \in \rmws{\sigma/o}$}}
+    \step{5}{\case{$\mathit{op} \in \rmws{h}$}}
       \begin{structproof}
         \pf\ By Property~\ref{prop:propagation}.
       \end{structproof}
@@ -224,8 +230,9 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
 
 \begin{lemma}
   \label{lemma:update-tag}
-  Consider a schedule $\sigma$ and an object $o \in O$. For all operations $op \in \ops{\sigma/o}$
-  and update $u \in \updates{\sigma/o}$, $op <_\sigma u \implies q_{op} < q_u$.
+  For all operations $\mathit{op} \in \ops{h}$ and updates $u \in \updates{h}$,
+  $\mathit{op} <_h u \implies
+  \mts_{\mathit{op}} < \mts_u$.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -233,43 +240,45 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-    \step{1}{Let $Q_{op} \in \mathcal{Q}$ be a quorum such that $\forall s \in
-      Q_{op} \ldotp q_s[o] \geq q_{op}$ when $u$ is invoked.}
+    \step{1}{Let $Q_{\mathit{op}} \in \mathcal{Q}$ be a quorum such that
+      $\forall r \in Q_{\mathit{op}} \ldotp \mts_r \geq \mts_{\mathit{op}}$ when
+      $u$ is invoked.}
       \begin{structproof}
-        \pf\ By the hypothesis that $op$ completed before $u$ was invoked and
-        Lemma~\ref{lemma:update-quorum}.
+        \pf\ By the hypothesis that $\mathit{op}$ completed before $u$ was
+        invoked and Lemma~\ref{lemma:update-quorum}.
       \end{structproof}
-    \step{2}{\case{$u \in \writes{\sigma/o}$}}
+    \step{2}{\case{$u \in \writes{h}$}}
       \begin{structproof}
-        \step{2a}{Let $Q_u \in \mathcal{Q}$ be the quorum from which the coordinator
-          of $u$ receives $Write1Reply$ messages and $q_{max}$ be the largest
-          \timestamp{} contained in these messages.}
+        \step{2a}{Let $Q_u \in \mathcal{Q}$ be the quorum from which the
+          coordinator of $u$ receives $\textit{Write1Reply}$ messages and
+          $\mts_{\textit{max}}$ be the largest \timestamp{} contained in these
+          messages.}
           \begin{structproof}
             \pf\ By the hypothesis that $u$ is complete and the requirement
-            that the coordinator of $u$ waits to receive $Write1Reply$ messages
-            from a quorum before completing $u$
+            that the coordinator of $u$ waits to receive $\textit{Write1Reply}$
+            messages from a quorum before completing $u$
             (Line~\ref{lst:line:write-client-1-wait} of
             Algorithm~\ref{alg:write-client}).
           \end{structproof}
-        \step{2b}{Let $s \in Q_{op} \cap Q_u$ be a replica.}
+        \step{2b}{Let $r \in Q_{\mathit{op}} \cap Q_u$ be a replica.}
           \begin{structproof}
             \pf\ By \stepref{1}, \stepref{2a}, and the Quorum Intersection
             property.
           \end{structproof}
-        \step{2c}{$op$ completed before $s$ received a $Write1$ message for
-          $u$.}
+        \step{2c}{$\mathit{op}$ completed before $r$ received a
+          $\textit{Write1}$ message for $u$.}
           \begin{structproof}
-            \pf\ By the hypothesis that $op$ completed before $u$ was invoked
-            and \stepref{2b}.
+            \pf\ By the hypothesis that $\mathit{op}$ completed before $u$ was
+            invoked and \stepref{2b}.
           \end{structproof}
-        \step{2d}{The $Write1Reply$ message that $s$ sent for $u$ contains a
-          \timestamp{} $q_s \geq q_{op}$.}
+        \step{2d}{The $\textit{Write1Reply}$ message that $r$ sent for $u$
+          contains a \timestamp{} $\mts_r \geq \mts_{\mathit{op}}$.}
           \begin{structproof}
             \pf\ By \stepref{1} and \stepref{2c}.
           \end{structproof}
         \step{2e}{The coordinator for $u$ assigns $u$ the \timestamp{}
-          $q_u = (q_{max}.ts + 1, c_{id}, 0)$ where $c_{id}$ is the id of the
-          coordinator for $u$.}
+          $\mts_u = (\mts_{\textit{max}}.ts + 1, \textit{id}, 0)$ where
+          $\textit{id}$ is the id of the coordinator for $u$.}
           \begin{structproof}
             \pf\ By \stepref{2a} and the assignment of a \timestamp{} to $u$
             (Lines~\ref{lst:line:write-max-ts} and~\ref{lst:line:write-tag} of
@@ -280,7 +289,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
             \pf\ By \stepref{2d}, and \stepref{2e}.
           \end{structproof}
       \end{structproof}
-    \step{3}{\case{$u \in \rmws{\sigma/o}$}}
+    \step{3}{\case{$u \in \rmws{h}$}}
       \begin{structproof}
         \pf\ By \stepref{1} and Property~\ref{prop:freshness}.
       \end{structproof}
@@ -295,8 +304,8 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
 
 \begin{lemma}
   \label{lemma:read-tag}
-  Consider a schedule $\sigma$ and an object $o \in O$. For all operations $op \in \ops{\sigma/o}$
-  and update $r \in \reads{\sigma/o}$, $op <_\sigma r \implies q_{op} \leq q_r$.
+  For all operations $\mathit{op} \in \ops{h}$ and update $r \in \reads{h}$,
+  $\mathit{op} <_h r \implies \mts_{\mathit{op}} \leq \mts_r$.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -304,15 +313,14 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-
     \step{1}{Let $u$ be the update that $r$ observes.}
       \begin{structproof}
         \pf\ By the hypothesis that $r$ is complete and
         Definition~\ref{def:observes}.
       \end{structproof}
-    \step{2}{\case{$u = op$}}
+    \step{2}{\case{$u = \mathit{op}$}}
       \begin{structproof}
-        \step{2a}{$q_r = q_u = q_{op}$}
+        \step{2a}{$\mts_r = \mts_u = \mts_{\mathit{op}}$}
           \begin{structproof}
             \pf\ By the assumption of case \stepref{2}, \stepref{1}, and
             Definition~\ref{def:tag}.
@@ -322,42 +330,44 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
             \pf\ By \stepref{2a}.
           \end{structproof}
       \end{structproof}
-    \step{3}{\case{$u \neq op$}}
+    \step{3}{\case{$u \neq \mathit{op}$}}
       \begin{structproof}
-        \step{3a}{Let $Q_{op} \in \mathcal{Q}$ be a quorum such that $\forall s \in
-          Q_{op} \ldotp q_s[o] \geq q_{op}$ when $r$ is invoked.}
+        \step{3a}{Let $Q_{\mathit{op}} \in \mathcal{Q}$ be a quorum such that
+          $\forall s \in Q_{\mathit{op}} \ldotp \mts_r \geq \mts_{\mathit{op}}$
+          when $r$ is invoked.}
           \begin{structproof}
-            \pf\ By the hypothesis that $op$ completed before $r$ was invoked and
-            Lemma~\ref{lemma:update-quorum}.
+            \pf\ By the hypothesis that $\mathit{op}$ completed before $r$ was
+            invoked and Lemma~\ref{lemma:update-quorum}.
           \end{structproof}
-        \step{3b}{Let $Q_r \in \mathcal{Q}$ be the quorum from which the coordinator
-          of $r$ receives $Read1Reply$ messages and $q_{max}$ be the largest
-          \timestamp{} contained in these messages.}
+        \step{3b}{Let $Q_r \in \mathcal{Q}$ be the quorum from which the
+          coordinator of $r$ receives $\textit{Read1Reply}$ messages and
+          $\mts_{\textit{max}}$ be the largest \timestamp{} contained in these
+          messages.}
           \begin{structproof}
-            \pf\ By the hypothesis that $r$ is complete and the requirement
-            that the coordinator of $r$ waits to receive $Read1Reply$ messages
-            from a quorum before completing $r$
+            \pf\ By the hypothesis that $r$ is complete and the requirement that
+            the coordinator of $r$ waits to receive $\textit{Read1Reply}$
+            messages from a quorum before completing $r$
             (Line~\ref{lst:line:read-client-1-wait} of
             Algorithm~\ref{alg:read-client}).
           \end{structproof}
-        \step{3c}{Let $s \in Q_{op} \cap Q_r$ be a replica.}
+        \step{3c}{Let $r \in Q_{\mathit{op}} \cap Q_r$ be a replica.}
           \begin{structproof}
             \pf\ By \stepref{3a}, \stepref{3b}, and the Quorum Intersection
             property.
           \end{structproof}
-        \step{3d}{$op$ completed before $s$ received a $Read1$ message for
-          $r$.}
+        \step{3d}{$\mathit{op}$ completed before $r$ received a $\textit{Read1}$
+          message for $r$.}
           \begin{structproof}
-            \pf\ By the hypothesis that $op$ completed before $u$ was invoked
-            and \stepref{3c}.
+            \pf\ By the hypothesis that $\mathit{op}$ completed before $u$ was
+            invoked and \stepref{3c}.
           \end{structproof}
-        \step{3e}{The $Read1Reply$ message that $s$ sent for $r$ contains a
-          \timestamp{} $q_s \geq q_{op}$.}
+        \step{3e}{The $\textit{Read1Reply}$ message that $r$ sent for $r$
+          contains a \timestamp{} $\mts_r \geq \mts_{\mathit{op}}$.}
           \begin{structproof}
             \pf\ By \stepref{3a} and \stepref{3d}.
           \end{structproof}
         \step{3f}{The coordinator for $r$ chooses $u$ to be the update
-          corresponding to $q_{max}$.}
+          corresponding to $\mts_{\textit{max}}$.}
           \begin{structproof}
             \pf\ By \stepref{3b} and the selection of an update to observe for
             $r$ (Lines~\ref{lst:line:read-max-ts} and~\ref{lst:line:read-observes}
@@ -377,26 +387,27 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   \end{proof}
 \end{lemma}
 
-\noindent For a given schedule $\sigma$ and object $o\in O$, define the relation $\po$
-on $\ops{\sigma/o}$ as follows:
+\noindent We define the relation $\po$ on $\ops{h}$ as follows:
 \begin{itemize}
-  \item $\forall op_1,op_2 \in \ops{\sigma/o} \ldotp q_{op_1} < q_{op_2}
-    \implies op_1 \po op_2$.
-  \item $\forall r \in \reads{\sigma/o}$ such that $r$ observes an update
-    $u \in \updates{\sigma/o}$, $u \po r$. $\forall u' \in \updates{\sigma/o}$
-    such that $u <_{\sigma,o} u'$, $r \po u'$.
-  \item $\forall r_1,r_2\in\reads{\sigma/o}$ such that $r_1$ and $r_2$ observe
-    the same update $u$, $inv(r_1) < inv(r_2) \implies r_1 \po r_2$.
-  \item $\forall op_1,op_2,op_3 \in \ops{\sigma/o}\ldotp op_1 \po op_2 \land
-    op_2 \po op_3 \implies op_1 \po op_3$.
+  \item $\forall \mathit{op}_1,\mathit{op}_2 \in \ops{h} \ldotp
+    \mts_{\mathit{op}_1} < \mts_{\mathit{op}_2} \implies \mathit{op}_1 \po
+    \mathit{op}_2$.
+  \item $\forall r \in \reads{h}$ such that $r$ observes an update
+    $u \in \updates{h}$, $u \po r$. $\forall u' \in \updates{h}$
+    such that $u \po u'$, $r \po u'$.
+  \item $\forall r_1,r_2 \in \reads{h}$ such that $r_1$ and $r_2$ observe the
+    same update $u$, $\textit{inv}(r_1) < \textit{inv}(r_2) \implies r_1 \po
+    r_2$.
+  \item $\forall \mathit{op}_1,\mathit{op}_2,\mathit{op}_3 \in \ops{h}\ldotp
+    \mathit{op}_1 \po \mathit{op}_2 \land \mathit{op}_2 \po \mathit{op}_3
+    \implies \mathit{op}_1 \po \mathit{op}_3$.
 \end{itemize}
-Less formally, $\po$ orders operations to $o$ by their \timestamp{}s and inserts reads to
-$o$ in between the updates that the reads observe and subsequent updates.
+Less formally, $\po$ orders operations their \timestamp{}s and inserts reads in
+between the updates that the reads observe and subsequent updates.
 
 \begin{lemma}
   \label{lemma:rt-ww-constraint}
-  Consider a schedule $\sigma$ and an object $o \in O$. For all $u_1,u_2 \in \updates{\sigma/o}$,
-  $u_1 <_\sigma u_2 \implies u_1 \po u_2$.
+  For all $u_1,u_2 \in \updates{h}$, $u_1 <_h u_2 \implies u_1 \po u_2$.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -404,9 +415,9 @@ $o$ in between the updates that the reads observe and subsequent updates.
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-    \step{1}{$q_{u_1} < q_{u_2}$.}
+    \step{1}{$\mts_{u_1} < \mts_{u_2}$.}
       \begin{structproof}
-        \pf\ By the hypothesis that $u_1 <_\sigma u_2$ and
+        \pf\ By the hypothesis that $u_1 <_h u_2$ and
         Lemma~\ref{lemma:update-tag}.
       \end{structproof}
     \qedstep
@@ -420,8 +431,7 @@ $o$ in between the updates that the reads observe and subsequent updates.
 
 \begin{lemma}
   \label{lemma:rt-wr-constraint}
-  Consider a schedule $\sigma$ and an object $o \in O$. For all $u \in \updates{\sigma/o}$ and
-  $r \in \reads{\sigma/o}$, $u <_\sigma r \implies u \po r$.
+  For all $u \in \updates{h}$ and $r \in \reads{h}$, $u <_h r \implies u \po r$.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -429,16 +439,16 @@ $o$ in between the updates that the reads observe and subsequent updates.
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-    \step{1}{$q_{u} \leq q_{r}$.}
+    \step{1}{$\mts_{u} \leq \mts_{r}$.}
       \begin{structproof}
-        \pf\ By the hypothesis that $u <_\sigma r$ and
+        \pf\ By the hypothesis that $u <_h r$ and
         Lemma~\ref{lemma:read-tag}.
       \end{structproof}
-    \step{2}{\case{$q_u < q_r$.}}
+    \step{2}{\case{$\mts_u < \mts_r$.}}
       \begin{structproof}
         \pf\ By the definition of $\po$.
       \end{structproof}
-    \step{3}{\case{$q_u = q_r$.}}
+    \step{3}{\case{$\mts_u = \mts_r$.}}
       \begin{structproof}
         \step{3a}{$r$ observes $u$}
           \begin{structproof}
@@ -461,8 +471,7 @@ $o$ in between the updates that the reads observe and subsequent updates.
 
 \begin{lemma}
   \label{lemma:rt-rw-constraint}
-  Consider a schedule $\sigma$ and an object $o \in O$. For all $r \in \reads{\sigma/o}$ and
-  $u \in \updates{\sigma/o}$, $r <_\sigma u \implies r \po u$.
+  For all $r \in \reads{h}$ and $u \in \updates{h}$, $r <_h u \implies r \po u$.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -470,9 +479,9 @@ $o$ in between the updates that the reads observe and subsequent updates.
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-    \step{1}{$q_{r} < q_{u}$.}
+    \step{1}{$\mts_{r} < \mts_{u}$.}
       \begin{structproof}
-        \pf\ By the hypothesis that $r <_\sigma u$ and
+        \pf\ By the hypothesis that $r <_h u$ and
         Lemma~\ref{lemma:update-tag}.
       \end{structproof}
     \qedstep
@@ -486,8 +495,7 @@ $o$ in between the updates that the reads observe and subsequent updates.
 
 \begin{lemma}
   \label{lemma:rt-rr-constraint}
-  Consider a schedule $\sigma$ and an object $o \in O$. For all  $r_1,r_2 \in \reads{\sigma/o}$,
-  $r_1 <_\sigma r_2 \implies r_1 \po r_2$.
+  For all  $r_1,r_2 \in \reads{h}$, $r_1 <_h r_2 \implies r_1 \po r_2$.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -495,22 +503,22 @@ $o$ in between the updates that the reads observe and subsequent updates.
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-    \step{1}{$q_{r_1} \leq q_{r_2}$.}
+    \step{1}{$\mts_{r_1} \leq \mts_{r_2}$.}
       \begin{structproof}
-        \pf\ By the hypothesis that $r_1 <_\sigma r_2$ and
+        \pf\ By the hypothesis that $r_1 <_h r_2$ and
         Lemma~\ref{lemma:read-tag}.
       \end{structproof}
-    \step{2}{\case{$q_{r_1} < q_{r_2}$}}
+    \step{2}{\case{$\mts_{r_1} < \mts_{r_2}$}}
       \begin{structproof}
         \pf\ By the definition of $\po$.
       \end{structproof}
-    \step{3}{\case{$q_{r_1} = q_{r_2}$}}
+    \step{3}{\case{$\mts_{r_1} = \mts_{r_2}$}}
       \begin{structproof}
-        \step{3a}{$resp(r_1) < inv(r_2)$}
+        \step{3a}{$\textit{resp}(r_1) < \textit{inv}(r_2)$}
           \begin{structproof}
-            \pf\ By the hypothesis that $r_1 <_\sigma r_2$.
+            \pf\ By the hypothesis that $r_1 <_h r_2$.
           \end{structproof}
-        \step{3b}{$inv(r_1) < inv(r_2)$}
+        \step{3b}{$\textit{inv}(r_1) < \textit{inv}(r_2)$}
           \begin{structproof}
             \pf\ By \stepref{3a}.
           \end{structproof}
@@ -530,8 +538,8 @@ $o$ in between the updates that the reads observe and subsequent updates.
 
 \begin{lemma}
   \label{lemma:legal}
-  Consider a schedule $\sigma$ and an object $o \in O$. Let $T$ be a total order constructed
-  from a topological sort of $\po$. $T$ is a legal total order of $\ops{\sigma}$.
+  Let $T$ be a total order constructed from a topological sort of $\po$. $T$ is
+  a legal total order of $\ops{h}$.
   \begin{proof}~\\
   \vspace{-3ex}
   \begin{structproof}
@@ -539,19 +547,21 @@ $o$ in between the updates that the reads observe and subsequent updates.
     \beforePfSpace{2ex, 2ex, 1ex}
     \afterPfSpace{2ex, 2ex, 1ex}
     \interStepSpace{0ex}
-    \step{1}{Let $op_{obs} \in \observes{\sigma/o}$ be an operation that
-    observes an update $u \in \updates{\sigma/o}$.}
+    \step{1}{Let $\mathit{op}_{\textit{obs}} \in \observes{h}$ be an operation
+    that observes an update $u \in \updates{h}$.}
       \begin{structproof}
-        \pf\ By the hypothesis that $op_{obs}$ is completed.
+        \pf\ By the hypothesis that $\mathit{op}_{\textit{obs}}$ is completed.
       \end{structproof}
-    \step{2}{\case{$op_{obs} \in \reads{\sigma/o}$.}}
+    \step{2}{\case{$\mathit{op}_{\textit{obs}} \in \reads{h}$.}}
       \begin{structproof}
-        \step{2a}{There is no $u'$ such that $u \po u'\po op_{obs}$.}
+        \step{2a}{There is no $u'$ such that $u \po u'\po
+          \mathit{op}_{\textit{obs}}$.}
           \begin{structproof}
             \pf\ By the assumption of case~\stepref{2} and the definition of
             $\po$.
           \end{structproof}
-        \step{2b}{There is no $u'$ such that $u <_T u' <_T op_{obs}$.}
+        \step{2b}{There is no $u'$ such that $u <_T u' <_T
+          \mathit{op}_{\textit{obs}}$.}
           \begin{structproof}
             \pf\ By $T$ being a topological sort of $\po$ and \stepref{2a}.
           \end{structproof}
@@ -561,22 +571,25 @@ $o$ in between the updates that the reads observe and subsequent updates.
             Definition~\ref{def:spec}.
           \end{structproof}
       \end{structproof}
-    \step{3}{\case{$op_{obs} \in \rmws{\sigma/o}$.}}
+    \step{3}{\case{$\mathit{op}_{\textit{obs}} \in \rmws{h}$.}}
       \begin{structproof}
-        \step{3a}{$q_{op_{obs}} = (q_u.ts, q_u.id, q_u.rmwc + 1)$.}
+        \step{3a}{$\mts_{\mathit{op}_{\textit{obs}}} = (\mts_u.\mathit{ts},
+          \mts_u.\mathit{id}, \mts_u.\mathit{rmwc} + 1)$.}
           \begin{structproof}
             \pf\ By Property~\ref{prop:assignment}.
           \end{structproof}
-        \step{3b}{\sassume{$\exists u' \in \updates{\sigma/o}$ with \timestamp{}
-          $q_{u'}$ such that $u \po u' \po op_{obs}$.} \prove{False.}}
+        \step{3b}{\sassume{$\exists u' \in \updates{h}$ with \timestamp{}
+          $\mts_{u'}$ such that $u \po u' \po \mathit{op}_{\textit{obs}}$.}
+          \prove{False.}}
           \begin{structproof}
-            \step{3ba}{$q_u < q_{u'} < q_{op_{obs}}$.}
+            \step{3ba}{$\mts_u < \mts_{u'} < \mts_{\mathit{op}_{\textit{obs}}}$.}
               \begin{structproof}
                 \pf\ By assumption \stepref{3b} and the definition of $\po$.
               \end{structproof}
-            \step{3bb}{\case{$q_u.ts < q_{u'}.ts$}}
+            \step{3bb}{\case{$\mts_u.\mathit{ts} < \mts_{u'}.\mathit{ts}$}}
               \begin{structproof}
-                \step{3bba}{$q_{op_{obs}}.ts < q_{u'}.ts$.}
+                \step{3bba}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{ts} <
+                  \mts_{u'}.\mathit{ts}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bb} and
                       \stepref{3a}.
@@ -586,10 +599,13 @@ $o$ in between the updates that the reads observe and subsequent updates.
                     \pf\ By \stepref{3bba} and \stepref{3ba}.
                   \end{structproof}
               \end{structproof}
-            \step{3bc}{\case{$q_u.ts = q_{u'}.ts$ and $q_u.id < q_{u'}.id$.}}
+            \step{3bc}{\case{$\mts_u.\mathit{ts} = \mts_{u'}.\mathit{ts}$ and
+              $\mts_u.id < \mts_{u'}.\mathit{id}$.}}
               \begin{structproof}
-                \step{3bca}{$q_{op_{obs}}.ts = q_{u'}.ts$ and
-                  $q_{op_{obs}}.id < q_{u'}.id$.}
+                \step{3bca}{$\mts_{op_{obs}}.\mathit{ts} =
+                  \mts_{u'}.\mathit{ts}$ and
+                  $\mts_{\mathit{op}_\textit{obs}}.\mathit{id} <
+                  \mts_{u'}.\mathit{id}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bc} and
                       \stepref{3a}.
@@ -599,39 +615,46 @@ $o$ in between the updates that the reads observe and subsequent updates.
                     \pf\ By \stepref{3bca} and \stepref{3ba}.
                   \end{structproof}
               \end{structproof}
-            \step{3bd}{\case{$q_{u}.ts = q_{u'}.ts$, $q_{u}.id = q_{u'}.id$, and
-            $q_u.rmwc < q_{u'}.rmwc$.}}
+            \step{3bd}{\case{$\mts_{u}.\mathit{ts} = \mts_{u'}.\mathit{ts}$,
+            $\mts_{u}.\mathit{id} = \mts_{u'}.\mathit{id}$, and
+            $\mts_u.\mathit{rmwc} < \mts_{u'}.\mathit{rmwc}$.}}
               \begin{structproof}
-                \step{3bda}{$q_{op_{obs}}.ts = q_{u'}.ts$ and
-                  $q_{op_{obs}}.id = q_{u'}.id$.}
+                \step{3bda}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{ts} =
+                  \mts_{u'}.\mathit{ts}$ and
+                  $\mts_{\mathit{op}_{\textit{obs}}}.\mathit{id} =
+                  \mts_{u'}.\mathit{id}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bd} and
                       \stepref{3a}.
                   \end{structproof}
-                \step{3bdb}{$q_{op_{obs}}.rmwc = q_u.rmwc + 1 \leq q_{u'}.rmwc$.}
+                \step{3bdb}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc} =
+                  \mts_u.\mathit{rmwc} + 1 \leq \mts_{u'}.\mathit{rmwc}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bd} and \stepref{3a}
                       and that the $rmwc$ component of a \timestamp{} is a natural
                       number.
                   \end{structproof}
-                \step{3bdc}{\case{$u' \in \writes{\sigma/o}$}}
+                \step{3bdc}{\case{$u' \in \writes{h}$}}
                   \begin{structproof}
-                    \step{3bdca}{$q_{u'}.rmwc = 0$}
+                    \step{3bdca}{$\mts_{u'}.\mathit{rmwc} = 0$}
                       \begin{structproof}
-                        \pf\ By the assignment of a \timestamp to a write.
+                        \pf\ By the assignment of a \timestamp{} to a write.
                       \end{structproof}
                     \qedstep
                       \begin{structproof}
                         \pf\ By \stepref{3bdca} and \stepref{3bdb}.
                       \end{structproof}
                   \end{structproof}
-                \step{3bdd}{\case{$u' \in \rmws{\sigma/o}$}}
+                \step{3bdd}{\case{$u' \in \rmws{h}$}}
                   \begin{structproof}
-                    \step{3bdda}{$q_{op_{obs}}.rmwc \neq q_{u'}.rmwc$.}
+                    \step{3bdda}{
+                      $\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc} \neq
+                      \mts_{u'}.\mathit{rmwc}$.}
                       \begin{structproof}
                         \pf\ By \stepref{3bda} and Property~\ref{prop:uniqueness}.
                       \end{structproof}
-                    \step{3bddb}{$q_{op_{obs}}.rmwc < q_{u'}.rmwc$.}
+                    \step{3bddb}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc}
+                      < \mts_{u'}.\mathit{rmwc}$.}
                       \begin{structproof}
                         \pf\ By \stepref{3bdda} and \stepref{3bdb}.
                       \end{structproof}
@@ -648,7 +671,7 @@ $o$ in between the updates that the reads observe and subsequent updates.
           \end{structproof}
       \qedstep
           \begin{structproof}
-            \pf\ By \stepref{3b}, the definition of \emph{legal}, and
+            \pf\ By \stepref{3b}, the definition of legal, and
             Definition~\ref{def:spec}.
           \end{structproof}
       \end{structproof}
@@ -664,22 +687,46 @@ $o$ in between the updates that the reads observe and subsequent updates.
 \begin{theorem}
   \label{thm:linearizability}
   The system implements a shared object with linearizability.
-  \begin{proof}
-    Consider an execution $e$ with history $H$. Let $H'$ be $H$ with a response
-    for each pending invocation appended to $H$.
-
-    Let $T$ be a topological sort of $\po$. Lemma~\ref{lemma:legal} implies that $T$ is a legal
-    total order. There are four cases:
-    \begin{enumerate}
-      \item If $op_1,op_2\in\updates{\sigma/o}$, Lemma~\ref{lemma:rt-ww-constraint} implies that
-        $op_1 <_T op_2$.
-      \item If $op_1\in\updates{\sigma/o}$ and $op_2\in\reads{\sigma/o}$,
-        Lemma~\ref{lemma:rt-wr-constraint} implies that $op_1 <_T op_2$.
-      \item If $op_1\in\reads{\sigma/o}$ and $op_2\in\updates{\sigma/o}$,
-        Lemma~\ref{lemma:rt-rw-constraint} implies that $op_1 <_T op_2$.
-      \item If $op_1,op_2\in\reads{\sigma/o}$, Lemma~\ref{lemma:rt-rr-constraint} implies that
-        $op_1 <_T op_2$.
-    \end{enumerate}
+  \begin{proof}~\\
+  \vspace{-3ex}
+  \begin{structproof}
+    \beforePfSpace{2ex, 2ex, 1ex}
+    \afterPfSpace{2ex, 2ex, 1ex}
+    \interStepSpace{0ex}
+    \pflongnumbers
+    \step{1}{Consider a partial execution $e$ with history $h$.}
+    \step{2}{Let $h'$ be $h$ with a response for each pending operation in
+      $\updates{h}$appended to $h$.}
+    \step{3}{Let $T$ be a topological sort of $\po$ on
+      $\ops{\textit{complete}(h')}$.}
+    \step{4}{$T$ is a legal total order on $\ops{\textit{complete}(h')}$.}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:legal}.
+      \end{structproof}
+    \step{5}{\case{$\mathit{op}_1,\mathit{op}_2 \in \updates{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-ww-constraint}.
+      \end{structproof}
+    \step{6}{\case{$\mathit{op}_1 \in \updates{h}$ and $\mathit{op}_2 \in
+        \reads{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-wr-constraint}.
+      \end{structproof}
+    \step{7}{\case{$\mathit{op}_1 \in \reads{h}$ and $\mathit{op}_2 \in
+        \updates{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-rw-constraint}.
+      \end{structproof}
+    \step{8}{\case{$\mathit{op}_1,\mathit{op}_2 \in \reads{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-rr-constraint}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{5}, \stepref{6}, \stepref{7}, and \stepref{8}.
+      \end{structproof}
+  \end{structproof}
+  \vspace{-4ex}
   \end{proof}
 \end{theorem}
 
