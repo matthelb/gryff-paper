@@ -2,14 +2,31 @@
 \label{appendix:correctness}
 
 \newcommand{\po}{<_{\psi}}
+\newenvironment{lamportproof}{
+	\begin{proof}~\\
+  \vspace{-3ex}
+  \begin{structproof}
+	\beforePfSpace{2ex, 2ex, 1ex}
+  \afterPfSpace{2ex, 2ex, 1ex}
+  \interStepSpace{0ex}
+  \pflongnumbers
+  }{ 
+  \end{structproof}
+  \vspace{-4ex}
+  \end{proof}
+}
 
 We begin with some definitions that are useful for analyzing the system.
 
-A \emph{quorum system} $\mathcal{Q}
-\subseteq \mathcal{P}(R)$ over $R$ is a set of subsets of $R$ with the
-\emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathcal{Q}$,
-$Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
-replicas in a particular quorum system and the size of such a set.
+A \emph{quorum system} $\mathcal{Q} \subseteq \mathcal{P}(R)$ over $R$ is a set
+of subsets of $R$ with the \emph{quorum intersection property}: for all $Q_1,Q_2
+\in \mathcal{Q}$, $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to
+mean a set of replicas in a particular quorum system and the size of such a set.
+
+In our liveness proofs, we assume that there are $n = 2f + 1$ replicas and that
+up to $f$ replicas may fail in an execution. Thus, we assume the use of the 
+majority quorum system $\mathcal{Q}_{\textit{maj}}$ such that $\forall Q \in
+\mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
 
 The following proofs consider any execution $e$ of the distributed algorithm specified
 by the pseudocode from Appendix~\ref{appendix:protocol} with history $h$.
@@ -79,13 +96,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
 \begin{lemma}
   \label{lemma:monotonic}
   $\forall r \in R, \mts_r$ monotonically increases.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
-    \pflongnumbers
+  \begin{lamportproof}
     \step{2a}{$\mts_r$ is only modified via the $\textsc{Apply}$ function.}
       \begin{structproof}
         \pf\ By the fact that, out of all of the replica pseudocode, the
@@ -96,9 +107,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
       \begin{structproof}
         \pf\ By Lemma~\ref{lemma:apply} and \stepref{2a}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+	\end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
@@ -106,13 +115,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   If an operation $\mathit{op} \in \ops{h}$ is complete, then after
   $\textit{resp}(\mathit{op})$ there exists a $Q \in \mathcal{Q}$ such that
   $\forall r \in Q \ldotp \mts_r \geq \mts_{\mathit{op}}$.
-  \begin{proof}~\newline
-  \vspace{-3ex}
-  \begin{structproof}
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
-    \pflongnumbers
+  \begin{lamportproof}
     \step{3}{\case{$\mathit{op} \in \writes{h}$}}
       \begin{structproof}
         \step{3a}{Let $Q \in \mathcal{Q}$ be the quorum from which the coordinator
@@ -223,9 +226,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
       \begin{structproof}
         \pf\ By \stepref{3}, \stepref{4}, and \stepref{5}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
@@ -233,13 +234,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   For all operations $\mathit{op} \in \ops{h}$ and updates $u \in \updates{h}$,
   $\mathit{op} <_h u \implies
   \mts_{\mathit{op}} < \mts_u$.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \pflongnumbers
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
+  \begin{lamportproof}
     \step{1}{Let $Q_{\mathit{op}} \in \mathcal{Q}$ be a quorum such that
       $\forall r \in Q_{\mathit{op}} \ldotp \mts_r \geq \mts_{\mathit{op}}$ when
       $u$ is invoked.}
@@ -297,22 +292,14 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
       \begin{structproof}
         \pf\ By \stepref{2} and \stepref{3}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
   \label{lemma:read-tag}
   For all operations $\mathit{op} \in \ops{h}$ and update $r \in \reads{h}$,
   $\mathit{op} <_h r \implies \mts_{\mathit{op}} \leq \mts_r$.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \pflongnumbers
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
+  \begin{lamportproof}
     \step{1}{Let $u$ be the update that $r$ observes.}
       \begin{structproof}
         \pf\ By the hypothesis that $r$ is complete and
@@ -382,9 +369,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
       \begin{structproof}
         \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \noindent We define the relation $\po$ on $\ops{h}$ as follows:
@@ -408,13 +393,7 @@ between the updates that the reads observe and subsequent updates.
 \begin{lemma}
   \label{lemma:rt-ww-constraint}
   For all $u_1,u_2 \in \updates{h}$, $u_1 <_h u_2 \implies u_1 \po u_2$.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \pflongnumbers
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
+  \begin{lamportproof}
     \step{1}{$\mts_{u_1} < \mts_{u_2}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $u_1 <_h u_2$ and
@@ -424,21 +403,13 @@ between the updates that the reads observe and subsequent updates.
       \begin{structproof}
         \pf\ By \stepref{1} and the definition of $\po$.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
   \label{lemma:rt-wr-constraint}
   For all $u \in \updates{h}$ and $r \in \reads{h}$, $u <_h r \implies u \po r$.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \pflongnumbers
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
+  \begin{lamportproof}
     \step{1}{$\mts_{u} \leq \mts_{r}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $u <_h r$ and
@@ -464,21 +435,13 @@ between the updates that the reads observe and subsequent updates.
       \begin{structproof}
         \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
   \label{lemma:rt-rw-constraint}
   For all $r \in \reads{h}$ and $u \in \updates{h}$, $r <_h u \implies r \po u$.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \pflongnumbers
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
+  \begin{lamportproof}
     \step{1}{$\mts_{r} < \mts_{u}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $r <_h u$ and
@@ -488,21 +451,13 @@ between the updates that the reads observe and subsequent updates.
       \begin{structproof}
         \pf\ By \stepref{1} and the definition of $\po$.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
   \label{lemma:rt-rr-constraint}
   For all  $r_1,r_2 \in \reads{h}$, $r_1 <_h r_2 \implies r_1 \po r_2$.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \pflongnumbers
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
+  \begin{lamportproof}
     \step{1}{$\mts_{r_1} \leq \mts_{r_2}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $r_1 <_h r_2$ and
@@ -531,22 +486,14 @@ between the updates that the reads observe and subsequent updates.
       \begin{structproof}
         \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
   \label{lemma:legal}
   Let $T$ be a total order constructed from a topological sort of $\po$. $T$ is
   a legal total order of $\ops{h}$.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \pflongnumbers
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
+  \begin{lamportproof}
     \step{1}{Let $\mathit{op}_{\textit{obs}} \in \observes{h}$ be an operation
     that observes an update $u \in \updates{h}$.}
       \begin{structproof}
@@ -679,21 +626,13 @@ between the updates that the reads observe and subsequent updates.
       \begin{structproof}
         \pf\ By \stepref{2} and \stepref{3}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{theorem}
   \label{thm:linearizability}
   The system implements a shared object with linearizability.
-  \begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-    \beforePfSpace{2ex, 2ex, 1ex}
-    \afterPfSpace{2ex, 2ex, 1ex}
-    \interStepSpace{0ex}
-    \pflongnumbers
+  \begin{lamportproof}
     \step{1}{Consider a partial execution $e$ with history $h$.}
     \step{2}{Let $h'$ be $h$ with a response for each pending operation in
       $\updates{h}$appended to $h$.}
@@ -725,9 +664,7 @@ between the updates that the reads observe and subsequent updates.
       \begin{structproof}
         \pf\ By \stepref{5}, \stepref{6}, \stepref{7}, and \stepref{8}.
       \end{structproof}
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+  \end{lamportproof}
 \end{theorem}
 
 \begin{corollary}
@@ -739,8 +676,91 @@ between the updates that the reads observe and subsequent updates.
 
 \begin{theorem}
   The system provides read/write wait-freedom.
+  \begin{lamportproof}
+    \step{1}{Let $\mathit{op}$ be an operation in $\reads{h} \cup \writes{h}$.}
+    \step{2}{The coordinator of $\mathit{op}$ is correct.}
+      \begin{structproof}
+        \pf\ By the definition of a coordinator of a read or write operation.
+      \end{structproof}
+    \step{3}{$|\textit{alive}(e, R)| \geq f + 1$}
+      \begin{structproof}
+        \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
+          in any execution.
+      \end{structproof}
+    \step{4}{\case{$\mathit{op} \in \reads{h}$}}
+      \begin{structproof}
+        \step{30}{The coordinator sends a \textit{Read1} message for $\mathit{op}$ to every replica $r \in R$.}
+          \begin{structproof}
+            \pf\ By \stepref{2} and Line~\ref{lst:line:send-read1} of Algorithm~\ref{alg:read-write-appendix}.
+          \end{structproof}
+        \step{3a}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Read1} message for $\mathit{op}$.}
+          \begin{structproof}
+            \pf\ By \stepref{30} and the assumption that the network
+              guarantees eventual reliable message delivery.
+          \end{structproof}
+        \step{3b}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Read1Reply} message
+          for $\mathit{op}$ to the coordinator.}
+          \begin{structproof}
+            \pf\ By \stepref{3a}, the assumption that $r \in \textit{alive}(e, R)$,
+              and that the message handler for a \textit{Read1} message contains
+              no blocking instructions or conditional branches.
+          \end{structproof}
+        \step{3c}{The coordinator delivers a \textit{Read1Reply} message from a
+          quorum $Q \in \mathcal{Q}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3}, \stepref{3b}, the assumption that the network guarantees
+            eventual reliable message delivery, and the assumption
+            that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+          \end{structproof}
+        \step{3d}{\case{$\forall r \in Q \ldotp g_r = g_\textit{max}$}}
+          \begin{structproof}
+            \pf\ By the assumption of the case and that the coordinator generates
+              $\textit{resp}(\mathit{op})$ when this assumption holds (Lines~\ref{lst:line:fast-read-condition}
+                and~\ref{lst:line:fast-read-condition-response} of Algorithm~\ref{alg:read-write-appendix}).
+          \end{structproof}
+        \step{3e}{\case{$\exists r \in Q : g_r \neq g_\textit{max}$}}
+          \begin{structproof}
+            \step{3e0}{The coordinator sends a \textit{Read2} message for $\mathit{op}$ to every replica $r \in R$.}
+              \begin{structproof}
+                \pf\ By \stepref{2}, the assumption of the case, and Line~\ref{lst:line:send-read2} of Algorithm~\ref{alg:read-write-appendix}.
+              \end{structproof}
+            \step{3ea}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Read2} message for $\mathit{op}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3e0} and the assumption that the network guarantees
+                  eventual reliable message delivery.
+              \end{structproof}
+            \step{3eb}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Read2Reply} message
+              for $\mathit{op}$ to the coordinator.}
+              \begin{structproof}
+                \pf\ By \stepref{3ea}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and that the message handler for a \textit{Read2} message contains
+                  no blocking instructions or conditional branches on sending a reply.
+              \end{structproof}
+            \step{3ec}{The coordinator delivers a \textit{Read2Reply} message from a
+              quorum $Q \in \mathcal{Q}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3}, \stepref{3eb}, the assumption that the network guarantees
+                eventual reliable message delivery, and the assumption
+                that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By \stepref{3ec} and the fact that the coordinator
+                  generates a $\textit{resp}(\mathit{op})$ after receiving a
+                  quorum of \textit{Read2Reply} messages.
+              \end{structproof}
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{3c}, \stepref{3d}, and \stepref{3e}.
+          \end{structproof}
+      \end{structproof}
+    \step{3}{\case{$\mathit{op} \in \writes{h}$}}
+  \end{lamportproof}
 \end{theorem}
 
 \begin{theorem}
   The system provides rmw wait-freedom with partial synchrony.
+  \begin{lamportproof}
+  \end{lamportproof}
 \end{theorem}
