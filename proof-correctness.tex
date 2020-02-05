@@ -675,28 +675,29 @@ between the updates that the reads observe and subsequent updates.
 \end{corollary}
 
 \begin{theorem}
-  The system provides read/write wait-freedom.
+  The system provides read wait-freedom.
   \begin{lamportproof}
-    \step{1}{Let $\mathit{op}$ be an operation in $\reads{h} \cup \writes{h}$.}
+    \step{1}{Let $\mathit{op}$ be an operation in $\reads{h}$.}
     \step{2}{The coordinator of $\mathit{op}$ is correct.}
       \begin{structproof}
-        \pf\ By the definition of a coordinator of a read or write operation.
+        \pf\ By the definition of a coordinator of a read and
+          by the hypothesis that $\textit{process}(\textit{inv}(\mathit{op})) \in
+          \textit{alive}(e,P)$.
       \end{structproof}
     \step{3}{$|\textit{alive}(e, R)| \geq f + 1$}
       \begin{structproof}
         \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
           in any execution.
       \end{structproof}
-    \step{4}{\case{$\mathit{op} \in \reads{h}$}}
-      \begin{structproof}
         \step{30}{The coordinator sends a \textit{Read1} message for $\mathit{op}$ to every replica $r \in R$.}
           \begin{structproof}
             \pf\ By \stepref{2} and Line~\ref{lst:line:send-read1} of Algorithm~\ref{alg:read-write-appendix}.
           \end{structproof}
         \step{3a}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Read1} message for $\mathit{op}$.}
           \begin{structproof}
-            \pf\ By \stepref{30} and the assumption that the network
-              guarantees eventual reliable message delivery.
+            \pf\ By \stepref{30}, the assumption that $r \in \textit{alive}(e, R)$,
+              and the assumption that the network guarantees eventual reliable
+              message delivery.
           \end{structproof}
         \step{3b}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Read1Reply} message
           for $\mathit{op}$ to the coordinator.}
@@ -705,7 +706,7 @@ between the updates that the reads observe and subsequent updates.
               and that the message handler for a \textit{Read1} message contains
               no blocking instructions or conditional branches.
           \end{structproof}
-        \step{3c}{The coordinator delivers a \textit{Read1Reply} message from a
+        \step{3c}{The coordinator delivers \textit{Read1Reply} messages from a
           quorum $Q \in \mathcal{Q}$.}
           \begin{structproof}
             \pf\ By \stepref{3}, \stepref{3b}, the assumption that the network guarantees
@@ -726,8 +727,9 @@ between the updates that the reads observe and subsequent updates.
               \end{structproof}
             \step{3ea}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Read2} message for $\mathit{op}$.}
               \begin{structproof}
-                \pf\ By \stepref{3e0} and the assumption that the network guarantees
-                  eventual reliable message delivery.
+                \pf\ By \stepref{3e0}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and the assumption that the network guarantees eventual reliable
+                  message delivery.
               \end{structproof}
             \step{3eb}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Read2Reply} message
               for $\mathit{op}$ to the coordinator.}
@@ -736,7 +738,7 @@ between the updates that the reads observe and subsequent updates.
                   and that the message handler for a \textit{Read2} message contains
                   no blocking instructions or conditional branches on sending a reply.
               \end{structproof}
-            \step{3ec}{The coordinator delivers a \textit{Read2Reply} message from a
+            \step{3ec}{The coordinator delivers \textit{Read2Reply} messages from a
               quorum $Q \in \mathcal{Q}$.}
               \begin{structproof}
                 \pf\ By \stepref{3}, \stepref{3eb}, the assumption that the network guarantees
@@ -754,8 +756,78 @@ between the updates that the reads observe and subsequent updates.
           \begin{structproof}
             \pf\ By \stepref{3c}, \stepref{3d}, and \stepref{3e}.
           \end{structproof}
+  \end{lamportproof}
+\end{theorem}
+
+\begin{theorem}
+  The system provides write wait-freedom.
+  \begin{lamportproof}
+    \step{1}{Let $\mathit{op}$ be an operation in $\writes{h}$.}
+    \step{2}{The coordinator of $\mathit{op}$ is correct.}
+      \begin{structproof}
+        \pf\ By the definition of a coordinator of a write and
+          by the hypothesis that $\textit{process}(\textit{inv}(\mathit{op})) \in
+          \textit{alive}(e,P)$.
       \end{structproof}
-    \step{3}{\case{$\mathit{op} \in \writes{h}$}}
+    \step{3}{$|\textit{alive}(e, R)| \geq f + 1$}
+      \begin{structproof}
+        \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
+          in any execution.
+      \end{structproof}
+        \step{30}{The coordinator sends a \textit{Write1} message for $\mathit{op}$ to every replica $r \in R$.}
+          \begin{structproof}
+            \pf\ By \stepref{2} and Line~\ref{lst:line:send-write1} of Algorithm~\ref{alg:read-write-appendix}.
+          \end{structproof}
+        \step{3a}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Write1} message for $\mathit{op}$.}
+          \begin{structproof}
+            \pf\ By \stepref{30}, the assumption that $r \in \textit{alive}(e, R)$,
+              and the assumption that the network guarantees eventual reliable
+              message delivery.
+          \end{structproof}
+        \step{3b}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Write1Reply} message
+          for $\mathit{op}$ to the coordinator.}
+          \begin{structproof}
+            \pf\ By \stepref{3a}, the assumption that $r \in \textit{alive}(e, R)$,
+              and that the message handler for a \textit{Write1} message contains
+              no blocking instructions or conditional branches.
+          \end{structproof}
+        \step{3c}{The coordinator delivers \textit{Write1Reply} messages from a
+          quorum $Q \in \mathcal{Q}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3}, \stepref{3b}, the assumption that the network guarantees
+            eventual reliable message delivery, and the assumption
+            that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+          \end{structproof}
+            \step{3e0}{The coordinator sends a \textit{Write2} message for $\mathit{op}$ to every replica $r \in R$.}
+              \begin{structproof}
+                \pf\ By \stepref{2}, the assumption of the case, and Line~\ref{lst:line:send-write2} of Algorithm~\ref{alg:read-write-appendix}.
+              \end{structproof}
+            \step{3ea}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Write2} message for $\mathit{op}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3e0}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and the assumption that the network guarantees eventual reliable
+                  message delivery.
+              \end{structproof}
+            \step{3eb}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Write2Reply} message
+              for $\mathit{op}$ to the coordinator.}
+              \begin{structproof}
+                \pf\ By \stepref{3ea}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and that the message handler for a \textit{Write2} message contains
+                  no blocking instructions or conditional branches on sending a reply.
+              \end{structproof}
+            \step{3ec}{The coordinator delivers \textit{Write2Reply} messages from a
+              quorum $Q \in \mathcal{Q}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3}, \stepref{3eb}, the assumption that the network guarantees
+                eventual reliable message delivery, and the assumption
+                that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By \stepref{3ec} and the fact that the coordinator
+                  generates a $\textit{resp}(\mathit{op})$ after receiving a
+                  quorum of \textit{Write2Reply} messages.
+              \end{structproof}
   \end{lamportproof}
 \end{theorem}
 
