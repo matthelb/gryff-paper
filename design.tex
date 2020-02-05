@@ -281,18 +281,7 @@ not strictly necessary, this helps curb the growth of the $\textit{rmwc}$ field.
 \subsection{Read-Modify-Write Protocol}
 \label{subsec:rmw}
 
-\begin{algorithm}[t]
-  \input{figs/epaxos-coordinate}
-  \label{alg:epaxos-coordinate}
-\end{algorithm}
-\begin{algorithm}[t]
-  \input{figs/epaxos-preaccept}
-  \label{alg:epaxos-preaccept}
-\end{algorithm}
-\begin{algorithm}[t]
-  \input{figs/epaxos-execute}
-  \label{alg:epaxos-execute}
-\end{algorithm}
+\input{figs/rmw-protocol}
 
 \wlcr{IMPORTANT: I think you need to include all the replica-side
   psuedocode as well (alg 9 and 13 in the appendix). It's helpful for
@@ -301,11 +290,12 @@ not strictly necessary, this helps curb the growth of the $\textit{rmwc}$ field.
   understand how EPaxos fits in. }
 
 The rmw protocol is based on EPaxos where each command is a rmw.
-Algorithms~\ref{alg:epaxos-coordinate} and~\ref{alg:epaxos-preaccept} show the
-pseudocode for a rmw coordinator during normal case processing and the pseudocode
-for a replica receiving $\textit{PreAccept}$ messages respectively. The highlighted
-portions of the code show what has been added or modified to canonical EPaxos in
-order to unify it with \sys{}'s read and write protocols.
+Algorithm~\ref{alg:rmw-protocol} shows the pseudocode for a rmw coordinator and
+replica message handling excluding the recovery procedure. We denote by
+$I_\mathit{cmd}$ the set of instances $(j, k)$ of which the local replica is
+aware that interfere with $\mathit{cmd}$. The highlighted portions of the code
+show what has been added or modified to canonical EPaxos in order to unify it
+with \sys{}'s read and write protocols.
 
 In particular, in addition to the dependencies that are normally committed with
 a command in EPaxos, \sys{} adds a base update attributed $\mathit{base}$ that

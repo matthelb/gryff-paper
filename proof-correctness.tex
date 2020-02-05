@@ -28,8 +28,11 @@ up to $f$ replicas may fail in an execution. Thus, we assume the use of the
 majority quorum system $\mathcal{Q}_{\textit{maj}}$ such that $\forall Q \in
 \mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
 
-The following proofs consider any execution $e$ of the distributed algorithm specified
-by the pseudocode from Appendix~\ref{appendix:protocol} with history $h$.
+The following proofs consider any execution $e$ with history $h$ of the
+distributed algorithm specified by the pseudocode in
+Algorithms~\ref{alg:read-write-protocol} and~\ref{alg:rmw-protocol} in the main
+body of the paper and Algorithm~\ref{alg:rmw-recovery-protocol} in
+this Appendix.
 
 We assume that each $u \in \updates{h}$ writes a unique value to the shared object
 such that following relation is well-defined. It is easy to see how the protocols
@@ -48,10 +51,10 @@ unique.
   The \emph{\timestamp{} $\mts_{\mathit{op}}$ assigned to an operation}
   $\mathit{op} \in \ops{h}$ is:
   \begin{itemize}
-    \item If $op\in \writes{\sigma}$, $\mts_{\mathit{op}}$ is the \timestamp{} determined on
-    Line \ref{lst:line:write-tag} of Algorithm~\ref{alg:write-client}.
-    \item If $op\in \rmws{\sigma}$, $\mts_{\mathit{op}}$ is the \timestamp{} determined by Property~\ref{prop:assignment}.
-    \item{If $op\in \reads{\sigma}$, $\mts_{\mathit{op}}$ is the \timestamp{} $\mts_u$ assigned to the update $u$
+    \item If $op\in \writes{h}$, $\mts_{\mathit{op}}$ is the \timestamp{} determined on
+    Line~\ref{lst:line:write-tag} of Algorithm~\ref{alg:read-write-protocol}.
+    \item If $op\in \rmws{h}$, $\mts_{\mathit{op}}$ is the \timestamp{} determined by Property~\ref{prop:assignment}.
+    \item{If $op\in \reads{h}$, $\mts_{\mathit{op}}$ is the \timestamp{} $\mts_u$ assigned to the update $u$
     that $\mathit{op}$ observes.}
   \end{itemize}
 \end{definition}
@@ -95,7 +98,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   instruction, $\mts_r \geq \mts$.
   \begin{proof}
     By the condition on Line~\ref{lst:line:tag-monotonic-increase-check} of
-    Algorithm~\ref{alg:replica-apply}.
+    Algorithm~\ref{alg:read-write-protocol}.
   \end{proof}
 \end{lemma}
 
@@ -105,9 +108,11 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   \begin{lamportproof}
     \step{2a}{$\mts_r$ is only modified via the $\textsc{Apply}$ function.}
       \begin{structproof}
-        \pf\ By the fact that, out of all of the replica pseudocode, the
-        $\textsc{Apply}$ function in Algorithm~\ref{alg:replica-apply} is
-        the only place that $\mts_r$ is assigned a value.
+        \pf\ By the fact that, out of all of the replica pseudocode in
+        Algorithms~\ref{alg:read-write-protocol}, \ref{alg:rmw-protocol}, and
+        \ref{alg:rmw-recovery-protocol}, the $\textsc{Apply}$ function in
+        Algorithm~\ref{alg:read-write-protocol} is the only place that $\mts_r$
+        is assigned a value.
       \end{structproof}
     \qedstep
       \begin{structproof}
@@ -131,7 +136,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
             that the coordinator of $\mathit{op}$ waits to receive
             $\textit{Write2Reply}$ messages from a quorum before completing
             $\mathit{op}$ (Line~\ref{lst:line:write-client-2-wait} of
-            Algorithm~\ref{alg:write-client}).
+            Algorithm~\ref{alg:read-write-protocol}).
           \end{structproof}
         \step{3b}{Each $r \in Q$ received a $\textit{Write2}$ message containing
           $(v,\mts_{\mathit{op}})$ from the coordinator of $\mathit{op}$ where
@@ -149,7 +154,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
             replica sends a $\textit{Write2Reply}$ message after it applies the
             tuple it received in a $\textit{Write2}$ message
             (Line~\ref{lst:line:write-replica-2-apply} of
-            Algorithm~\ref{alg:replica-recv}).
+            Algorithm~\ref{alg:read-write-protocol}).
           \end{structproof}
         \qedstep
           \begin{structproof}
