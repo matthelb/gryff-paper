@@ -1,0 +1,17 @@
+\begin{algorithm*}[t]
+  \begin{multicols}{2}
+    \input{figs/epaxos-coordinate}
+    \vfill\null
+    \columnbreak
+    \When{replica $r \in R$ receives a message $m$ from $c \in R$}{
+      \input{figs/epaxos-preaccept}
+      \input{figs/epaxos-accept}
+      \input{figs/epaxos-commit}
+      \input{figs/epaxos-prepare}
+    }
+    \input{figs/epaxos-execute}
+    \vfill\null
+  \end{multicols}
+  \caption{RMW protocol in \sys{}.}
+  \label{alg:read-coordinator}
+\end{algorithm*}

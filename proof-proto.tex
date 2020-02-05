@@ -1,27 +1,6 @@
 \input{figs/read-write-protocol}
 
-\begin{algorithm}
-  \input{figs/epaxos-coordinate}
-  \label{alg:epaxos-coordinate-appendix}
-\end{algorithm}
+We denote by $I_\mathit{cmd}$ the set of instances $(j, k)$ of which the local
+replica is aware that interfere with $\mathit{cmd}$.
 
-\begin{algorithm}
-  \When{receive $\textit{PreAccept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
-  $\hl{$\textit{base}_\gamma$}$,L.i)$ from $s$}{
-    \input{figs/epaxos-preaccept}
-  }
-  \When{receive $\textit{Accept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
-  $\hl{$\textit{base}_\gamma$}$,L.i)$ from $s$}{
-    \input{figs/epaxos-accept}
-  }
-  \When{receive $\textit{Commit}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
-  $\hl{$\textit{base}_\gamma$}$,L.i)$ from $s$}{
-    \input{figs/epaxos-commit}
-  }
-  \When{receive $\textit{Prepare}(\textit{epoch}.b.Q,L.i)$ from $s$}{
-    \input{figs/epaxos-prepare}
-  }
-  \label{alg:replica-recv}
-  \caption{Replica message handlers.}
-\end{algorithm}
-\newpage
+\input{figs/rmw-protocol}

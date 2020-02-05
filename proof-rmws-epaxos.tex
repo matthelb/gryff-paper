@@ -2,85 +2,135 @@
 \label{sec:rmw-prop-proof}
 
 \begin{lemma}
-  Consider a read-modify-write $rmw$. Every replica assigns the same qstamp to $rmw$.
+  The system provides Property~\ref{prop:freshness}.
+  \begin{lamportproof}
+    Let $\mathit{rmw}$ be an operation in $\rmws{h}$ and $Q \in \mathcal{Q}$
+    be a quorum.
+    \step{1}{$\mathit{rmw}$ committed with attributes that are the union of
+      the attributes computed by each $r \in S$ where $S \supseteq Q'$ for some
+      $Q' \in \mathcal{Q}$.}
+      \begin{structproof}
+        \pf\ By Step 1.1 of the proof of Theorem 4 in the EPaxos technical
+        report and the assumption that the majority quorum system
+        $\mathcal{Q}_\textit{maj}$ is used.
+      \end{structproof}
+    \step{2}{The $\mathit{base}$ attribute of $\mathit{rmw}$ is chosen such that
+      $\mathit{base}.\mts \geq \max_{r \in S} \mts_r \geq \max_{r \in Q'} \mts_r$.}
+    \step{3}{$\mathit{base}.\mts \geq \min_{r \in Q} \mts_r$.}
+      \begin{structproof}
+        \pf\ By \stepref{2} and the Quorum Intersection property
+          ($\max_{r \in Q'} \mts \geq \min_{r \in Q \cap Q'} \mts_r \geq
+          \min_{s \in Q'} \mts_r$).
+      \end{structproof}
+    \step{4}{$\mts_{\mathit{rmw}} > \mathit{base}.\mts$.}
+      \begin{structproof}
+        \pf\ By the assignment in the \textsc{Execute} function.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{3} and \stepref{4}.
+      \end{structproof}
+    %A $rmw$ is assigned a \timestamp{} that is larger than the maximum of its base
+    %$q_{base}$ and the $\textit{prevBaseUpdate[o].q}$ when it was executed. This implies
+    %that $q_{rmw} \geq \min_{s \in Q'} q_s[o]$.
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
-  \label{lemma:rmw-monotonic-tag}
-  Consider two read-modify-writes $rmw_1$ and $rmw_2$ such that $rmw_2$ is executed
-  immediately after $rmw_1$ in the EPaxos execution order. Then $q_{rmw_1} < q_{rmw_2}$.
+  The system provides Property~\ref{prop:propagation}.
+  \begin{lamportproof}
+    Let $\mathit{rmw}$ be an operation in $\rmws{h}$.
+
+    \step{1}{After $\mathit{rmw}$ completes, $\exists Q \in \mathcal{Q}$ such
+    that each $r \in Q$ has executed $\mathit{rmw}$.}
+      \begin{structproof}
+        \pf\ This is true.
+      \end{structproof}
+    \step{2}{Each $r \in Q$ applied $\mts_{\mathit{rmw}}$.}
+      \begin{structproof}
+        \pf\ By \stepref{1} and that a replica applies the \timestamp{} and value of
+          $\mathit{rmw}$ before it sends an \textit{Executed} message to the
+          coordinator.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{2}, Lemma~\ref{lemma:apply}, and Lemma~\ref{lemma:monotonic}.
+      \end{structproof}
+  \end{lamportproof}
 \end{lemma}
 
 \begin{lemma}
-  TUPAQ-EPaxos provides Property~\ref{prop:freshness}.
+  The system provides Property~\ref{prop:uniqueness}.
+  \begin{lamportproof}
+    Let $\mathit{rmw}_1,\mathit{rmw}_2 \in \rmws{h}$, $\mts_{\mathit{rmw}_1}$.
+    \step{1}{Either $\mathit{rmw}_1$ is executed before $\mathit{rmw}_2$ or
+      vice versa.}
+      \begin{structproof}
+        \pf\ By Theorem 4 from the EPaxos technical report, that the logic for
+        determining the $\mathit{deps}$ and $\mathit{seq}$ attributes of a
+        command remains unchanged from EPaxos in the system, and that the logic
+        for determining the execution order of commands remains unchanged from
+        EPaxos in the system.
+      \end{structproof}
+    \step{2}{\case{$\mathit{rmw}_1$ is executed before $\mathit{rmw}_2$.}}
+      \begin{structproof}
+        \step{2a}{$\mts_{\mathit{rmw}_1} < \mts_{\mathit{rmw}_2}$.}
+          \begin{structproof}
+            \step{2aa}{For any two interfering commands $c_1$ and $c_2$, there is a sequence
+            of zero of more interfering commands that are executed in between
+            $c_1$ and $c_2$.}
+            \step{2ab}{Proof by induction on the chain of commands $c_1, ..., c_k$.}
+              \begin{structproof}
+                \step{2aba}{Base case: $\mts_{c_1} < \mts_{c_2}$}
+                  \begin{structproof}
+                    \step{2abaa}{$\mathit{rmw}_1$ was the last operation
+                      executed by $\textsc{Execute}$.}
+                    \step{2abab}{$\mathit{prev}.\mts = \mts_{\mathit{rmw}_1}$.}
+                    \step{2abac}{$\mts_{\mathit{rmw}_2} > \mathit{prev}.\mts$}
+                    \qedstep
+                      \begin{structproof}
+                        \pf\ By \stepref{2abaa}, \stepref{2abab}, and \stepref{2abac}.
+                      \end{structproof}
+                  \end{structproof}
+                \step{2abb}{\assume{$\mts_{c_1} < \mts_{c_i}$}
+                  \prove{$\mts_{c_1} < \mts_{c_{i+1}}$}}
+                  \begin{structproof}
+                    \step{2abba}{$\mathit{rmw}_i$ was the last operation
+                      executed by $\textsc{Execute}$.}
+                    \step{2abbb}{$\mathit{prev}.\mts = \mts_{\mathit{rmw}_i}$.}
+                    \step{2abbc}{$\mts_{\mathit{rmw}_{i+1}} > \mathit{prev}.\mts$}
+                    \qedstep
+                      \begin{structproof}
+                        \pf\ By \stepref{2abba}, \stepref{2abbb}, and \stepref{2abbc}.
+                      \end{structproof}
+                  \end{structproof}
+              \end{structproof}
+          \end{structproof}
+      \qedstep
+        \begin{structproof}
+          \pf\ By \stepref{2a}.
+        \end{structproof}
+      \end{structproof}
+    \step{3}{\case{$\mathit{rmw}_2$ is executed before $\mathit{rmw}_1$.}}
+      \begin{structproof}
+        \pf\ By symmetry with case \stepref{2}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  The system provides Property~\ref{prop:assignment}.
   \begin{proof}
-    We use step 1.1 from Theorem 4 of the EPaxos technical report: the attributes
-    with which a command $c$ is committed are the union of at least
-    $\lfloor\frac{n}{2}\rfloor + 1$ sets of attributes computed by as many replicas.
-    Similar to how the $seq$ attribute of a command is chosen, in our modified
-    EPaxos, the base update of a read-modify-write is chosen as the value-qstamp
-    pair with the largest qstamp.
-
-    Let $Q$ be the quorum of at least $\lfloor\frac{n}{2}\rfloor + 1$ replicas
-    from which the base update of a read-modify-write is computed. Then consider
-    any other quorum $Q'$. By the modifications to EPaxos, the qstamp $q_{base}$
-    of the base update for $rmw$ is chosen to be $\max_{s\in Q} q_s$ where
-    $q_s$ is the qstamp from replica $s$ that is used in the computation and
-    $q_s \geq q_s[o]$ when $rmw$ was invoked.
-    Thus, $\max_{s\in Q} q_s \geq \max_{s\in Q} q_s[o]$. 
-    Further, $\max_{s\in Q} q_s[o] \geq \min_{s\in Q\cap Q'} q_s[o] \geq
-    \min_{s\in Q'} q_s[o]$. This implies that $q_{base} \geq \min_{s\in Q'} q_s[o]$
-    for any quorum $Q'$.
-
-    A $rmw$ is assigned a \timestamp{} that is larger than the maximum of its base
-    $q_{base}$ and the $\textit{prevBaseUpdate[o].q}$ when it was executed. This implies
-    that $q_{rmw} \geq \min_{s \in Q'} q_s[o]$.
-  \end{proof}
-\end{lemma}
-
-\begin{lemma}
-  TUPAQ-EPaxos provides Property~\ref{prop:propagation}.
-  \begin{proof}
-    A read-modify-write $rmw$ only completes when every replica in some quorum
-    $Q\in\mathcal{Q}$ has executed it. In executing a $rmw$, a replica $s$ applies
-    the tag $q_{rmw}$ of the $rmw$ by overwriting its tag $q_s[o]$ for the
-    targeted object $o$ if $q_{rmw}$ is greater than $q_s[o]$. This implies
-    that every replica in $Q$ will have a tag greater than or equal to $q_{rmw}$
-    when $rmw$ completes.
-  \end{proof}
-\end{lemma}
-
-\begin{lemma}
-  TUPAQ-EPaxos provides Property~\ref{prop:uniqueness}.
-  \begin{proof}
-    Execution consistency implies that either $rmw_1$ is executed before $rmw_2$
-    or $rmw_2$ is executed before $rmw_1$. Without loss of generality, assume the former.
-
-    Let $rmw'_1 = rmw_1$, $rmw'_n = rmw_2$, and $rmw'_2, rmw'_3,...rmw'_{n-1}$ be the
-    sequence of zero or more read-modify-writes to $o$ that are executed serially
-    between $rmw'_1$ and $rmw'_n$. We prove the thesis by induction.
-
-    Base case: $q_{rmw'_1} < q_{rmw'_2}$. Since $rmw'_2$ is executed immediately
-    after $rmw'_1$, the base update for $rmw'_2$ is chosen as the value with
-    the larger qstamp between $q_{rmw'_1}$ and $rmw'_2$'s committed base update
-    $q_{base}$. If $q_{rmw'_1} > q_{base}$, then the qstamp assigned to
-    $rmw'_2$ is $q_{rmw'_2} = (ts_{rmw'_1}, id_{rmw'_1}, rmwc_{rmw'_1} + 1) > q_{rmw'_1}$.
-    Otherwise, $q_{rmw'_2} = (ts_{base}, id_{base}, rmwc_{base} + 1) > q_{base} > q_{rmw'_1}$.
-    In either case, $q_{rmw'_2} > q_{rmw'_1}$.
-
-    Inductive step: $q_{rmw'_i} < q_{rmw'_{i+1}}$. The proof is the same as
-    the base case.
-
-    The inductive proof implies that $q_{rmw_1} < q_{rmw_2}$, which implies
-    that $q_{rmw_1} \neq q_{rmw_2}$.
-  \end{proof}
-\end{lemma}
-
-\begin{lemma}
-  TUPAQ-EPaxos provides Property~\ref{prop:assignment}.
-  \begin{proof}
-    The modified execution procedure always assigns a qstamp to a $rmw$ with
-    identical $ts$ and $id$ fields and $rmwc$ incremented by exactly one relative
-    to the base update of $rmw$.
+    Let $\mathit{rmw}$ be an operation in $\rmws{h}$.
+    By the definition of $\mathit{rmw}$ observing $u$, $\mts_u$ is the \timestamp{}
+    chosen on Line~\ref{lst:line:?} of Algorithm~\ref{alg:replica-execute}. By
+    the definition of the \timestamp{} assigned to $\mathit{rmw}$, Line~\ref{lst:line:?}
+    of Algorithm~\ref{alg:replica-execute} implies that
+    $\mts_{\mathit{rmw}} = (\mts_u.\mathit{ts}, \mts_u.\mathit{id},
+    \mts_u.\mathit{rmwc} + 1)$.
   \end{proof}
 \end{lemma}

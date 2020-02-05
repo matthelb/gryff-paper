@@ -61,23 +61,29 @@ linearizability.
 
 \begin{property}{(Freshness)}
   \label{prop:freshness}
-  For all quorums $Q \in \mathcal{Q}$, a read-modify-write $rmw$ is assigned a 
-  \timestamp{} $q_{rmw}$ larger than the minimum \timestamp{} in $Q$ when $rmw$ is invoked.
+  Every $\mathit{rmw} \in \rmws{h}$ is assigned a \timestamp{}
+  such that $\forall Q \in \mathcal{Q} \ldotp \mts_{\mathit{rmw}} > \min_{r \in Q} \mts_r$
+  where $\mts_r$ is the \timestamp{} at $r$ when $\mathit{rmw}$ is invoked.
 \end{property}
+
 \begin{property}{(Propagation)}
   \label{prop:propagation}
-  When a read-modfiy-write $rmw$ completes, $\exists Q \in \mathcal{Q}$ such that
-  the \timestamp{} at each replica in $Q$ is greater than or equal to the \timestamp{} $q_{rmw}$
-  assigned to $rmw$.
+  For every $\mathit{rmw} \in \rmws{h}$ there exists a $ Q \in \mathcal{Q}$ such that
+  $\forall r \in Q \ldotp \mts_r \geq \mts_{\mathit{rmw}}$ where $\mts_r$ is the
+  \timestamp{} at $r$ when $\mathit{rmw}$ completes.
 \end{property}
+
 \begin{property}{(Uniqueness)}
   \label{prop:uniqueness}
-  No two read-modify-writes $rmw_1$ and $rmw_2$ are assigned the same \timestamp{}.
+  For all $\mathit{rmw}_1,\mathit{rmw}_2 \in \rmws{h}$, $\mts_{\mathit{rmw}_1}
+  \neq \mts_{\mathit{rmw}_2}$.
 \end{property}
+
 \begin{property}{(Assignment)}
   \label{prop:assignment}
-  A read-modify-write $rmw$ that observes an update $u$ with \timestamp{} $\mts_u = (ts_u, id_u, rmwc_u)$
-  is assigned the \timestamp{} $\mts_{rmw} = (ts_u, id_u, rmwc_u + 1)$.
+  Every $\mathit{rmw} \in \rmws{h}$ is assigned the \timestamp{}
+  $\mts_{\mathit{rmw}} = (\mts_u.\mathit{ts}, \mts_u.\mathit{id},
+  \mts_u.\mathit{rmwc} + 1)$ where $u$ is the update that $\mathit{rmw}$ observes.
 \end{property}
 
 We use these four properties in our proof of correctness (\S\ref{appendix:correctness}),
@@ -831,8 +837,61 @@ between the updates that the reads observe and subsequent updates.
   \end{lamportproof}
 \end{theorem}
 
+\begin{definition}
+  A command $\gamma$ is \emph{committed} at a replica $r \in R$ if the
+  $\mathit{cmds}$ array at $r$ contains an instance with $\gamma$ as the
+  command and $\textbf{committed}$ as the status.
+\end{definition}
+
 \begin{theorem}
-  The system provides rmw wait-freedom with partial synchrony.
+  \label{thm:epaxos-liveness}
+  EPaxos guarantees that every proposed command will eventually be
+  committed by every $r \in \textit{alive}(e, R)$ as long as messages eventually
+  reach their destination before their recipient times out.
+\end{theorem}
+
+\begin{lemma}
+  \label{lemma:execute-commits}
+  Every $r \in \textit{alive}(e, R)$ executes every command that commits.
+\end{lemma}
+
+\begin{theorem}
+  If there is a point in time after which the system is synchronous with upper
+  bound $\Delta$, the system provides rmw wait-freedom.
   \begin{lamportproof}
+    Let $\mathit{op}$ be an operation in $\rmws{h}$.
+    \step{0}{$|\textit{alive}(e, R)| \geq f + 1$}
+      \begin{structproof}
+        \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
+          in any execution.
+      \end{structproof}
+    \step{1}{Every $r \in \textit{alive}(e, R)$ commits an instance containing $\mathit{op}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that there is a finite time $t$ after which all messages are delivered
+        within $\Delta$ time of when they are sent and Theorem~\ref{thm:epaxos-liveness}.
+      \end{structproof}
+    \step{2}{Every $r \in \textit{alive}(e, R)$ executes $\mathit{op}$.}
+      \begin{structproof}
+        \pf\ By \stepref{1} and Lemma~\ref{lemma:execute-commits}.
+      \end{structproof}
+    \step{3}{Every $r \in \textit{alive}(e, R)$ sends an \textit{Executed} message
+      for $\mathit{op}$ to the coordinator.}
+      \begin{structproof}
+        By \stepref{2} and that there are no blocking instructions or conditional
+        branches on sending a \textit{Executed} message in the \textsc{Execute} function.
+      \end{structproof}
+    \step{4}{The coordinator delivers an \textit{Executed} message for $\mathit{op}$
+      from a quorum $Q \in \mathcal{Q}$.}
+      \begin{structproof}
+        \pf\ By \stepref{0}, \stepref{3}, the assumption that the network
+          guarantees eventual reliable message delivery, and the assumption that
+          the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{4} and the fact that the coordinator
+          generates a $\textit{resp}(\mathit{op})$ after receiving a
+          quorum of \textit{Executed} messages.
+      \end{structproof}
   \end{lamportproof}
 \end{theorem}

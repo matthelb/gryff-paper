@@ -1,6 +1,14 @@
 \DontPrintSemicolon
-$v_\textit{modified} \gets \gamma.f(\textit{base}_\gamma.v)$\;
-$q_\textit{modified} \gets (\textit{base}_\gamma.q.ts,\textit{base}_\gamma.q.id,\textit{base}_\gamma.q.\textit{rmwc} + 1)$\;
-$\textsc{Apply}(v_\textit{modified}, q_\textit{modified})$\;
-\textbf{send} $\textit{Executed}(\gamma, \textit{base}_\gamma.v)$ to $s$\;
-\caption{Replica::$\textsc{Execute}(\gamma, \textit{base}_\gamma)$ at replica $R$ for $\gamma$ coordinated by $s$.}
+\Proc(Replica::\textsc{Execute$(j,k)$}){
+$\mathit{ins} \gets \mathit{cmds}[j][k]$\;
+$\mathit{base} \gets \mathit{ins}.\mathit{base}$\;
+\If{$\mathit{ins}.\mathit{base}.\mts < \mathit{prev}.\mts$}{
+  $\mathit{base} \gets \mathit{prev}$\;
+}
+$v' \gets \mathit{ins}.\mathit{cmd}(\mathit{base}.v)$\;
+$\mts' \gets (\textit{base}.\mts.ts, \textit{base}.\mts.\mathit{id},
+  \textit{base}.\mts.\mathit{rmwc} + 1)$\;
+$\mathit{prev} \gets (v', \mts')$\;
+$\textsc{Apply}(v', \mts')$\;
+\textbf{send} $\textit{Executed}(\mathit{base}.v)$ to replica $i$\;
+}
