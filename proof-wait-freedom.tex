@@ -1,0 +1,231 @@
+\section{Proof of Wait-Freedom}
+\label{appendix:wait-freedom}
+
+We are concerned with whether and when a response event is generated for an
+operation.
+\begin{definition}{(Wait-Freedom)}
+  A subset $S \subseteq \ops{h}$ of operations are \emph{wait-free} in a history $h$ with execution $e$ if
+  $\forall \mathit{op} \in S \ldotp \textit{process}(\textit{inv}(\mathit{op}))
+  \in \textit{alive}(e, P) \implies \textit{resp}(\mathit{op}) \in h$.
+\end{definition}
+
+In our liveness proofs, we assume that there are $n = 2f + 1$ replicas and that
+up to $f$ replicas may fail in an execution. Thus, we assume the use of the 
+majority quorum system $\mathcal{Q}_{\textit{maj}}$ such that $\forall Q \in
+\mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
+
+
+\begin{theorem}
+  The system provides read wait-freedom.
+  \begin{lamportproof}
+    \step{1}{Let $\mathit{op}$ be an operation in $\reads{h}$.}
+    \step{2}{The coordinator of $\mathit{op}$ is correct.}
+      \begin{structproof}
+        \pf\ By the definition of a coordinator of a read and
+          by the hypothesis that $\textit{process}(\textit{inv}(\mathit{op})) \in
+          \textit{alive}(e,P)$.
+      \end{structproof}
+    \step{3}{$|\textit{alive}(e, R)| \geq f + 1$}
+      \begin{structproof}
+        \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
+          in any execution.
+      \end{structproof}
+        \step{30}{The coordinator sends a \textit{Read1} message for $\mathit{op}$ to every replica $r \in R$.}
+          \begin{structproof}
+            \pf\ By \stepref{2} and Line~\ref{lst:line:send-read1} of Algorithm~\ref{alg:read-write-appendix}.
+          \end{structproof}
+        \step{3a}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Read1} message for $\mathit{op}$.}
+          \begin{structproof}
+            \pf\ By \stepref{30}, the assumption that $r \in \textit{alive}(e, R)$,
+              and the assumption that the network guarantees eventual reliable
+              message delivery.
+          \end{structproof}
+        \step{3b}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Read1Reply} message
+          for $\mathit{op}$ to the coordinator.}
+          \begin{structproof}
+            \pf\ By \stepref{3a}, the assumption that $r \in \textit{alive}(e, R)$,
+              and that the message handler for a \textit{Read1} message contains
+              no blocking instructions or conditional branches.
+          \end{structproof}
+        \step{3c}{The coordinator delivers \textit{Read1Reply} messages from a
+          quorum $Q \in \mathcal{Q}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3}, \stepref{3b}, the assumption that the network guarantees
+            eventual reliable message delivery, and the assumption
+            that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+          \end{structproof}
+        \step{3d}{\case{$\forall r \in Q \ldotp g_r = g_\textit{max}$}}
+          \begin{structproof}
+            \pf\ By the assumption of the case and that the coordinator generates
+              $\textit{resp}(\mathit{op})$ when this assumption holds (Lines~\ref{lst:line:fast-read-condition}
+                and~\ref{lst:line:fast-read-condition-response} of Algorithm~\ref{alg:read-write-appendix}).
+          \end{structproof}
+        \step{3e}{\case{$\exists r \in Q : g_r \neq g_\textit{max}$}}
+          \begin{structproof}
+            \step{3e0}{The coordinator sends a \textit{Read2} message for $\mathit{op}$ to every replica $r \in R$.}
+              \begin{structproof}
+                \pf\ By \stepref{2}, the assumption of the case, and Line~\ref{lst:line:send-read2} of Algorithm~\ref{alg:read-write-appendix}.
+              \end{structproof}
+            \step{3ea}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Read2} message for $\mathit{op}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3e0}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and the assumption that the network guarantees eventual reliable
+                  message delivery.
+              \end{structproof}
+            \step{3eb}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Read2Reply} message
+              for $\mathit{op}$ to the coordinator.}
+              \begin{structproof}
+                \pf\ By \stepref{3ea}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and that the message handler for a \textit{Read2} message contains
+                  no blocking instructions or conditional branches on sending a reply.
+              \end{structproof}
+            \step{3ec}{The coordinator delivers \textit{Read2Reply} messages from a
+              quorum $Q \in \mathcal{Q}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3}, \stepref{3eb}, the assumption that the network guarantees
+                eventual reliable message delivery, and the assumption
+                that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By \stepref{3ec} and the fact that the coordinator
+                  generates a $\textit{resp}(\mathit{op})$ after receiving a
+                  quorum of \textit{Read2Reply} messages.
+              \end{structproof}
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{3c}, \stepref{3d}, and \stepref{3e}.
+          \end{structproof}
+  \end{lamportproof}
+\end{theorem}
+
+\begin{theorem}
+  The system provides write wait-freedom.
+  \begin{lamportproof}
+    \step{1}{Let $\mathit{op}$ be an operation in $\writes{h}$.}
+    \step{2}{The coordinator of $\mathit{op}$ is correct.}
+      \begin{structproof}
+        \pf\ By the definition of a coordinator of a write and
+          by the hypothesis that $\textit{process}(\textit{inv}(\mathit{op})) \in
+          \textit{alive}(e,P)$.
+      \end{structproof}
+    \step{3}{$|\textit{alive}(e, R)| \geq f + 1$}
+      \begin{structproof}
+        \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
+          in any execution.
+      \end{structproof}
+        \step{30}{The coordinator sends a \textit{Write1} message for $\mathit{op}$ to every replica $r \in R$.}
+          \begin{structproof}
+            \pf\ By \stepref{2} and Line~\ref{lst:line:send-write1} of Algorithm~\ref{alg:read-write-appendix}.
+          \end{structproof}
+        \step{3a}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Write1} message for $\mathit{op}$.}
+          \begin{structproof}
+            \pf\ By \stepref{30}, the assumption that $r \in \textit{alive}(e, R)$,
+              and the assumption that the network guarantees eventual reliable
+              message delivery.
+          \end{structproof}
+        \step{3b}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Write1Reply} message
+          for $\mathit{op}$ to the coordinator.}
+          \begin{structproof}
+            \pf\ By \stepref{3a}, the assumption that $r \in \textit{alive}(e, R)$,
+              and that the message handler for a \textit{Write1} message contains
+              no blocking instructions or conditional branches.
+          \end{structproof}
+        \step{3c}{The coordinator delivers \textit{Write1Reply} messages from a
+          quorum $Q \in \mathcal{Q}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3}, \stepref{3b}, the assumption that the network guarantees
+            eventual reliable message delivery, and the assumption
+            that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+          \end{structproof}
+            \step{3e0}{The coordinator sends a \textit{Write2} message for $\mathit{op}$ to every replica $r \in R$.}
+              \begin{structproof}
+                \pf\ By \stepref{2}, the assumption of the case, and Line~\ref{lst:line:send-write2} of Algorithm~\ref{alg:read-write-appendix}.
+              \end{structproof}
+            \step{3ea}{Each $r \in \textit{alive}(e, R)$ delivers a \textit{Write2} message for $\mathit{op}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3e0}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and the assumption that the network guarantees eventual reliable
+                  message delivery.
+              \end{structproof}
+            \step{3eb}{Each $r \in \textit{alive}(e, R)$ sends a \textit{Write2Reply} message
+              for $\mathit{op}$ to the coordinator.}
+              \begin{structproof}
+                \pf\ By \stepref{3ea}, the assumption that $r \in \textit{alive}(e, R)$,
+                  and that the message handler for a \textit{Write2} message contains
+                  no blocking instructions or conditional branches on sending a reply.
+              \end{structproof}
+            \step{3ec}{The coordinator delivers \textit{Write2Reply} messages from a
+              quorum $Q \in \mathcal{Q}$.}
+              \begin{structproof}
+                \pf\ By \stepref{3}, \stepref{3eb}, the assumption that the network guarantees
+                eventual reliable message delivery, and the assumption
+                that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By \stepref{3ec} and the fact that the coordinator
+                  generates a $\textit{resp}(\mathit{op})$ after receiving a
+                  quorum of \textit{Write2Reply} messages.
+              \end{structproof}
+  \end{lamportproof}
+\end{theorem}
+\begin{definition}
+  A command $\gamma$ is \emph{committed} at a replica $r \in R$ if the
+  $\mathit{cmds}$ array at $r$ contains an instance with $\gamma$ as the
+  command and $\textbf{committed}$ as the status.
+\end{definition}
+
+\begin{theorem}
+  \label{thm:epaxos-liveness}
+  EPaxos guarantees that every proposed command will eventually be
+  committed by every $r \in \textit{alive}(e, R)$ as long as messages eventually
+  reach their destination before their recipient times out.
+\end{theorem}
+
+\begin{lemma}
+  \label{lemma:execute-commits}
+  Every $r \in \textit{alive}(e, R)$ executes every command that commits.
+\end{lemma}
+
+\begin{theorem}
+  If there is a point in time after which the system is synchronous with upper
+  bound $\Delta$, the system provides rmw wait-freedom.
+  \begin{lamportproof}
+    Let $\mathit{op}$ be an operation in $\rmws{h}$.
+    \step{0}{$|\textit{alive}(e, R)| \geq f + 1$}
+      \begin{structproof}
+        \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
+          in any execution.
+      \end{structproof}
+    \step{1}{Every $r \in \textit{alive}(e, R)$ commits an instance containing $\mathit{op}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that there is a finite time $t$ after which all messages are delivered
+        within $\Delta$ time of when they are sent and Theorem~\ref{thm:epaxos-liveness}.
+      \end{structproof}
+    \step{2}{Every $r \in \textit{alive}(e, R)$ executes $\mathit{op}$.}
+      \begin{structproof}
+        \pf\ By \stepref{1} and Lemma~\ref{lemma:execute-commits}.
+      \end{structproof}
+    \step{3}{Every $r \in \textit{alive}(e, R)$ sends an \textit{Executed} message
+      for $\mathit{op}$ to the coordinator.}
+      \begin{structproof}
+        By \stepref{2} and that there are no blocking instructions or conditional
+        branches on sending a \textit{Executed} message in the \textsc{Execute} function.
+      \end{structproof}
+    \step{4}{The coordinator delivers an \textit{Executed} message for $\mathit{op}$
+      from a quorum $Q \in \mathcal{Q}$.}
+      \begin{structproof}
+        \pf\ By \stepref{0}, \stepref{3}, the assumption that the network
+          guarantees eventual reliable message delivery, and the assumption that
+          the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{4} and the fact that the coordinator
+          generates a $\textit{resp}(\mathit{op})$ after receiving a
+          quorum of \textit{Executed} messages.
+      \end{structproof}
+  \end{lamportproof}
+\end{theorem}

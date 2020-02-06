@@ -348,6 +348,20 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\rmws}[1]{\mathit{rmws}(#1)}
 \newcommand{\updates}[1]{\mathit{updates}(#1)}
 \newcommand{\observes}[1]{\mathit{observes}(#1)}
+\newcommand{\po}{<_{\psi}}
+\newenvironment{lamportproof}{
+	\begin{proof}~\\
+  \vspace{-3ex}
+  \begin{structproof}
+	\beforePfSpace{2ex, 2ex, 1ex}
+  \afterPfSpace{2ex, 2ex, 1ex}
+  \interStepSpace{0ex}
+  \pflongnumbers
+  }{ 
+  \end{structproof}
+  \vspace{-4ex}
+  \end{proof}
+}
 
 \setlength{\droptitle}{-4em}
 
