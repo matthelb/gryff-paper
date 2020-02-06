@@ -202,9 +202,6 @@ bookmarksopen = {true}
 \usepackage{bm}
 %\usepackage[blocks,affil-it]{authblk}
 \usepackage{pf2}
-\usepackage{multicol}
-\usepackage{vwcol}  
-\usepackage{varwidth}
 %\usepackage[subtle,wordspacing=normal]{savetrees}
 \frenchspacing %no extra space between sentences
 
@@ -350,18 +347,21 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\observes}[1]{\mathit{observes}(#1)}
 \newcommand{\po}{<_{\psi}}
 \newenvironment{lamportproof}[1][]{
-%	\begin{proof}#1
-%  \vspace{-3ex}
-%  \begin{structproof}
-%	\beforePfSpace{2ex, 2ex, 1ex}
-%  \afterPfSpace{2ex, 2ex, 1ex}
-%  \interStepSpace{0ex}
-%  \pflongnumbers
+	\begin{proof}#1
+  \vspace{-3ex}
+  \begin{structproof}
+	\beforePfSpace{2ex, 2ex, 1ex}
+  \afterPfSpace{2ex, 2ex, 1ex}
+  \interStepSpace{0ex}
+  \pflongnumbers
   }{ 
-%  \end{structproof}
-%  \vspace{-4ex}
-%  \end{proof}
+  \end{structproof}
+  \vspace{-4ex}
+  \end{proof}
 }
+\makeatletter
+\newcommand{\removelatexerror}{\let\@latex@error\@gobble}
+\makeatother
 
 \setlength{\droptitle}{-4em}
 

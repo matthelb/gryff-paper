@@ -1,9 +1,20 @@
-\begin{algorithm*}[t]
-  \begin{multicols}{2}
+\begin{figure*}[t]
+	\begin{minipage}[t]{\columnwidth}
+		\begingroup
+		\removelatexerror
+		\begin{algorithm*}[H]
     \input{figs/read-client}
     \input{figs/write-client}
-    \vfill\null
-    \columnbreak
+		\caption{Read and write coordinator protocols.}
+    \label{alg:read-write-protocol}
+		\end{algorithm*}
+		\endgroup
+	\end{minipage}
+	\hfill
+	\begin{minipage}[t]{\columnwidth}
+		\begingroup
+		\removelatexerror
+		\begin{algorithm*}[H]
     \When{replica $r \in R$ receives a message $m$ from $p \in P$}{
       \input{figs/read-recv}
       \input{figs/read-2-recv}
@@ -11,7 +22,9 @@
       \input{figs/write-2-recv}
     }
     \input{figs/rmw-server-apply}
-  \end{multicols}
-  \caption{Read and write protocols in \sys{}.}
-  \label{alg:read-write-protocol}
-\end{algorithm*}
+		\vspace{1.7\baselineskip}
+		\caption{Read and write replica protocols.}
+		\end{algorithm*}
+		\endgroup
+	\end{minipage}
+\end{figure*}

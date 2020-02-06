@@ -1,8 +1,19 @@
-\begin{algorithm*}[t]
-  \begin{multicols}{2}
+\begin{figure*}[t]
+	\begin{minipage}[t]{\columnwidth}
+		\begingroup
+		\removelatexerror
+		\begin{algorithm*}[H]
     \input{figs/epaxos-coordinate}
-    \vfill\null
-    \columnbreak
+    \caption{RMW coordinator protocol.}
+    \label{alg:rmw-protocol}
+    \end{algorithm*}
+		\endgroup
+	\end{minipage}
+	\hfill
+	\begin{minipage}[t]{\columnwidth}
+		\begingroup
+		\removelatexerror
+		\begin{algorithm*}[H]
     \When{replica $r \in R$ receives a message $m$ from $c \in R$}{
       \input{figs/epaxos-preaccept}
       \input{figs/epaxos-accept}
@@ -10,8 +21,8 @@
       %\input{figs/epaxos-prepare}
     }
     \input{figs/epaxos-execute}
-    \vfill\null
-  \end{multicols}
-  \caption{RMW protocol in \sys{}.}
-  \label{alg:rmw-protocol}
-\end{algorithm*}
+    \caption{RMW replica protocol.}
+    \end{algorithm*}
+		\endgroup
+	\end{minipage}
+\end{figure*}
