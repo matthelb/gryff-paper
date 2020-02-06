@@ -349,18 +349,18 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\updates}[1]{\mathit{updates}(#1)}
 \newcommand{\observes}[1]{\mathit{observes}(#1)}
 \newcommand{\po}{<_{\psi}}
-\newenvironment{lamportproof}{
-	\begin{proof}~\\
-  \vspace{-3ex}
-  \begin{structproof}
-	\beforePfSpace{2ex, 2ex, 1ex}
-  \afterPfSpace{2ex, 2ex, 1ex}
-  \interStepSpace{0ex}
-  \pflongnumbers
+\newenvironment{lamportproof}[1][]{
+%	\begin{proof}#1
+%  \vspace{-3ex}
+%  \begin{structproof}
+%	\beforePfSpace{2ex, 2ex, 1ex}
+%  \afterPfSpace{2ex, 2ex, 1ex}
+%  \interStepSpace{0ex}
+%  \pflongnumbers
   }{ 
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
+%  \end{structproof}
+%  \vspace{-4ex}
+%  \end{proof}
 }
 
 \setlength{\droptitle}{-4em}
@@ -413,4 +413,3 @@ https://doi.org/10.1145/3132747.3132775
 % Local Variables:
 % TeX-command-default: "LaTeX PDF"
 % End:
-

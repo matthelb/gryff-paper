@@ -171,12 +171,6 @@ majority quorum system $\mathcal{Q}_{\textit{maj}}$ such that $\forall Q \in
               \end{structproof}
   \end{lamportproof}
 \end{theorem}
-\begin{definition}
-  A command $\gamma$ is \emph{committed} at a replica $r \in R$ if the
-  $\mathit{cmds}$ array at $r$ contains an instance with $\gamma$ as the
-  command and $\textbf{committed}$ as the status.
-\end{definition}
-
 \begin{theorem}
   \label{thm:epaxos-liveness}
   EPaxos guarantees that every proposed command will eventually be

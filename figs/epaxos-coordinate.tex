@@ -17,14 +17,14 @@
     $\hl{$\mathit{base}_r'$}$)$ from all $r \in F \setminus \{c\}$\; 
   \If{$\forall r_1,r_2 \in F \setminus \{c\}: \mathit{seq}_{r_1}' = \mathit{seq}_{r_2}' \land
     \mathit{deps}_{r_1}' = \mathit{deps}_{r_2}' \land
-    $\hl{$\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{
+    $\hl{$\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{ \label{lst:line:fast-path}
     update my attributes to ones received\;
-    \textbf{goto} \textbf{Commit Phase}\;
+    \textbf{goto} \textbf{Commit Phase}\; \label{lst:line:preaccept-commit}
   }
 \Accept{}
   $\mathit{deps} \gets \cup_{r \in F} \mathit{deps}_r$\;
   $\mathit{seq} \gets \max_{r \in F} \mathit{seq}_r$\;
-  \hl{$\mathit{base} \gets \mathit{base}_r : \forall r' \in F \ldotp \mathit{base}_r.\mts \geq \mathit{base}_{r'}$}\;
+  \hl{$\mathit{base} \gets \mathit{base}_r : \forall r' \in F \ldotp \mathit{base}_r.\mts \geq \mathit{base}_{r'}.\mts$}\; \label{lst:line:accept-base}
   $\mathit{cmds}[\mathit{id}][i] \gets (\mathit{cmd},\mathit{seq}, \mathit{deps},
     $\hl{$\mathit{base}$}$, \textbf{accepted})$\;
   \textbf{send} $\textit{Accept}(\mathit{cmd},\mathit{seq},\mathit{deps},
@@ -35,6 +35,7 @@
     $\hl{$\mathit{base}$}$, \textbf{committed})$\;
   \textbf{send} $\textit{Commit}(\mathit{cmd},\mathit{seq},\mathit{deps},
       $\hl{$\mathit{base}$}$,\mathit{id},i)$ to all $r \in R \setminus \{L\}$\;
-  \hl{\textbf{wait} to receive $\textit{Executed}(v)$ from all $r \in Q' \in \mathcal{Q}$}\;
+      \label{lst:line:send-commit}
+  \hl{\textbf{wait} to receive $\textit{Executed}(v)$ from all $r \in Q' \in \mathcal{Q}$}\; \label{lst:line:wait-executed}
   \Return $v$
 }

@@ -7,8 +7,8 @@ $\mathit{base} \gets \mathit{ins}.\mathit{base}$\;
 }
 $v' \gets \mathit{ins}.\mathit{cmd}(\mathit{base}.v)$\;
 $\mts' \gets (\textit{base}.\mts.ts, \textit{base}.\mts.\mathit{id},
-  \textit{base}.\mts.\mathit{rmwc} + 1)$\;
+  \textit{base}.\mts.\mathit{rmwc} + 1)$\; \label{lst:line:execute-tag}
 $\mathit{prev} \gets (v', \mts')$\;
-$\textsc{Apply}(v', \mts')$\;
+$\textsc{Apply}(v', \mts')$\; \label{lst:line:execute-apply}
 \textbf{send} $\textit{Executed}(\mathit{base}.v)$ to replica $i$\;
 }

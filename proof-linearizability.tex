@@ -2,7 +2,8 @@
 \label{appendix:linearizability}
 
 A \emph{consistency condition} is specified by a particular set of schedules.
-Linearizability~\cite{linearizability:toplas:1990} is one such condition.
+Linearizability~\cite{linearizability:toplas:1990} is a strong consistency
+condition that reduces the complexity of building correct applications.
 
 \begin{definition}[Linearizability]
   \label{def:linearizability}
@@ -11,17 +12,21 @@ Linearizability~\cite{linearizability:toplas:1990} is one such condition.
   \ops{h} \ldotp op_1 <_h op_2 \implies op_1 <_\tau op_2$.
 \end{definition}
 
-Given a particular consistency condition, the safety property with which we are
-concerned is that the system enforces the consistency condition for partial
-executions of all possible executions.
+A property $P$ of a system is said to be \emph{local} if the system as a whole
+satisfies $P$ whenever each individual object satisfies $P$. Linearizability is
+a local property~\cite{linearizability:toplas:1990}.
+
+Given a particular consistency condition, we are interested in whether a system
+enforces the condition for all possible partial executions.
+
 \begin{definition}
-  The system \emph{implements a shared object with consistency condition $C$} if,
-  for every partial execution $e$ of the system, the history $h$ of $e$ can be extended
-  to some history $h'$ such that $complete(h')$ is in $C$.
+  The system \emph{provides consistency condition $C$}
+  if, for every partial execution $e$ of the system, the history $h$ of $e$ can
+  be extended to some history $h'$ such that $complete(h')$ is in $C$.
 \end{definition}
 
 Unless otherwise noted, the rest of this section considers a complete history
-$h$ produced by the distributed algorithm specified by the pseudocode in
+$h$ produced by the distributed algorithm specified in
 Algorithms~\ref{alg:read-write-protocol} and~\ref{alg:rmw-protocol} in the main
 body of the paper and Algorithm~\ref{alg:rmw-recovery-protocol} in this
 Appendix. 
@@ -51,8 +56,9 @@ a process-specific counter and the unique id of the coordinating process to make
   \end{itemize}
 \end{definition}
 
-The rmw protocol must provide the following properties so that \sys{} guarantees
-linearizability.
+To prove that the read, write, and rmw protocols in \sys{} implement a shared
+object with linearizability, we abstract the implementation details of the rmw
+protocol into the following four sufficient properties:
 
 \begin{property}{(Freshness)}
   \label{prop:freshness}
@@ -79,11 +85,16 @@ linearizability.
   \label{prop:assignment}
   Every complete $\mathit{rmw} \in \rmws{h}$ is assigned the \timestamp{}
   $\mts_{\mathit{rmw}} = (\mts_u.\mathit{ts}, \mts_u.\mathit{id},
-  \mts_u.\mathit{rmwc} + 1)$ where $u$ is the update that $\mathit{rmw}$ observes.
+  \mts_u.\mathit{rmwc} + 1)$ where $u$ is the update that $\mathit{rmw}$
+  observes.
 \end{property}
 
-We use these four properties in our proof of correctness (\S\ref{appendix:correctness}),
-In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these properties.
+Such an abstraction leads us to believe that \timestamp{}s can be used to
+safely implement \sys{} with consensus protocols other than EPaxos. We first
+prove that a system providing these properties in conjunction with \sys{}'s
+read and write protocols provides linearizability. Then, we prove that \sys{}'s
+rmw protocol, which modifies EPaxos to achieve good performance in wide-area
+networks, provides these properties.
 
 \begin{lemma}
   \label{lemma:apply}
@@ -99,7 +110,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   \label{lemma:monotonic}
   $\forall r \in R, \mts_r$ monotonically increases where $\mts_r$ is the
   \timestamp{} at $r$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{2a}{$\mts_r$ is only modified via the $\textsc{Apply}$ function.}
       \begin{structproof}
         \pf\ By the fact that, out of all of the replica pseudocode in
@@ -121,7 +132,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   $\textit{resp}(\mathit{op})$ there exists a $Q \in \mathcal{Q}$ such that
   $\forall r \in Q \ldotp \mts_r \geq \mts_{\mathit{op}}$ where $\mts_r$ is
   the \timestamp{} at $r$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{2}{Let $\mathit{op}$ be an operation in $\ops{h}$}
     \step{3}{\case{$\mathit{op} \in \writes{h}$}}
       \begin{structproof}
@@ -244,7 +255,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   For all operations $\mathit{op} \in \ops{h}$ and updates $u \in \updates{h}$,
   $\mathit{op} <_h u \implies
   \mts_{\mathit{op}} < \mts_u$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{1}{Let $Q_{\mathit{op}} \in \mathcal{Q}$ be a quorum such that
       $\forall r \in Q_{\mathit{op}} \ldotp \mts_r \geq \mts_{\mathit{op}}$ 
       where $\mts_r$ is the \timestamp{} at $r$ when $u$ is invoked.}
@@ -311,7 +322,7 @@ In Section~\ref{sec:rmw-prop-proof}, we prove that the system guarantees these p
   \label{lemma:read-tag}
   For all operations $\mathit{op} \in \ops{h}$ and reads $\rho \in \reads{h}$,
   $\mathit{op} <_h \rho \implies \mts_{\mathit{op}} \leq \mts_\rho$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{1}{Let $u$ be the update that $\rho$ observes.}
       \begin{structproof}
         \pf\ By the hypothesis that $\rho$ is complete and
@@ -405,7 +416,7 @@ between the updates that the reads observe and subsequent updates.
 \begin{lemma}
   \label{lemma:rt-ww-constraint}
   For all $u_1,u_2 \in \updates{h}$, $u_1 <_h u_2 \implies u_1 \po u_2$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{1}{$\mts_{u_1} < \mts_{u_2}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $u_1 <_h u_2$ and
@@ -421,7 +432,7 @@ between the updates that the reads observe and subsequent updates.
 \begin{lemma}
   \label{lemma:rt-wr-constraint}
   For all $u \in \updates{h}$ and $\rho \in \reads{h}$, $u <_h \rho \implies u \po \rho$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{1}{$\mts_{u} \leq \mts_{\rho}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $u <_h \rho$ and
@@ -453,7 +464,7 @@ between the updates that the reads observe and subsequent updates.
 \begin{lemma}
   \label{lemma:rt-rw-constraint}
   For all $\rho \in \reads{h}$ and $u \in \updates{h}$, $\rho <_h u \implies \rho \po u$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{1}{$\mts_{\rho} < \mts_{u}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $\rho <_h u$ and
@@ -469,7 +480,7 @@ between the updates that the reads observe and subsequent updates.
 \begin{lemma}
   \label{lemma:rt-rr-constraint}
   For all  $\rho_1,\rho_2 \in \reads{h}$, $\rho_1 <_h \rho_2 \implies \rho_1 \po \rho_2$.
-  \begin{lamportproof}
+  \begin{lamportproof}[~\\]
     \step{1}{$\mts_{\rho_1} \leq \mts_{\rho_2}$.}
       \begin{structproof}
         \pf\ By the hypothesis that $\rho_1 <_h \rho_2$ and
@@ -503,9 +514,9 @@ between the updates that the reads observe and subsequent updates.
 
 \begin{lemma}
   \label{lemma:legal}
-  Let $T$ be a total order constructed from a topological sort of $\po$. $T$ is
-  a legal total order of $\ops{h}$.
-  \begin{lamportproof}
+  If $\tau$ is a topological sort of $\po$, $\tau$ is a legal total order of
+  $\ops{h}$.
+  \begin{lamportproof}[~\\]
     \step{1}{Let $\mathit{op}_{\textit{obs}} \in \observes{h}$ be an operation
     that observes an update $u \in \updates{h}$.}
       \begin{structproof}
@@ -519,10 +530,11 @@ between the updates that the reads observe and subsequent updates.
             \pf\ By the assumption of case~\stepref{2} and the definition of
             $\po$.
           \end{structproof}
-        \step{2b}{There is no $u'$ such that $u <_T u' <_T
+        \step{2b}{There is no $u'$ such that $u <_\tau u' <_\tau
           \mathit{op}_{\textit{obs}}$.}
           \begin{structproof}
-            \pf\ By $T$ being a topological sort of $\po$ and \stepref{2a}.
+            \pf\ By the hypothesis that$\tau$ is a topological sort of $\po$ and
+              \stepref{2a}.
           \end{structproof}
         \qedstep
           \begin{structproof}
@@ -648,10 +660,9 @@ between the updates that the reads observe and subsequent updates.
   \label{thm:linearizability}
   The system implements a shared object with linearizability.
   \begin{lamportproof}
-    \step{1}{Consider a partial execution $e$ with history $h$.}
-    \step{2}{Let $h'$ be $h$ with a response for each pending operation in
-      $\updates{h}$appended to $h$.}
-    \step{3}{Let $T$ be a topological sort of $\po$ on
+    Consider a partial execution $e$ with history $h$. Let $h'$ be $h$ with a
+    response for each pending operation in $\updates{h}$appended to $h$.
+    \step{3}{Let $\tau$ be a topological sort of $\po$ on
       $\ops{\textit{complete}(h')}$.}
     \step{30}{Let $\mathit{op}_1$ and $\mathit{op}_2$ be operations in $\ops{h}$.}
     \step{5}{\case{$\mathit{op}_1,\mathit{op}_2 \in \updates{h}$.}}
@@ -672,7 +683,7 @@ between the updates that the reads observe and subsequent updates.
       \begin{structproof}
         \pf\ By Lemma~\ref{lemma:rt-rr-constraint}.
       \end{structproof}
-    \step{4}{$T$ is a legal total order on $\ops{\textit{complete}(h')}$.}
+    \step{4}{$\tau$ is a legal total order on $\ops{\textit{complete}(h')}$.}
       \begin{structproof}
         \pf\ By \stepref{3} and Lemma~\ref{lemma:legal}.
       \end{structproof}
@@ -684,13 +695,11 @@ between the updates that the reads observe and subsequent updates.
   \end{lamportproof}
 \end{theorem}
 
-\begin{corollary}
-  A composition of the system for a collection of objects is linearizable.
-  \begin{proof}
-    By the locality property of linearizability and Theorem~\ref{thm:linearizability}.
-  \end{proof}
-\end{corollary}
-
+\begin{definition}
+  A command $\gamma$ is \emph{committed} at a replica $r \in R$ if the
+  $\mathit{cmds}$ array at $r$ contains an instance with $\gamma$ as the
+  command and $\textbf{committed}$ as the status.
+\end{definition}
 
 \begin{lemma}
   The system provides Property~\ref{prop:freshness}.
@@ -706,7 +715,53 @@ between the updates that the reads observe and subsequent updates.
         $\mathcal{Q}_\textit{maj}$ is used.
       \end{structproof}
     \step{2}{The $\mathit{base}$ attribute of $\mathit{rmw}$ is chosen such that
-      $\mathit{base}.\mts \geq \max_{r \in S} \mts_r \geq \max_{r \in Q'} \mts_r$.}
+      $\mathit{base}.\mts \geq \max_{r \in S} \mts_r \geq \max_{r \in Q'}
+      \mts_r$ where $\mts_r$ is the \timestamp{} at $r$ when $\mathit{rmw}$ is
+      invoked.}
+      \begin{structproof}
+        \step{40}{$\mathit{rmw}$ committed after either the PreAccept Phase or
+          the Accept Phase.}
+          \begin{structproof}
+            \pf\ By the fact that a replica only sets the status of an instance
+              to \textbf{committed} if it receives a \textit{Commit} message
+              (Line~\ref{lst:line:instance-committed} of
+              Algorithm~\ref{alg:rmw-protocol}) and
+              the fact that a \textit{Commit} message can only be sent after the
+              PreAccept phase (Line~\ref{lst:line:preaccept-commit} of
+              Algorithm~\ref{alg:rmw-protocol}) or after the Accept Phase
+              (Line~\ref{lst:line:send-commit} of
+              Algorithm~\ref{alg:rmw-protocol}).
+          \end{structproof}
+        \step{4a}{\case{$\mathit{rmw}$ committed after the PreAccept Phase
+          (Line~\ref{lst:line:preaccept-commit} of
+          Algorithm~\ref{alg:rmw-protocol}).}}
+          \begin{structproof}
+            \step{4ab}{When each $r \in S$ sent their \textit{PreAcceptOK}
+              message, $\mts_r = \mathit{base}.\mts$ where $\mts_r$ is the
+              \timestamp{} at $r$.}
+              \begin{structproof}
+                \pf\ By \stepref{1}, the case \stepref{4a} assumption, and the
+                  fast path condition (Line~\ref{lst:line:fast-path} of
+                  Algorithm~\ref{alg:rmw-protocol}).
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By Lemma~\ref{lemma:monotonic} and \stepref{4ab}.
+              \end{structproof}
+          \end{structproof}
+        \step{4b}{\case{$\mathit{rmw}$ committed after the Accept Phase}}
+          \begin{structproof}
+            \pf\ By Lemma~\ref{lemma:monotonic} and the selection of
+              $\mathit{base}$ in the Accept Phase
+              (Line~\ref{lst:line:accept-base} of
+              Algorithm~\ref{alg:rmw-protocol}).
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{40}, \stepref{4a}, and \stepref{4b}.
+          \end{structproof}
+      \end{structproof}
+
     \step{3}{$\mathit{base}.\mts \geq \min_{r \in Q} \mts_r$.}
       \begin{structproof}
         \pf\ By \stepref{2} and the Quorum Intersection property
@@ -715,7 +770,8 @@ between the updates that the reads observe and subsequent updates.
       \end{structproof}
     \step{4}{$\mts_{\mathit{rmw}} > \mathit{base}.\mts$.}
       \begin{structproof}
-        \pf\ By the assignment in the \textsc{Execute} function.
+        \pf\ By the generation of the \timestamp{} of $\mathit{rmw}$
+          (Line~\ref{lst:line:execute-tag} of Algorithm~\ref{alg:rmw-protocol}).
       \end{structproof}
     \qedstep
       \begin{structproof}
@@ -735,13 +791,18 @@ between the updates that the reads observe and subsequent updates.
     \step{1}{After $\mathit{rmw}$ completes, $\exists Q \in \mathcal{Q}$ such
     that each $r \in Q$ has executed $\mathit{rmw}$.}
       \begin{structproof}
-        \pf\ This is true.
+        \pf\ By the hypothesis that $\mathit{rmw}$ is complete and the
+					requirement that the coordinator only completes $\mathit{rmw}$ when it
+					has received \textit{Executed} messages from a quorum
+          (Line~\ref{lst:line:wait-executed} of
+          Algorithm~\ref{alg:rmw-protocol}).
       \end{structproof}
     \step{2}{Each $r \in Q$ applied $\mts_{\mathit{rmw}}$.}
       \begin{structproof}
-        \pf\ By \stepref{1} and that a replica applies the \timestamp{} and value of
-          $\mathit{rmw}$ before it sends an \textit{Executed} message to the
-          coordinator.
+        \pf\ By \stepref{1} and that a replica only sends an \textit{Executed}
+          message for $\mathit{rmw}$ if it has applied the \timestamp{} and
+          value of $\mathit{rmw}$ (Line~\ref{lst:line:execute-apply} of
+          Algorithm~\ref{alg:rmw-protocol}).
       \end{structproof}
     \qedstep
       \begin{structproof}
