@@ -33,18 +33,19 @@ such protocols to obtain a linearizable multi-object storage system.
 
 The state machine approach is the canonical way to implement
 fault-tolerant services~\cite{statemachine:csur:1990}. It provides a
-fault tolerant \emph{state machine} that exposes the following
+fault-tolerant \emph{state machine} that exposes the following
 interface:
 \begin{itemize}[leftmargin=*]
-\item{$\operatorname{\textsc{Command}}(c(\cdot))$}: atomically apply
-  function $c(\cdot)$ to the object
+  \item{$\operatorname{\textsc{Command}}(c(\cdot))$}: atomically applies a
+    deterministic computation $c(\cdot)$ to the state machine and returns any
+    outputs
 \end{itemize}
 
-\noindent Each command includes arguments, can read local state,
-perform deterministic computation, and produce output.  The state
-machine approach applies these commands one by one starting from the
+\noindent Each command can include zero or more arguments, read local state,
+perform deterministic computation, and produce output. The state machine
+approach applies these commands one by one starting from the
 same initial state to move replicas through identical states. Thus, if
-some replicas fail the remaining replicas still have the state and can
+some replicas fail, the remaining replicas still have the state and can
 continue to provide the service.
 
 Applying commands in the same order on all replicas requires an

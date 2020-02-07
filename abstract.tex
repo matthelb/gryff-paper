@@ -1,20 +1,33 @@
 \begin{abstract}
-Strong consistency reduces the complexity of building correct applications.
-However, there is a tradeoff between using strong consistency
+Linearizability reduces the complexity of building correct applications.
+However, there is a tradeoff between using linearizability
 for geo-replicated applications and low tail latency. Traditional approaches
-to building strongly consistent storage systems use consensus to implement state
-machines, but consensus protocols are inefficient for workloads composed mostly of
-reads and writes.
+to building linearizable storage systems use consensus to implement state
+machines, but consensus protocols are inefficient for workloads composed mostly
+of reads and writes.
 
-We present the design, implementation, and evaluation of \sys{}, a system that offers
-strong consistency and low tail latency by unifying consensus with shared register
-protocols. \sys{} uses \timestamp{}s to allow reads and writes to be correctly
-ordered without incurring unnecessary constraints from interactions with stronger
-synchronization primitives. Under typical wide-area latencies
-for inter-continental replication, \sys{} improves p99 read latency by up to $118\,$ms
-and p50 rmw latency by up to $156\,$ms relative to EPaxos, but has up to $72\,$ms higher p50
-write latency and up to $89\,$ms higher p99 write latency. This tradeoff, however,
-allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
+We present the design, implementation, and evaluation of \sys{}, a system that
+offers linearizability and low tail latency by unifying consensus with shared
+registers. \sys{} introduces \timestamp{}s to correctly order reads and writes
+without incurring unnecessary constraints that are required when ordering
+stronger synchronization primitives. Our evaluation shows that \sys{}'s combination
+of an optimized shared register protocol with EPaxos allows it to provide much
+lower service-level latency than EPaxos because of its lower tail latency for
+reads.  
+  
+  
+%Under typical wide-area latencies
+%for inter-continental replication, \sys{} reduces p99 read latency to $\unsim56\%$
+%and $\unsim42\%$
+%for medium
+%and high
+%contention workloads
+%and reduces p50 rmw latency to $\unsim XX\%$
+%of the latency in EPaxos, a state-of-the-art linearizable protocol.
+%However, \sys{}'s write latency is $\unsim2$x higher than EPaxos. In total, this
+%tradeoff allows \sys{} to reduce service-level p50 latency to $\unsim60\%$ of
+%EPaxos for large scale internet applications whose requests fan-out into many
+%storage-level requests.
 
 \wlcr{Can you abstract out these specific numbers? Something like can
   significantly reduce tail read latency and median rmw latency at the
