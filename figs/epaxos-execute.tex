@@ -1,14 +1,13 @@
 \DontPrintSemicolon
 \Proc(Replica::\textsc{Execute$(j,k)$}){
-$\mathit{ins} \gets \mathit{cmds}[j][k]$\;
-$\mathit{base} \gets \mathit{ins}.\mathit{base}$\;
-\If{$\mathit{ins}.\mathit{base}.\mts < \mathit{prev}.\mts$}{
-  $\mathit{base} \gets \mathit{prev}$\;
+$\mathit{base} \gets \mathit{cmds}[j][k].\mathit{base}$\;\label{lst:line:execute-base-attribute}
+\If{$\mathit{cmds}[j][k].\mathit{base}.\mts < \mathit{prev}.\mts$}{\label{lst:line:execute-base-prev}
+  $\mathit{base} \gets \mathit{prev}$\;\label{lst:line:execute-base-prev-larger}
 }
-$v' \gets \mathit{ins}.\mathit{cmd}(\mathit{base}.v)$\;
+$v' \gets \mathit{cmds}[j][k].\mathit{cmd}(\mathit{base}.v)$\;
 $\mts' \gets (\textit{base}.\mts.ts, \textit{base}.\mts.\mathit{id},
   \textit{base}.\mts.\mathit{rmwc} + 1)$\; \label{lst:line:execute-tag}
-$\mathit{prev} \gets (v', \mts')$\;
+$\mathit{prev} \gets (v', \mts')$\; \label{lst:line:execute-prev}
 $\textsc{Apply}(v', \mts')$\; \label{lst:line:execute-apply}
-\textbf{send} $\textit{Executed}(\mathit{base}.v)$ to replica $i$\;
+\textbf{send} $\textit{Executed}(\mathit{base}.v)$ to replica $j$\;
 }

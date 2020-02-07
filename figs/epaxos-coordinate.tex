@@ -34,7 +34,7 @@
   $\mathit{cmds}[\mathit{id}][i] \gets (\mathit{cmd},\mathit{seq}, \mathit{deps},
     $\hl{$\mathit{base}$}$, \textbf{committed})$\;
   \textbf{send} $\textit{Commit}(\mathit{cmd},\mathit{seq},\mathit{deps},
-      $\hl{$\mathit{base}$}$,\mathit{id},i)$ to all $r \in R \setminus \{L\}$\;
+      $\hl{$\mathit{base}$}$,\mathit{id},i)$ to all $r \in R \setminus \{c\}$\;
       \label{lst:line:send-commit}
   \hl{\textbf{wait} to receive $\textit{Executed}(v)$ from all $r \in Q' \in \mathcal{Q}$}\; \label{lst:line:wait-executed}
   \Return $v$
