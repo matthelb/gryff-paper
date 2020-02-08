@@ -1,9 +1,9 @@
 \begin{abstract}
 Linearizability reduces the complexity of building correct applications.
 However, there is a tradeoff between using linearizability
-for geo-replicated applications and low tail latency. Traditional approaches
-to building linearizable storage systems use consensus to implement state
-machines, but consensus protocols are inefficient for workloads composed mostly
+for geo-replicated storage and low tail latency. Traditional approaches
+use consensus to implement linearizable replicated state
+machines, but consensus is inefficient for workloads composed mostly
 of reads and writes.
 
 We present the design, implementation, and evaluation of \sys{}, a system that
@@ -11,11 +11,10 @@ offers linearizability and low tail latency by unifying consensus with shared
 registers. \sys{} introduces \timestamp{}s to correctly order reads and writes
 without incurring unnecessary constraints that are required when ordering
 stronger synchronization primitives. Our evaluation shows that \sys{}'s combination
-of an optimized shared register protocol with EPaxos allows it to provide much
-lower service-level latency than EPaxos because of its lower tail latency for
-reads.  
-  
-  
+of an optimized shared register protocol with EPaxos allows it to provide lower
+service-level latency than EPaxos or MultiPaxos due to its much lower tail latency
+for reads.
+
 %Under typical wide-area latencies
 %for inter-continental replication, \sys{} reduces p99 read latency to $\unsim56\%$
 %and $\unsim42\%$
