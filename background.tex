@@ -1,7 +1,7 @@
 \section{Consensus vs.\@ Shared Registers}
 \label{sec:background}
 
-This section cover preliminaries and then compares and contrasts
+This section covers preliminaries and then compares and contrasts
 consensus and shared register protocols. It looks at the data types
 they support, the ordering constraints they impose, and the ordering
 mechanisms they use.
@@ -31,7 +31,7 @@ such protocols to obtain a linearizable multi-object storage system.
 \subsection{State Machines and Consensus}
 %\subsection{Shared Objects and Consensus}
 
-The state machine approach is the canonical way to implement
+State machine replication is the canonical approach to implementing
 fault-tolerant services~\cite{statemachine:csur:1990}. It provides a
 fault-tolerant \emph{state machine} that exposes the following
 interface:
@@ -50,7 +50,7 @@ continue to provide the service.
 
 Applying commands in the same order on all replicas requires an
 ordering mechanism that is \textit{stable}, i.e., a replica knows when
-a command's position is fixed and it will never recieve an earlier
+a command's position is fixed and it will never receive an earlier
 command~\cite{statemachine:csur:1990}. In asynchronous systems where
 processes can fail, consensus
 protocols~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,gpaxos:techreport:2005,
@@ -58,7 +58,7 @@ protocols~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,gpa
 used to agree on this stable ordering.
 %
 
-\begin{figure}[h]
+\begin{figure}[t]
   \centering
   \begin{subfigure}{\linewidth}
     \centering
@@ -79,10 +79,10 @@ used to agree on this stable ordering.
   \label{fig:ordering-mechanism}
 \end{figure}
 
-Figure~\ref{fig:consensus-ordering} shows a common way to visualize the stable ordering
-provided by consensus protocol for state machine replication.  There
-is a stable log of commands that are applied by each replica in log
-order.
+Figure~\ref{fig:consensus-ordering} shows a common way to visualize the stable
+ordering provided by consensus protocol for state machine replication. Commands
+are assigned positions in a log and a command becomes stable once there are no
+empty slots preceding its own in the log.
 
 %\paragraph{Shared Registers.}
 \subsection{Shared Registers and Their Protocols}
