@@ -64,7 +64,7 @@ $\forall Q \in \mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
             eventual reliable message delivery, and the assumption
             that the majority quorum system $\mathcal{Q}_\textit{maj}$ is used.
           \end{structproof}
-        \step{3d}{\case{$\forall r \in Q \ldotp g_r = g_\textit{max}$}}
+        \step{3d}{\case{$\forall r \in Q \ldotp \mts_r = \mts_\textit{max}$}}
           \begin{structproof}
             \pf\ By \stepref{3c}, the assumption of the case and that the
               coordinator generates $\textit{resp}(\mathit{op})$ when this
@@ -72,7 +72,7 @@ $\forall Q \in \mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
               and~\ref{lst:line:read-fast-return} of
               Algorithm~\ref{alg:read-write-coordinator-protocol}).
           \end{structproof}
-        \step{3e}{\case{$\exists r \in Q : g_r \neq g_\textit{max}$}}
+        \step{3e}{\case{$\exists r \in Q : \mts_r \neq \mts_\textit{max}$}}
           \begin{structproof}
             \step{3e0}{The coordinator sends a \textit{Read2} message for
               $\mathit{op}$ to every replica $r \in R$.}

@@ -80,16 +80,29 @@ such as serializing operations through a designated leader or delaying
 concurrent operations. In geo-replicated settings at scale, these inefficiencies
 impact tail latency.
 
-Consensus, however, is not necessary for a bulk of the storage system operations
-in workloads of large-scale web applications.
+Consensus, however, is only necessary for implementing strong synchroniztion
+primitives. While these
+primitives are useful in critical scenarios, most large-scale applications
+use them sparingly because of their performance costs~\cite{ccra:sigact:2009}.
+Instead, web applications workloads primarily consist of reads and writes.
+These simpler operations can be implemented in asynchronous systems with
+failures and strong liveness guarantees using shared register
+protocols~\cite{abd:jacm:1995}. This theoretical gap in the power of consensus
+and shared registers implies that there is an opportunity to realize performance
+improvements in these applications by using consensus only when necessary.
+
 \wlcr{There is a missing connection or maybe sentence here. Something like we only need reads and writes most of the time ... (and that's what shared registers give us with better performance)}
-Shared register
+
+\mbcr{Old text:
+Consensus, however, is not necessary for a bulk of the storage system operations
+in workloads of large-scale web applications. Shared register
 protocols implement strongly consistent reads and writes with strong liveness
 guarantees, even in asynchronous systems with failures~\cite{abd:jacm:1995}.
 Given that stronger synchronization primitives both simplify the complexity of
 concurrent programs and are used infrequently~\cite{ccra:sigact:2009}, there is
 an opportunity to realize performance improvements in these applications by using
 consensus only when necessary.
+}
 
 \wl{Here's where you could call them Quorum Systems and cite that paper for the first time.}
 
@@ -99,20 +112,16 @@ worth citing them directly in the introduction due to their overlap with us?}
 
 \wlcr{Do you still want to mention AQS up front in the intro like this? Or shift it later?}
 
-We are not the first to make this observation: Active Quorum Systems~\cite{aqs:hotdep:2010}
-hypothesized that combining shared register protocols with consensus could
-lead to better performance without sacrificing strong synchronization. However,
-AQS' mechanism for combining shared
-registers and consensus allows for non-linearizable~\cite{linearizability:toplas:1990}
-executions.
-
-Our key insight is that protocol-level mechanisms for enforcing the interaction
-between rmws and reads/writes are not robust and are difficult to reason about. Instead,
+The idea of unifying consensus and shared registers is not
+new~\cite{aqs:hotdep:2010}. However, the only attempt of which we are aware fails
+to correctly handle certain interleavings of concurrent operations. Our key
+insight is that protocol-level mechanisms for enforcing the interaction between
+rmws and reads/writes are not robust and are difficult to reason about. Instead,
 we argue that the interaction be enforced at a deeper level, in the ordering
 mechanism itself, for simpler reasoning and improved performance isolation.
 
-We introduce \emph{\timestamp{}s}, a novel ordering mechanism for distributed storage,
-to leverage this insight. \titlecap{\timestamp{}s} allow
+We introduce \emph{\longstamp{}s} (\timestamp{}s), a novel ordering mechanism
+for distributed storage to leverage this insight. \titlecap{\timestamp{}s} allow
 writes and rmws to concurrently modify the same state without serializing
 through a leader or incurring additional round trips. Reads use \timestamp{}s to
 determine consistent values without interposing on concurrent updates.
@@ -130,19 +139,20 @@ trips.
 
 We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2013} and
 MultiPaxos~\cite{paxos:tocs:1998} and evaluated its performance in a geo-replicated setting.
-Our evaluation shows that \sys{} reduces the tradeoff between strong consistency
+Our evaluation shows that \sys{} reduces the tradeoff between linearizability 
 and low tail latency for workloads representative of large-scale web
-applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. Under typical wide-area latencies
-for inter-continental replication, \sys{} improves p99 read latency by up to $118\,$ms
-and p50 rmw latency by up to $156\,$ms relative to EPaxos, but has up to $72\,$ms higher p50
-write latency and up to $89\,$ms higher p99 write latency. This tradeoff, however,
-allows \sys{} to improve p50 fan-out request latency by up to $59\,$ms.
+applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. Under
+typical wide-area latencies for inter-continental replication, \sys{} reduces
+p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
+latency. This tradeoff allows \sys{} to reduce service-level p50 latency to
+$\unsim60\%$ of EPaxos for large scale internet applications whose requests
+fan-out into many storage-level requests.
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
-  \item A novel mechanism, \timestamp{}s, that enables efficient unification of
+  \item A novel ordering mechanism, \timestamp{}s, that enables efficient unification of
     consensus with shared registers. (\S\ref{sec:secret})
-  \item The design of \sys{} which combines a shared register
+  \item The design of \sys{}, which combines a shared register
     protocol~\cite{lynchmwmr:ftcs:1997} with EPaxos~\cite{epaxos:sosp:2013} to provide reads, writes,
     and rmws. (\S\ref{sec:proto}, \S\ref{sec:proxy})
   \item The implementation and evaluation
