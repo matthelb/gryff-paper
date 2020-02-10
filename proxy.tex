@@ -7,6 +7,10 @@ are no concurrent rmws and 3 RTT latency otherwise (plus additional blocking
 when rmws wait for their dependencies to execute before executing themselves).
 This section describes optimizations that improve read latency and rmw latency.
 
+\wlcr{``RTT'' is introduced out of nowhere here. it should be more gently introduced. it's what dominates latency in the wide-area. }
+
+\wlcr{Need to say failure-free execution for rmws...}
+
 \subsection{Proxying Reads}
 \label{subsec:proxy-reads}
 
@@ -17,7 +21,7 @@ time to the replica that is co-located with a client is negligible relative to
 the inter-replica latency, replicas can coordinate reads for their co-located
 clients and utilize their local state in the read coordinator protocol to
 terminate after 1 RTT more often. When using this optimization, we say that
-the coordinating replica is a \emph{proxy} for the client process' read.
+the coordinating replica is a \emph{proxy} for the client process's read.
 
 \newlength{\graphwidth}
 \begin{comment}
@@ -78,7 +82,7 @@ arrives at the
 $f$ nearest replicas to $r$ in an order that interleaves
 with the $\textit{Read1}$ messages from $r$.
 
-\paragraph{Always fast reads when $n=3$.} This optimization increases the
+\paragraph{Always fast reads when $\mathbf{\textit{n}=3}$.} This optimization increases the
 likelihood that a read completes in 1 RTT because the proxy replica is privy to
 more information---i.e., the number of replicas that contain
 the same value and \timestamp{}---than a client process. Moreover, it allows \sys{}
@@ -146,7 +150,7 @@ executed rmw state by the time the
 rmw completes so that at least one replica in the intersection of the two quorums
 makes the rmw visible to the read.
 
-\paragraph{Broadcast Optimization.} To address the relative increase in rmw latency
+\paragraph{Broadcast optimization.} To address the relative increase in rmw latency
 over canonical EPaxos, we make the observation that the Commit phase
 need not be initiated by the coordinator when using the \emph{thrifty
 optimization}. The
@@ -189,6 +193,8 @@ until a client is notified of the result of its rmw and the number of messages t
 are sent to execute the rmw. To manage this tradeoff, we introduce a configuration
 parameter $T$ that controls how often a rmw uses the broadcast
 optimization versus the base message pattern.
+
+\wlcr{Did you implement this config parameter T? If not, I think you should cut this paragraphs and tradeoff discussion entirely.}
 
 Each replica tracks the last time
 that it used the broadcast optimization. When a replica is about to respond to a
@@ -245,12 +251,14 @@ a linear average number of messages ($m(4) = 3n - 7$).
 
 \end{comment}
 
-\paragraph{Even faster rmws when $n=3$.} The broadcast optimization allows rmws to
+\paragraph{Even faster rmws when $\mathbf{\textit{n}=3}$.} The broadcast optimization allows rmws to
 complete in 1 RTT on the fast path and 2 RTT on the slow path when there are only
 three replicas. This is because
 the coordinator and the other replica in the quorum can immediately commit the
 rmw at the end of the fast or slow path as these two replicas constitute a
 quorum.
+
+\wlcr{I think this special case for n=3 should get another sentence or two. Why did it go from 3 message delays normally (and 5 normally) to just 2 (and 4)? You're piggybacking the coordinator's preacceptOK to the other replica, which lets it then piggyback its executed message with its preacceptOK back to the coordinator right?}
 
 \begin{comment}
 This should go in the base protocol section, as it is true even when the
