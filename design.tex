@@ -173,7 +173,10 @@ A \emph{quorum system} $\mathcal{Q}
 \subseteq \mathcal{P}(R)$ over $R$ is a set of subsets of $R$ with the
 \emph{quorum intersection property}: for all $Q_1,Q_2 \in \mathcal{Q}$,
 $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to mean a set of
-replicas in a particular quorum system and the size of such a set.
+replicas in a particular quorum system and the size of such a set. \sys{} can
+use any quorum system, but for liveness with up to $f$ replica failures, we
+assume the use of the majority quorum system $\mathcal{Q}_{\textit{maj}}$ such
+that $\forall Q \in \mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
 
 A \emph{coordinator} is a process that executes a read, write, or rmw protocol
 when it receives such an operation from an application. In shared register protocols,

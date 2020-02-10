@@ -1,27 +1,23 @@
 \section{Optimizations}
 \label{sec:proxy}
-\sys{}'s protocols, as described in the previous section, provide reads
+The base \sys{} protocols, as described in the previous section, provide reads
 with 1 RTT latency when there are no concurrent updates and at most
 2 RTT latency, writes with 2 RTT latency, and rmws with 2 RTT latency when there
-are no concurrent rmws and 3 RTT latency otherwise (plus additional blocking when rmws wait for their
-dependencies to execute before executing themselves). We describe improvements to
-these base protocols that improve latency in both the common case and in the tail.
+are no concurrent rmws and 3 RTT latency otherwise (plus additional blocking
+when rmws wait for their dependencies to execute before executing themselves).
+This section describes optimizations that improve read latency and rmw latency.
 
 \subsection{Proxying Reads}
 \label{subsec:proxy-reads}
 
-Shared register protocols are often coordinated directly by clients because of the
-robustness to failures that comes with fate sharing between coordinators and clients.
-\sys{}'s read and write protocols coordinate operations through a proxying replica
-to improve performance by sharing information for both intra- and inter-operations.
-This proxying setup is standard in geo-replicated systems because, in the normal case,
-the latency from the extra round trip from a client to its nearest correct replica is
-negligible compared to the latency between machines in separate geographic regions.
-
-We can take advantage of this setup by having proxying replicas propagate their
-own data in the first phase of reads. Similarly, the proxying replica can update
-its own versions and values with information received from other
-replicas in the first phase before deciding how to proceed.
+In our geo-replicated setting, the fact that client processes are co-located
+with a single replica opens a performance opportunity for reads, which are
+typically coordinated by the invoking client process. Because the round-trip
+time to the replica that is co-located with a client is negligible relative to
+the inter-replica latency, replicas can coordinate reads for their co-located
+clients and utilize their local state in the read coordinator protocol to
+terminate after 1 RTT more often. When using this optimization, we say that
+the coordinating replica is a \emph{proxy} for the client process' read.
 
 \newlength{\graphwidth}
 \begin{comment}
@@ -53,43 +49,44 @@ replicas in the first phase before deciding how to proceed.
 \end{figure*}
 \end{comment}
 
-\paragraph{Propagating extra metadata in Read Phase 1.} When coordinating a read
-for $o$, the proxy can include in the $\textit{Read1}$ messages its current value $v[o]$
-and current \timestamp{} $q[o]$. Upon receiving a $\textit{Read1}$ message with this
-additional information, a replica can apply the value and \timestamp{} for
-$o$ before returning its current value and \timestamp{}. This has the effect of
-ensuring that every replica that receives the $\textit{Read1}$ messages will have a
-\timestamp{} (and the associated value) at least as large as the current \timestamp{}
-at the proxy.
+\paragraph{Propagating extra data in Read Phase 1.} The proxy includes in the
+$\textit{Read1}$ messages its current value $v$ and \timestamp{} $\mts$. Upon
+receiving a $\textit{Read1}$ message with this additional information, a
+replica applies the value and \timestamp{} before returning its current value
+and \timestamp{}. This has the effect of ensuring that every replica that
+receives the $\textit{Read1}$ messages will have a \timestamp{} (and the
+associated value) at least as large as the \timestamp{} at the proxy when the
+read was invoked.
 
-When the proxy has observed the most recent value and \timestamp{} for
-$o$, the read is guaranteed to be fast because the tag and value is propagated
-to a quorum with the $\textit{Read1}$ messages. When the $\textit{Read1Reply}$ messages return to
-the proxy, every message in the quorum will contain the same \timestamp{}
-and the read can complete.
+When this is the most recent \timestamp{} for the shared object, the read is
+guaranteed to terminate after 1 RTT. This is because every $\textit{Read1Reply}$
+that the coordinator receives will contain this most recent \timestamp{} and
+associated value.
 
-\paragraph{Updating the coordinator's metadata.} The proxy can also apply the
-values and tags that it receives in $Read1Reply$ messages as it receives them
-and before it makes the decision whether or not to complete the read after the
-first phase. If the first $\lceil\frac{n}{2}\rceil-1$ replies that the proxy
-receives contain the same \timestamp{}, then the read can complete regardless
-of the \timestamp{} at the proxy at the time the read was first invoked.
+\paragraph{Updating the proxy's data.} The proxy also applies the
+values and \timestamp{}s that it receives in $\textit{Read1Reply}$ messages as
+it receives them and before it makes the
+decision of whether or not to complete the read after the first phase. If every
+reply contains the same \timestamp{}, then the read completes after 1 RTT even
+if the \timestamp{} at the proxy when the read was invoked is smaller than the
+\timestamp{} contained in every reply.
 
-These two modifications ensure that reads coordinated by a proxy $s$
-only take two phases when there is a concurrent write that arrives at the
-$\lceil\frac{n}{2}\rceil-1$ nearest replicas to $s$ in an order that interleaves
-with the $Read1$ messages from $s$.
-
+Given our assumption that each quorum contains $f + 1$ replicas, these two
+modifications ensure that reads coordinated by a proxy $r$
+only take 2 RTT during normal operation when there is a concurrent update that
+arrives at the
+$f$ nearest replicas to $r$ in an order that interleaves
+with the $\textit{Read1}$ messages from $r$.
 
 \paragraph{Always fast reads when $n=3$.} This optimization increases the
-likelihood that a read terminates after its first phase because the proxying
-replica is privy to more information---i.e., the number of replicas that contain
-the same value and \timestamp{}---than the client. Moreover, it allows \sys{}
+likelihood that a read completes in 1 RTT because the proxy replica is privy to
+more information---i.e., the number of replicas that contain
+the same value and \timestamp{}---than a client process. Moreover, it allows \sys{}
 to always provide 1 RTT reads when $n=3$ since the proxy
 and any single other replica comprise a quorum. This optimization is, in
-some sense, the dual of the optimization that EPaxos~\cite{epaxos:sosp:2013} uses to
-always provide one wide-area round trip writes when $n=3$. In both cases, the
-coordinator and the replica in the quorum adopt each other's state so that
+some sense, the dual of the optimization that EPaxos~\cite{epaxos:sosp:2013}
+uses to always provide 1 RTT writes when $n=3$. In both cases, the
+coordinator and the other replica in the quorum adopt each other's state so that
 the quorum always has the same state at the end of the first phase.
 
 % TODO: writes can be coordinated by clients to save space on explanation
@@ -118,9 +115,9 @@ the quorum always has the same state at the end of the first phase.
 \subsection{EPaxos Broadcast}
 In canonical EPaxos, a coordinator can acknowledge the commitment of a command
 on the fast path after 1 RTT from the coordinator to a fast quorum
-(Figure~\ref{fig:rmw-messages-epaxos}). In contrast, a coordinator in Basic
-\sys{} can acknowledge a rmw that commits on the fast path after 2 RTT
-(Figure~\ref{fig:rmw-messages-system}).
+(Figure~\ref{fig:rmw-messages-epaxos}). In contrast, a coordinator in the base
+\sys{} rmw protocol can acknowledge a rmw that commits on the fast path after 2
+RTT (Figure~\ref{fig:rmw-messages-system}).
 \begin{figure}[h]
   \begin{subfigure}[b]{0.49\linewidth}
     \global\graphwidth=\linewidth
@@ -139,23 +136,26 @@ on the fast path after 1 RTT from the coordinator to a fast quorum
   \label{fig:rmw-messages}
 \end{figure}
 The difference is due to how reads are executed in these respective systems.
-Reads are committed and executed through the same state machine replication protocol
-as rmws in canonical EPaxos, so reads invoked after an rmw completes are guaranteed
-to execute on a state that includes the completed rmw. On the other hand, \sys{}'s
-shared register read protocol allows reads to directly read state from a quorum.
-This implies that a quorum must contain the executed rmw state by the time the
+Reads and rmws are committed and executed through the same state machine
+replication protocol in canonical EPaxos, so reads invoked after a rmw
+completes are guaranteed to execute on a state that includes the completed rmw.
+
+On the other hand, \sys{}'s shared register read protocol allows reads to
+directly read state from a quorum. This implies that a quorum must contain the
+executed rmw state by the time the
 rmw completes so that at least one replica in the intersection of the two quorums
 makes the rmw visible to the read.
 
 \paragraph{Broadcast Optimization.} To address the relative increase in rmw latency
 over canonical EPaxos, we make the observation that the Commit phase
-need not be initiated by the coordinator when using the thrifty optimization. The
-thrifty optimization has coordinators only send \textit{PreAccept} messages to a
-fast quorum instead of all replicas. In doing so, the fast quorum size
-may be reduced to 2 replicas when $n=3$ and 3 replicas when $n=5$. This improves
-latency and reduces the number of messages in the system when all replicas are
-correct and responsive, but increases latency when a coordinator does not promptly
-receive responses.
+need not be initiated by the coordinator when using the \emph{thrifty
+optimization}. The
+thrifty optimization~\cite{epaxos:sosp:2013} has coordinators only send
+\textit{PreAccept} messages to a fast quorum instead of all replicas. In doing
+so, the fast quorum size may be reduced to 2 replicas when $n=3$ and 3 replica
+when $n=5$. This improves latency and reduces the number of messages in the
+system when all replicas are correct and responsive, but increases latency when
+a coordinator does not promptly receive responses.
 
 To see why the Commit phase need not be initiated by the coordinator, consider a
 command that commits on the fast path. The coordinator waits to receive a fast
@@ -176,11 +176,19 @@ Any replica that receives a slow quorum of such messages can locally commit.
 This reduces the number of message delays to acknowledge a rmw from 6 to 5 when
 the rmw commits on the slow path.
 
-This broadcast optimization introduces a tradeoff between number of message delays
+The broadcast optimization maintains the safety properties of canonical EPaxos
+as long the coordinating replica does not run the Accept phase with different
+attributes than those that might have been independently committed by a fast
+quorum of replicas. The thrifty optimization already ensures this condition by
+only sending $\textit{PreAccept}$ messages to a fast quorum of replicas: either
+all replicas agree with the coordinator, so the coordinator never runs the
+Accept phase or at least one replica disagrees, so no replica independently commits.
+
+\paragraph{Throughput/latency tradeoff.} This broadcast optimization introduces a tradeoff between number of message delays
 until a client is notified of the result of its rmw and the number of messages that
 are sent to execute the rmw. To manage this tradeoff, we introduce a configuration
-parameter $T$ that controls how often a rmw in \sys{} uses the broadcast
-optimization versus the basic message pattern.
+parameter $T$ that controls how often a rmw uses the broadcast
+optimization versus the base message pattern.
 
 Each replica tracks the last time
 that it used the broadcast optimization. When a replica is about to respond to a
@@ -193,6 +201,7 @@ Otherwise, it uses the canonical message pattern.
   need space even more of the ePaxos broadcast section is a good
   candidate for the appendix with just a summary in the main paper.}
 
+\begin{comment}
 \paragraph{Analytic model.} For the purpose of understanding the tradeoff between number
 of message delays and number of messages, we consider a simple model of a \sys{}
 execution. We assume that rmws are not concurrent with each other such that they
@@ -234,15 +243,24 @@ average number of messages ($m(3) = \frac{3n^2-7}{4}$). On the other hand,
 worst-case latency is an average of $d=4$ message delays and this results in
 a linear average number of messages ($m(4) = 3n - 7$).
 
-\paragraph{Even faster rmws when $n=3$.} When $n=3$, this optimization allows rmws to
-complete in 1 RTT on the fast path and 2 RTT on the slow path. This is because
+\end{comment}
+
+\paragraph{Even faster rmws when $n=3$.} The broadcast optimization allows rmws to
+complete in 1 RTT on the fast path and 2 RTT on the slow path when there are only
+three replicas. This is because
 the coordinator and the other replica in the quorum can immediately commit the
 rmw at the end of the fast or slow path as these two replicas constitute a
-quorum. On the other hand, unlike in canonical EPaxos where commands always commit
+quorum.
+
+\begin{comment}
+This should go in the base protocol section, as it is true even when the
+broadcast optimization is not used.
+On the other hand, unlike in canonical EPaxos where commands always commit
 on the fast path when $n=3$ and the thrifty optimization is used, the modified
 commit condition that also requires the $\mathit{base}$ attribute to be the same
 will not always hold. This means that concurrent rmws may cause one of the rmws
 to take the slow path.
+\end{comment}
 
 \wlcr{IMPORTANT: I don't follow the logic for always fast rmws when n=3. Can you add how they know there's a quorum with the executed rmw state? and can you ping me when you do?}
 
