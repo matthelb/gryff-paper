@@ -8,6 +8,8 @@ order for rmws and the more efficient unstable order for reads and writes.
 This section describes the requirements of a precise ordering mechanism for
 shared objects and then describes \timestamp{}s.
 
+\wlcr{This says the unstable order is also for reads. I'm not sure what that means exactly and its not explained elsewhere in this section. Probably should add a brief discussion of reads?}
+
 \subsection{Precise Ordering for Shared Objects}
 An ordering mechanism is an injective function $g: X \rightarrow Y$ from a set $X$
 of writes and rmws to a totally ordered set $(Y,<_Y)$. A mechanism $g$ produces
@@ -66,13 +68,13 @@ By incrementing the lowest order field of the
 to cover its rmw. This stable ordering of rmws with their base updates is
 visualized in Figure~\ref{fig:gstamp-ordering}. Writes
 are assigned to \timestamp{}s in the first row as part of an increasing unstable
-order. RMWs are assigned to \timestamp{}s in the column to which their base
+order. Rmws are assigned to \timestamp{}s in the column to which their base
 update belongs immediately below their base update.
 
 \begin{figure}[t]
   \centering
   \includegraphics[page=3,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
-  \caption{Unified ordering provided by \timestamp{}s for writes and rmws.}
+  \caption{Unified ordering provided by \timestamp{}s for writes and rmws. Writes are unstably ordered while rmws are stably ordered with their base updates.}
   \label{fig:gstamp-ordering}
 \end{figure}
 

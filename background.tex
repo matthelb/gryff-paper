@@ -131,13 +131,18 @@ A \emph{shared object} exposes the following interface:
 \end{itemize}
 
 \noindent The abstraction of a shared object captures an
-intuitive programming model that is used in real-world systems~\cite{minos:nsdi:2019,
-netcache:sosp:2017,kvdirect:sosp:2017,pileus:sosp:2013,cops:sosp:2011,redis,ramcloud:sosp:2011,
-sinfonia:sosp:2007,riak,cassandra:ladis:2009,pnuts:pvldb:2008,
-dynamo:sosp:2007,bigtable:osdi:2006}. Most operations read or write data, but rmws support stronger
+intuitive programming model that is used in real-world
+systems~\cite{redis,riak,cassandra:ladis:2009,pnuts:pvldb:2008,bigtable:osdi:2006}.
+%% systems~\cite{minos:nsdi:2019,
+%% netcache:sosp:2017,kvdirect:sosp:2017,pileus:sosp:2013,cops:sosp:2011,redis,ramcloud:sosp:2011,
+%% sinfonia:sosp:2007,riak,cassandra:ladis:2009,pnuts:pvldb:2008,
+%% dynamo:sosp:2007,bigtable:osdi:2006}.
+Most operations read or write data, but rmws support stronger
 primitives to synchronize concurrent accesses to data. For example, a
 conditional write can be implemented with a rmw by using a function $f(\cdot)$
 that returns the new value to be written only if some condition is met.
+
+\wlcr{Citing too many systems here seems like over justifying so you should have fewer.  And they should all be systems that do have RMW operations or the equivalent and they should be real-world systems.I'm on a plane so I can't check redis, riak, and bigtable for RMW operations so you should check them.}
 
 Shared objects and state machines are equivalent in that an instance of one can
 be used to implement the other~\cite{waitfreesynch:toplas:1991}. However, the
