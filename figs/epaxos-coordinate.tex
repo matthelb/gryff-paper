@@ -1,6 +1,6 @@
-\SetKwInOut{PreAccept}{PreAccept Phase}
-\SetKwInOut{Accept}{Accept Phase}
-\SetKwInOut{Commit}{Commit Phase}
+\SetKwInput{PreAccept}{PreAccept Phase}
+\SetKwInput{Accept}{Accept Phase}
+\SetKwInput{Commit}{Commit Phase}
 \DontPrintSemicolon
 \Proc(~Coordinator::\textsc{RMW$(f(\cdot))$} at coordinator $c \in R$){
 \PreAccept{}
@@ -20,7 +20,7 @@
     $\hl{$\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{ \label{lst:line:fast-path}
     update my attributes to ones received\;
     \textbf{goto} \textbf{Commit Phase}\; \label{lst:line:preaccept-commit}
-  }
+    }
 \Accept{}
   $\mathit{deps} \gets \cup_{r \in F} \mathit{deps}_r$\;
   $\mathit{seq} \gets \max_{r \in F} \mathit{seq}_r$\;
