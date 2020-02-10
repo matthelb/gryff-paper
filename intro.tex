@@ -118,7 +118,8 @@ to correctly handle certain interleavings of concurrent operations. Our key
 insight is that protocol-level mechanisms for enforcing the interaction between
 rmws and reads/writes are not robust and are difficult to reason about. Instead,
 we argue that the interaction be enforced at a deeper level, in the ordering
-mechanism itself, for simpler reasoning and improved performance isolation.
+mechanism itself, for simpler reasoning about correctness and improved
+performance isolation.
 
 We introduce \emph{\longstamp{}s} (\timestamp{}s), a novel ordering mechanism
 for distributed storage to leverage this insight. \titlecap{\timestamp{}s} allow
@@ -141,12 +142,13 @@ We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2013} an
 MultiPaxos~\cite{paxos:tocs:1998} and evaluated its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between linearizability 
 and low tail latency for workloads representative of large-scale web
-applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. Under
-typical wide-area latencies for inter-continental replication, \sys{} reduces
+applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. For
+workloads with moderate contention, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
-latency. This tradeoff allows \sys{} to reduce service-level p50 latency to
-$\unsim60\%$ of EPaxos for large scale internet applications whose requests
-fan-out into many storage-level requests.
+latency. In high contention workloads, \sys{} also reduces p50 rmw latency to
+$\unsim 71\%$ of EPaxos. This tradeoff allows \sys{} to reduce service-level
+p50 latency to $\unsim60\%$ of EPaxos for large scale internet applications
+whose requests fan-out into many storage-level requests.
 
 The contributions of this paper are:
 \begin{itemize}[leftmargin=*]
