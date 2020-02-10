@@ -1,7 +1,7 @@
 \DontPrintSemicolon
-\If{$q > q[o]$}{ \label{lst:line:tag-monotonic-increase-check} 
-  $q[o] \gets q$\; \label{lst:line:tag-monotonic-increase-update}
-    $v[o] \gets v$\;
+\Proc(Replica::\textsc{Apply$(v',\mts')$}){
+\If{$\mts' > \mts$}{ \label{lst:line:tag-monotonic-increase-check} 
+  $\mts \gets \mts'$\; \label{lst:line:tag-monotonic-increase-update}
+  $v \gets v'$\;
 }
-\caption{Replica $::\textsc{Apply}(o,v,q)$}
-
+}

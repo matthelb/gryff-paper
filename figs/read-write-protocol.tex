@@ -1,0 +1,17 @@
+\begin{algorithm}[t]
+  \input{figs/read-client}
+  \input{figs/write-client}
+  \caption{Read and write coordinator protocols.}
+  \label{alg:read-write-coordinator-protocol}
+\end{algorithm}
+\begin{algorithm}[t]
+  \When{replica $r \in R$ receives a message $m$ from $p \in P$}{
+    \input{figs/read-recv}
+    \input{figs/read-2-recv}
+    \input{figs/write-1-recv}
+    \input{figs/write-2-recv}
+  }
+  \input{figs/rmw-server-apply}
+  \caption{Read and write replica protocols.}
+  \label{alg:read-write-replica-protocol}
+\end{algorithm}

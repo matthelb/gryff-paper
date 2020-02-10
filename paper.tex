@@ -16,11 +16,15 @@
 \newcommand{\PAGENUMBERS}{no}       % "yes" or "no"
 \newcommand{\COLOR}{yes}
 \newcommand{\showComments}{no}
+\newcommand{\showCommentsNew}{yes}
 \newcommand{\newpagesections}{no}
 \newcommand{\doCut}{no}
 \newcommand{\onlyAbstract}{no}
+\newcommand{\makePasteable}{no}  % eliminates hyphens and put everything on one massive one-column page                                                                                                  
 
-\newcommand{\timestamp}{qstamp}
+\newcommand{\longstamp}{consensus-after-register timestamp}
+\newcommand{\timestamp}{carstamp}
+\newcommand{\mts}{\mathit{cs}}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -162,7 +166,18 @@ bookmarksopen = {true}
 \newcommand{\placeholder}[1]{%
 \fcolorbox{black}{placeholderbg}{\parbox[top]{0.95\columnwidth}{#1}}}
 \newcommand{\placeholderwide}[1]{%
-\fcolorbox{black}{placeholderbg}{\parbox[top]{1.95\columnwidth}{#1}}}
+  \fcolorbox{black}{placeholderbg}{\parbox[top]{1.95\columnwidth}{#1}}}
+
+
+%% Eliminate hyphenation and paging (for pasting text in word, grammarly, abstract box %%                                                                                                                
+\ifthenelse{\equal{\makePasteable}{yes}}{%                                                                                                                                                               
+  \hyphenpenalty 10000
+  \exhyphenpenalty 10000
+  \setlength{\paperheight}{10740pt}
+  \setlength{\textheight}{10740pt}
+  \onecolumn
+}{%                                                                                                                                                                                                      
+}
 
 
 %%%
@@ -274,6 +289,9 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\note}[2]{
     \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}[#2]}}{}
 }
+\newcommand{\noteNew}[2]{
+    \ifthenelse{\equal{\showCommentsNew}{yes}}{{\color{#1}[#2]}}{}
+}
 \newcommand{\commentcolor}[2]{
     \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}#2}}{#2}
 }
@@ -282,6 +300,7 @@ https://doi.org/10.1145/3132747.3132775
 %    \ifthenelse{\equal{\doCut}{yes}}{}{#1}
 %\newcommand{\cutforspace}[1]{{}}
 \newcommand{\cutforspace}[1]{{\color{red}\textbf{Was Cut For Submission:}{#1}}}
+\newcommand{\unsim}{\mathord{\sim}}
 
 
 \definecolor{worange}{RGB}{245, 128, 37}
@@ -292,8 +311,10 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\wl}[1]{\note{worange}{W: #1}}
 \newcommand{\wlnew}[1]{\note{worange}{W NEW: #1}}
 \newcommand{\wllater}[1]{} % comments to be discussed after submission
+\newcommand{\wlcr}[1]{\noteNew{worange}{W: #1}}
 \newcommand{\wltext}[2]{\note{red}{\st{#1}}\commentcolor{worange}{#2}}
 \newcommand{\mb}[1]{\note{mblue}{M: #1}}
+\newcommand{\mbcr}[1]{\noteNew{mblue}{M: #1}}
 \newcommand{\mbtext}[2]{\note{red}{\st{#1}}\commentcolor{mblue}{#2}}
 \newcommand{\stale}[1]{{\commentcolor{gray}{#1}}}
 \newcommand{\todo}[1]{\note{tgreen}{TODO: #1}}
@@ -310,6 +331,8 @@ https://doi.org/10.1145/3132747.3132775
 \newtheorem{proposition}{Proposition}[section]
 \newtheorem{property}{Property}[section]
 
+\SetKwBlock{Empty}{}{}
+\SetKwBlock{Proc}{procedure}{}
 \SetKwInput{KwReadPhaseI}{Read Phase 1:}
 \SetKwInput{KwWritePhaseI}{Write Phase 1:}
 \SetKwInput{KwReadPhaseII}{Read Phase 2:}
@@ -324,6 +347,23 @@ https://doi.org/10.1145/3132747.3132775
 \newcommand{\rmws}[1]{\mathit{rmws}(#1)}
 \newcommand{\updates}[1]{\mathit{updates}(#1)}
 \newcommand{\observes}[1]{\mathit{observes}(#1)}
+\newcommand{\po}{<_{\psi}}
+\newenvironment{lamportproof}[1][]{
+	\begin{proof}#1
+  \vspace{-3ex}
+  \begin{structproof}
+	\beforePfSpace{2ex, 2ex, 1ex}
+  \afterPfSpace{2ex, 2ex, 1ex}
+  \interStepSpace{0ex}
+  \pflongnumbers
+  }{ 
+  \end{structproof}
+  \vspace{-4ex}
+  \end{proof}
+}
+\makeatletter
+\newcommand{\removelatexerror}{\let\@latex@error\@gobble}
+\makeatother
 
 \setlength{\droptitle}{-4em}
 
@@ -375,4 +415,3 @@ https://doi.org/10.1145/3132747.3132775
 % Local Variables:
 % TeX-command-default: "LaTeX PDF"
 % End:
-

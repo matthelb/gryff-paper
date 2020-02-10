@@ -1,16 +1,17 @@
 \SetKwInOut{ReadPhaseI}{Read Phase 1}
 \SetKwInOut{ReadPhaseII}{Read Phase 2}
 \DontPrintSemicolon
-\ReadPhaseI{}
-\textbf{send} $\textit{Read1}(o)$ to all $s \in S$\;
-\textbf{wait} until receive $\textit{Read1Reply}(v_s,q_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:read-client-1-wait}
-$q_{max} \gets \max_{s\in Q} q_s$\; \label{lst:line:read-max-ts}
-$v \gets v_s: q_s = q_{max}$\; \label{lst:line:read-observes}
-\If{$\forall s \in Q: q_s = q_{max}$}{ \label{lst:line:read-2-cond}
+\Proc(~Coordinator::\textsc{Read$()$}){
+%\ReadPhaseI{}
+\textbf{send} $\textit{Read1}$ to all $r \in R$\;\label{lst:line:read-1-send}
+\textbf{wait} to receive $\textit{Read1Reply}(v_r,\mts_r)$ from all $r \in Q \in \mathcal{Q}$\; \label{lst:line:read-client-1-wait}
+$\mts_{\mathit{max}} \gets \max_{r\in Q} \mts_r$\; \label{lst:line:read-max-ts}
+$v \gets v_r: \mts_r = \mts_{\mathit{max}}$\; \label{lst:line:read-observes}
+\If{$\forall r \in Q: \mts_r = \mts_{\mathit{max}}$}{ \label{lst:line:read-2-cond}
   \Return $v$\; \label{lst:line:read-fast-return}
 }
-\ReadPhaseII{}
-\textbf{send} $\textit{Read2}(o,v,q_{max})$ to all $s \in S$\;
-\textbf{wait} until receive $\textit{Read2Reply}$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:read-client-2-wait}
+%\ReadPhaseII{}
+\textbf{send} $\textit{Read2}(v,\mts_{\mathit{max}})$ to all $r \in R$\;\label{lst:line:read-2-send}
+\textbf{wait} to receive $\textit{Read2Reply}$ from all $r \in Q' \in \mathcal{Q}$\; \label{lst:line:read-client-2-wait}
 \Return $v$\; \label{lst:line:read-slow-return}
-\caption{Coordinator::$\textsc{Read}(o)$}
+}

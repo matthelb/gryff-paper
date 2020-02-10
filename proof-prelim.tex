@@ -1,122 +1,106 @@
 \section{Preliminaries}
-We use modifications of the definitions from \citet{linearizability:toplas:1990} to
-formalize our proof. We reproduce much of their text to make this proof
-self-contained.
+We introduce the system model (\S\ref{appendix:model}), define a shared
+object (\S\ref{appendix:shared-object}), and define correctness
+conditions (\S\ref{appendix:correctness-conditions}).
 
-\sys{} implements a collection $O$ of shared objects where each object $o \in O$
-supports the following operations:
-\begin{itemize}
-\item{$\textsc{Read}(o)$: returns the value of the object $o$}
-\item{$\textsc{Write}(o,v)$: updates the value of the object $o$ to $v$}
-\item{$\textsc{RMW}(o,f(\cdot))$: atomically reads the value $v$ of the
-  object $o$, updates the value of $o$ to $f(v)$, and returns $v$}
-\end{itemize}
+\subsection{Model}
+\label{appendix:model}
+The system is comprised of a set $P$ of \emph{processes} $\{p_1,...,p_m\}$.
+A subset $R \subseteq P$ of processes are \emph{replicas} $\{r_1, ..., r_n\}$.
+Processes communicate with each other over point-to-point message channels. We assume
+\emph{reliable message delivery}. This abstraction can be implemented on top of
+unreliable message channels that guarantee eventual delivery via retransmission
+and deduplication.
 
-The system is comprised of a set $P$ of processes $\{p_1,...,p_m\}$. A subset
-$S \subseteq P$ of these are \emph{replica processes} $\{s_1, ..., s_n\}$.
-The state of communication channels is viewed as a set of messages $mset$
-containing messages that are sent but not yet received. We assume that every
-message has two tags which identify the sender and the receiver of the message.
+Processes may fail according to the \emph{crash failure model}: a failed process
+ceases executing instructions and its failure is not detectable by other
+processes. The system is \emph{asynchronous} such that there is no upper bound
+on the time it takes for a message to be delivered and there is no bound on
+relative speeds at which processes execute instructions.
 
-A distributed algorithm $A$ is a collection of automata, where $A_{p_i}$ is the
-automata assigned to process $p_i$~\cite{automata:techreport:1988}. Computation proceeds in
-\emph{steps} of $A$. A step of $A$ is denoted by a pair of a process and a
-message set $(p, M)$ ($M$ might be $\emptyset$). In step $(p, M)$, process $p$
-atomically does the following: (1) remove the messages in $M$ from $mset$, (2)
-apply $M$ and its current state $st_p$ to $A_p$, which outputs a new state
-$st_p'$ and a set of messages to be sent, and then (3) $p$ adopts $st_p'$ as its
-new state and puts the output messages in $mset$.
+Processes are state machines that deterministically transition between states
+when an \emph{event} occurs. A process interacts with
+its environment via a set of object $O$. The process may
+receive an operation $op$ for an object via an invocation event $inv(op)$.
+The process indicates the result of the operation by generating a response
+event $resp(op)$. Internal events are the modification of local state at a
+process, the sending or receipt of a message, and the failure of process.
+We denote the process associated with an event $e$ by $process(e)$.
 
-Given any algorithm $A$, a run of $A$ is an infinite sequence of steps of $A$
-such that the following properties
-hold for each process $p$: (1) initially, $mset=\emptyset$, (2) the current state
-in the first step of $p$ is a special state $Init$, (3) for each step $(p, M)$,
-and for every message $m \in M$, $p$ is the receiver of $m$ and $mset$ contains
-$m$ immediately before the step $(p, M)$ is taken, and (4) (reliable channels) if
-there is a step that puts a message $m$ in $mset$ such that $p$ is the receiver
-of $m$ and both $p$ and the sender of $m$ take an infinite number of steps, then
-there is a step $(p, M)$ such that $m \in M$. A partial run is a finite prefix
-of some run.
+An \emph{execution} is an infinite sequence of events generated when the processes
+run a distributed algorithm. A \emph{partial execution} is a finite prefix of
+some execution. A process is \emph{correct} in an execution if there are infinite
+number of events associated with it. Otherwise, the process is
+\emph{faulty}. Given a set of processes $P$ and an execution $e$, we denote the
+set of correct processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty
+process in $P$ by $\textit{faulty}(e, P)$.
 
-We say that a process is correct in a run if it takes an infinite number of
-steps in that run. Otherwise the process is faulty. In a run of our model, any
-number of processes in $P \setminus S$ may be faulty, and at most $f$ out of $n$
-replicas may be faulty. We say that a (faulty) process $p$ crashes at step $sp$
-in a run, if $sp$ is the last step of $p$ in that run. Notice that the
-assumption of reliable channels does not guarantee that correct processes always
-receive messages sent by faulty processes.
+A \emph{history} $h$ of an execution $e$ is an infinite sequence of operation
+invocation and response events in the same order as they appear in $e$. A history
+may also be defined with respect to a partial execution $e'$; such a history is
+a finite sequence. A \emph{subhistory} of a history $h$ is a subsequence of the
+events of $h$.
 
-We assume that the algorithm $A$ initializes the processes, and schedules
-invocation/response of operations (i.e., $A$ modifies the states of the
-processes accordingly). However, we say that $p$ invokes an operation $op$ at
-step $sp$, if $A$ modifies the state of a process $p$ in step $sp$ so as to
-invoke an operation (and similarly for ressponse).
+We denote by $\ops{h}$ the
+set of all operations whose invocations appear in $h$.
+An invocation is \emph{pending} in a
+history if no matching response follows the invocation. If $h$ is a history,
+$\textit{complete}(h)$ is the maximal subsequence of $h$ consisting only of
+invocations and matching responses. A history $h$ is \emph{complete} if it
+contains no pending invocations.
 
-A \emph{history} $H$ of a partial run $p$ is a finite sequence of operation
-invocation and response events in the same order as they appear in $p$. A
-\emph{subhistory} of a history $H$ is a subsequence of the events of $H$. The
-invocation of an
-operation $\mathit{op}$ is written as $\mathit{inv}(\mathit{op})$. The response
-to an operation $\mathit{op}$ is written as $\mathit{resp}(\mathit{op})$. An
-invocation is \emph{pending} in a history if no matching response follows the
-invocation. If $H$ is a history, $\mathit{complete}(H)$ is the maximal
-subsequence of $H$ consisting only of invocations and matching responses.
+A history $h$ is \emph{sequential} if (1) the first event of $h$ is an invocation
+and (2) each invocation, except possibly the last, is immediately followed by
+a matching response and each response is immediately followed by an invocation.
 
-\begin{definition}{(Sequential History)}
-	A history $H$ is \emph{sequential} if:
-	\begin{enumerate}
-    \item The first event of $H$ is an invocation.
-    \item Each invocation, except possibly the last, is immediately followed by
-      a matching response. Each response is immediately followed by an
-      invocation.
-  \end{enumerate}
-\end{definition}
-
-A \emph{process subhistory}, $H|i$, of a history $H$ is the subsequence of all
-events in $H$ which occured at $p_i$. An \emph{object subhistory} $H/o$ is
-similarly defined for an object $o \in O$. Two histories $H$ and $H'$ are
-\emph{equivalent} if $\forall 1 \leq i \leq m \ldotp H|i = H'$. A history $H$ is
-\emph{well-formed} if $\forall 1 \leq i \leq m \ldotp H|i$ is sequential. We
+A \emph{process subhistory}, $h|i$, of a history $h$ is the subsequence of all
+events in $h$ which occured at $p_i$. An object subhistory $h/o$ is similarly
+defined for an object $o \in O$. Two histories $h$ and $h'$ are
+\emph{equivalent} if $\forall 1 \leq i \leq m \ldotp h|i = h'|i$. A history $h$ is
+\emph{well-formed} if $\forall 1 \leq i \leq m \ldotp h|i$ is sequential. We
 assume all histories are well-formed.
 
-A set $S$ of histories is \emph{prefix-closed} if, whenever $H$ is in $S$, every
-prefix of $H$ is also in $S$. A \emph{single-object} history is one in which all
+A set $S$ of histories is \emph{prefix-closed} if, whenever $h$ is in $S$, every
+prefix of $h$ is also in $S$. A \emph{single-object} history is one in which all
 events are associated with the same object. A \emph{sequential specification}
-for an object $o$ is a prefix-closed set of single-object sequential histories
-for $o$. A sequential history $H$ is legal if $\forall o \in O \ldotp H/o$
-belongs to the sequential specification for $o$.
+for an object $o \in O$ is a prefix-closed set of single-object sequential
+histories for $o$. A sequential history $h$ is \emph{legal} if $\forall o \in O
+\ldotp h/o$ belongs to the sequential specification for $o$.
 
-Given a sequence of invocations and responses $H$, we denote by $\ops{H}$ the
-set of all operations whose invocations and responses appear in $H$. We use
-$\reads{H}$, $\writes{H}$, and $\rmws{H}$ to denote the set of all reads,
-writes, and read-modify-writes in $\ops{H}$ respectively. We use
-$\updates{H} = \writes{H} \cup \rmws{H}$ to denote the set of operations which
-update the state of a shared object in $\ops{H}$. We use
-$\observes{H} = \reads{H} \cup \rmws{H}$ to denote the set of operations which
-observe the state of a shared object in $\ops{H}$.
+A history induces an irreflexive partial order on $\ops{h}$, denoted $<_h$, as
+$op_1 <_h op_2$ if and only if $\mathit{resp}(op_1) < \mathit{inv}(op_2)$ in
+$h$.
+
+A \emph{quorum system} $\mathcal{Q} \subseteq \mathcal{P}(R)$ over $R$ is a set
+of subsets of $R$ with the \emph{quorum intersection property}: for all $Q_1,Q_2
+\in \mathcal{Q}$, $Q_1 \cap Q_2 \neq \emptyset$. We use \emph{quorum} both to
+mean a set of replicas in a particular quorum system and the size of such a set.
+
+\subsection{Shared Objects}
+\label{appendix:shared-object}
+
+A shared object is a data type that supports the following operations:
+\begin{itemize}
+\item{$\textsc{Read}()$: returns the value of the object}
+\item{$\textsc{Write}(v)$: updates the value of the object to $v$}
+\item{$\textsc{RMW}(f(\cdot))$: atomically reads the value $v$ of the
+  object, updates the value to $f(v)$, and returns $v$}
+\end{itemize}
+
+We use $\reads{h}$, $\writes{h}$,
+and $\rmws{h}$ to denote the set of all operations that are reads, writes, and
+rmws in $\ops{h}$ respectively. We use $\updates{h} = \writes{h} \cup \rmws{h}$
+to denote the set of operations which update the state of a shared object in
+$\ops{h}$. We use $\observes{h} = \reads{h} \cup \rmws{h}$ to denote the set of
+operations which observe the state of a shared object in $\ops{h}$.
 
 \begin{definition}{(Shared Object Specification)}
   \label{def:spec}
-	A sequential object subhistory $H/o$ belongs to the \emph{sequential specification of
-	a shared object} if for each $op_{obs} \in \observes{H/o}$ the response $\mathit{resp}(\mathit{op_{obs}})$
-	contains the value of the latest preceding operation $op_{upd} \in \updates{H/o}$ or
-	if there is no preceding $op_{upd}$, then $\mathit{resp}(\mathit{op_{obs}})$
-	contains the initial value of $o$.
+	A sequential object subhistory $h/o$ belongs to the \emph{sequential
+  specification of a shared object} if for each $op_{obs} \in \observes{h/o}$
+  such that $\mathit{resp}(\mathit{op_{obs}}) \in h/o$,
+  $\mathit{resp}(\mathit{op_{obs}})$ contains the value of the latest preceding 
+  operation $\mathit{op_{upd}} \in \updates{h/o}$ or if there is no preceding
+  $\mathit{op_{upd}}$, then $\mathit{resp}(\mathit{op_{obs}})$ contains the
+  initial value of $o$.
 \end{definition}
-
-A history induces an irreflexive partial order on $\ops{H}$, denoted $<_H$, as
-$op_1 <_H op_2$ if and only if the response of $op_1$ occurs before the invocation of $op_2$
-in $H$ ($\mathit{resp}(op_1) < \mathit{inv}(op_2)$).
-
-The system model captures the assumption that processes and communication are
-\emph{asynchronous} and that processes can fail by \emph{crashing}. Note that
-the model assumes that the network is \emph{reliable}, but this property can be
-enforced on top of an \emph{unreliable} network that guarantees eventual
-delivery via retransmission and deduplication.
-
-We denote by $\mathbb{Q}$ a set of subsets of replica processes with the following
-properties:
-\begin{itemize}
-\item{$\forall Q \in \mathbb{Q}\ldotp Q \subseteq S$}
-\item{$\forall Q_1, Q_2 \in \mathbb{Q}\ldotp Q_1 \cap Q_2 \neq \emptyset$}
-\end{itemize}

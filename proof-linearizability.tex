@@ -1,0 +1,969 @@
+\section{Proof of Linearizability}
+\label{appendix:linearizability}
+
+A \emph{consistency condition} is specified by a particular set of schedules.
+Linearizability~\cite{linearizability:toplas:1990} is a strong consistency
+condition that reduces the complexity of building correct applications.
+
+\begin{definition}[Linearizability]
+  \label{def:linearizability}
+  A complete history $h$ satisfies \emph{linearizability} if there exists a
+  legal total order $\tau$ of $\ops{h}$ such that $\forall op_1,op_2 \in
+  \ops{h} \ldotp op_1 <_h op_2 \implies op_1 <_\tau op_2$.
+\end{definition}
+
+A property $P$ of a system is said to be \emph{local} if the system as a whole
+satisfies $P$ whenever each individual object satisfies $P$. Linearizability is
+a local property~\cite{linearizability:toplas:1990}.
+
+Given a particular consistency condition, we are interested in whether a system
+enforces the condition for all possible partial executions.
+
+\begin{definition}
+  The system \emph{provides consistency condition $C$}
+  if, for every partial execution $e$ of the system, the history $h$ of $e$ can
+  be extended to some history $h'$ such that $complete(h')$ is in $C$.
+\end{definition}
+
+The \emph{coordinator} of a read or write is the invoking process.
+For rmws, the coordinator is the replica that notifies the invoking process its
+rmws has been executed.
+
+Unless otherwise noted, the rest of this section considers a complete history
+$h$ produced by the distributed algorithm specified in
+Algorithms~\ref{alg:read-write-coordinator-protocol},
+\ref{alg:read-write-replica-protocol}, \ref{alg:rmw-coordinator-protocol},
+and~\ref{alg:rmw-replica-protocol} in the main body of the paper and
+Algorithm~\ref{alg:rmw-recovery-protocol} in this Appendix. 
+
+We assume that each $u \in \updates{h}$ writes a unique value to the shared
+object such that following relation is well-defined. It is easy to see how the
+protocols can be modified such that the value of the object is concatenated with
+a process-specific counter and the unique id of the coordinating process to make
+the composite value unique.
+
+
+\begin{definition}
+  \label{def:observes}
+  A complete operation $op_{obs} \in \observes{h}$ \emph{observes an update $u
+  \in \updates{h}$} if the value returned in $\mathit{resp}(op_{obs})$ was
+  written by $u$.
+\end{definition}
+
+\begin{definition}
+  \label{def:tag}
+  The \emph{\timestamp{} $\mts_{\mathit{op}}$ assigned to a complete operation}
+  $\mathit{op} \in \ops{h}$ is:
+  \begin{itemize}
+    \item If $op\in \writes{h}$, $\mts_{\mathit{op}}$ is the \timestamp{}
+      determined on Line~\ref{lst:line:write-tag} of
+      Algorithm~\ref{alg:read-write-coordinator-protocol}.
+    \item If $op\in \rmws{h}$, $\mts_{\mathit{op}}$ is the \timestamp{} determined by Property~\ref{prop:assignment}.
+    \item{If $op\in \reads{h}$, $\mts_{\mathit{op}}$ is the \timestamp{} $\mts_u$ assigned to the update $u$
+    that $\mathit{op}$ observes.}
+  \end{itemize}
+\end{definition}
+
+To prove that the read, write, and rmw protocols in \sys{} implement a shared
+object with linearizability, we abstract the implementation details of the rmw
+protocol into the following four sufficient properties:
+
+\begin{property}{(Freshness)}
+  \label{prop:freshness}
+  Every complete $\mathit{rmw} \in \rmws{h}$ is assigned a \timestamp{}
+  such that $\forall Q \in \mathcal{Q} \ldotp \mts_{\mathit{rmw}} > \min_{r \in Q} \mts_r$
+  where $\mts_r$ is the \timestamp{} at $r$ when $\mathit{rmw}$ is invoked.
+\end{property}
+
+\begin{property}{(Propagation)}
+  \label{prop:propagation}
+  For every complete $\mathit{rmw} \in \rmws{h}$ there exists a $Q \in
+  \mathcal{Q}$ such that $\forall r \in Q \ldotp \mts_r \geq
+  \mts_{\mathit{rmw}}$ where $\mts_r$ is the \timestamp{} at $r$ when
+  $\mathit{rmw}$ completes.
+\end{property}
+
+\begin{property}{(Uniqueness)}
+  \label{prop:uniqueness}
+  For all complete $\mathit{rmw}_1,\mathit{rmw}_2 \in \rmws{h}$,
+  $\mts_{\mathit{rmw}_1} \neq \mts_{\mathit{rmw}_2}$.
+\end{property}
+
+\begin{property}{(Assignment)}
+  \label{prop:assignment}
+  Every complete $\mathit{rmw} \in \rmws{h}$ is assigned the \timestamp{}
+  $\mts_{\mathit{rmw}} = (\mts_u.\mathit{ts}, \mts_u.\mathit{id},
+  \mts_u.\mathit{rmwc} + 1)$ where $u$ is the update that $\mathit{rmw}$
+  observes.
+\end{property}
+
+Such an abstraction leads us to believe that \timestamp{}s can be used to
+safely implement \sys{} with consensus protocols other than EPaxos. We first
+prove that a system providing these properties in conjunction with \sys{}'s
+read and write protocols provides linearizability. then, we prove that \sys{}'s
+rmw protocol, which modifies epaxos to achieve good performance in wide-area
+networks, provides these properties.
+
+\begin{lemma}
+  \label{lemma:apply}
+  After a replica $r \in R$ applies a tuple $(v,\mts)$ and before it executes any other
+  instruction, $\mts_r \geq \mts$ where $\mts_r$ is the \timestamp{} at $r$.
+  \begin{proof}
+    By the condition on Line~\ref{lst:line:tag-monotonic-increase-check} of
+    Algorithm~\ref{alg:read-write-replica-protocol}.
+  \end{proof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:monotonic}
+  $\forall r \in R, \mts_r$ monotonically increases where $\mts_r$ is the
+  \timestamp{} at $r$.
+  \begin{lamportproof}[~\\]
+    \step{2a}{$\mts_r$ is only modified via the $\textsc{Apply}$ function.}
+      \begin{structproof}
+        \pf\ By the fact that, out of all of the replica pseudocode in
+        Algorithms~\ref{alg:read-write-replica-protocol},
+        \ref{alg:rmw-coordinator-protocol}, \ref{alg:rmw-replica-protocol},
+        and~\ref{alg:rmw-recovery-protocol}, the $\textsc{Apply}$ function in
+        Algorithm~\ref{alg:read-write-replica-protocol} is the only place that
+        $\mts_r$ is assigned a value.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:apply} and \stepref{2a}.
+      \end{structproof}
+	\end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:update-quorum}
+  If an operation $\mathit{op} \in \ops{h}$ is complete, then after
+  $\textit{resp}(\mathit{op})$ there exists a $Q \in \mathcal{Q}$ such that
+  $\forall r \in Q \ldotp \mts_r \geq \mts_{\mathit{op}}$ where $\mts_r$ is
+  the \timestamp{} at $r$.
+  \begin{lamportproof}[~\\]
+    \step{2}{Let $\mathit{op}$ be an operation in $\ops{h}$}
+    \step{3}{\case{$\mathit{op} \in \writes{h}$}}
+      \begin{structproof}
+        \step{3a}{Let $Q \in \mathcal{Q}$ be the quorum from which the coordinator
+        of $\mathit{op}$ receives $\textit{Write2Reply}$ messages.}
+          \begin{structproof}
+            \pf\ By the hypothesis that $\mathit{op}$ is complete and the requirement
+            that the coordinator of $\mathit{op}$ waits to receive
+            $\textit{Write2Reply}$ messages from a quorum before completing
+            $\mathit{op}$ (Line~\ref{lst:line:write-client-2-wait} of
+            Algorithm~\ref{alg:read-write-coordinator-protocol}).
+          \end{structproof}
+        \step{3b}{Each $r \in Q$ received a $\textit{Write2}$ message for
+          $\mathit{op}$ containing $(v,\mts_{\mathit{op}})$ where $v$ is the
+          value written by $\mathit{op}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3a} and that a replica sends a
+            $\textit{Write2Reply}$ message for $\mathit{op}$ to the coordinator
+            of $\mathit{op}$ only if it receives a $\textit{Write2}$ message for
+            $\mathit{op}$ containing $(v,\mts_{\mathit{op}})$.
+          \end{structproof}
+        \step{3c}{Each $r \in Q$ applied $(v,\mts_{\mathit{op}})$ before sending
+          a \textit{Write2Reply} message for $\mathit{op}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3a}, \stepref{3b}, and the requirement that a
+            replica sends a $\textit{Write2Reply}$ message after it applies the
+            tuple it received in a $\textit{Write2}$ message
+            (Line~\ref{lst:line:write-replica-2-apply} of
+            Algorithm~\ref{alg:read-write-replica-protocol}).
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            By Lemma~\ref{lemma:apply}, Lemma~\ref{lemma:monotonic}, and
+            \stepref{3c}.
+          \end{structproof}
+      \end{structproof}
+    \step{4}{\case{$\mathit{op} \in \reads{h}$}}
+      \begin{structproof}
+        \step{4a}{\case{$\mathit{op}$ completed after Read Phase 1
+          (Line~\ref{lst:line:read-fast-return}
+          of Algorithm~\ref{alg:read-write-coordinator-protocol}).}}
+          \begin{structproof}
+            \step{4aa}{Let $Q \in \mathcal{Q}$ be the quorum from which the
+            coordinator of $\mathit{op}$ receives $\textit{Read1Reply}$
+            messages.}
+              \begin{structproof}
+                \pf\ By the hypothesis that $\mathit{op}$ is complete and the
+                requirement that the coordinator of $\mathit{op}$ waits to receive
+                $\textit{Read1Reply}$ messages from a quorum before completing
+                $\mathit{op}$ (Line~\ref{lst:line:read-client-1-wait} of
+                Algorithm~\ref{alg:read-write-coordinator-protocol}).
+              \end{structproof}
+            \step{4ab}{When each $r \in Q$ sent their $\textit{Read1Reply}$ message,
+              $\mts_r = \mts_{\mathit{op}}$ where $\mts_r$ is the \timestamp{}
+              at $r$.}
+              \begin{structproof}
+                \pf\ By \stepref{4aa}, Definition~\ref{def:tag}, the case
+                  \stepref{4a} assumption, and the fast read condition
+                  (Line~\ref{lst:line:read-2-cond} of
+                  Algorithm~\ref{alg:read-write-coordinator-protocol}).
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By Lemma~\ref{lemma:monotonic} and \stepref{4ab}.
+              \end{structproof}
+          \end{structproof}
+        \step{4b}{\case{$\mathit{op}$ completed after Read Phase 2
+          (Line~\ref{lst:line:read-slow-return}
+          of Algorithm~\ref{alg:read-write-coordinator-protocol}).}}
+          \begin{structproof}
+            \step{4ba}{Let $Q \in \mathcal{Q}$ be the quorum from which the
+              coordinator of $\mathit{op}$ receives $\textit{Read2Reply}$ messages.}
+              \begin{structproof}
+                \pf\ By the hypothesis that $\mathit{op}$ is complete, the case
+                \stepref{4b} assumption, and the requirement that the
+                coordinator of $\mathit{op}$ waits to receive $\textit{Read2Reply}$
+                messages from a quorum before completing $\mathit{op}$ in Read Phase 2
+                (Line~\ref{lst:line:read-client-2-wait} of
+                Algorithm~\ref{alg:read-write-coordinator-protocol}).
+              \end{structproof}
+            \step{4bb}{Each $r \in Q$ received a $\textit{Read2}$ message for
+              $\mathit{op}$ containing $(v,\mts_{\mathit{op}})$ where $v$ is the
+              value written by $\mathit{op}$.}
+              \begin{structproof}
+                \pf\ By \stepref{4ba} and that a replica sends a
+                $\textit{Read2Reply}$ message for $\mathit{op}$ to the
+                coordinator of $\mathit{op}$ only if it receives a
+                $\textit{Read2}$ message for $\mathit{op}$ containing
+                $(v,\mts_{\mathit{op}})$.
+              \end{structproof}
+            \step{4bc}{Each $r \in Q$ applied $(v,\mts_{\mathit{op}})$ before
+              sending a \textit{Read2Reply} message.}
+              \begin{structproof}
+                \pf\ By \stepref{4ba}, \stepref{4bb}, and the requirement that a
+                replica sends a $\textit{Read2Reply}$ message after it applies
+                the tuple it received in a $\textit{Read2}$ message
+                (Line~\ref{lst:line:read-replica-2-apply} of
+                Algorithm~\ref{alg:read-write-replica-protocol}).
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                By Lemma~\ref{lemma:apply}, Lemma~\ref{lemma:monotonic}, and
+                \stepref{4bc}.
+              \end{structproof}
+          \end{structproof}
+      \end{structproof}
+    \step{5}{\case{$\mathit{op} \in \rmws{h}$}}
+      \begin{structproof}
+        \pf\ By Property~\ref{prop:propagation}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{2}, \stepref{3}, \stepref{4}, and \stepref{5}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:update-tag}
+  For all operations $\mathit{op} \in \ops{h}$ and updates $u \in \updates{h}$,
+  $\mathit{op} <_h u \implies
+  \mts_{\mathit{op}} < \mts_u$.
+  \begin{lamportproof}[~\\]
+    \step{1}{Let $Q_{\mathit{op}} \in \mathcal{Q}$ be a quorum such that
+      $\forall r \in Q_{\mathit{op}} \ldotp \mts_r \geq \mts_{\mathit{op}}$ 
+      where $\mts_r$ is the \timestamp{} at $r$ when $u$ is invoked.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $\mathit{op}$ completed before $u$ was
+        invoked and Lemma~\ref{lemma:update-quorum}.
+      \end{structproof}
+    \step{11}{Let $u$ be an update in $\updates{h}$.}
+    \step{2}{\case{$u \in \writes{h}$}}
+      \begin{structproof}
+        \step{2a}{Let $Q_u \in \mathcal{Q}$ be the quorum from which the
+          coordinator of $u$ receives $\textit{Write1Reply}$ messages and
+          $\mts_{\textit{max}}$ be the largest \timestamp{} contained in these
+          messages.}
+          \begin{structproof}
+            \pf\ By the hypothesis that $u$ is complete and the requirement
+            that the coordinator of $u$ waits to receive $\textit{Write1Reply}$
+            messages from a quorum before completing $u$
+            (Line~\ref{lst:line:write-client-1-wait} of
+            Algorithm~\ref{alg:read-write-coordinator-protocol}).
+          \end{structproof}
+        \step{2b}{Let $r \in Q_{\mathit{op}} \cap Q_u$ be a replica.}
+          \begin{structproof}
+            \pf\ By \stepref{1}, \stepref{2a}, and the Quorum Intersection
+            property.
+          \end{structproof}
+        \step{2c}{$\mathit{op}$ completed before $r$ received a
+          $\textit{Write1}$ message for $u$.}
+          \begin{structproof}
+            \pf\ By the hypothesis that $\mathit{op}$ completed before $u$ was
+            invoked and \stepref{2b}.
+          \end{structproof}
+        \step{2d}{The $\textit{Write1Reply}$ message that $r$ sent for $u$
+          contains a \timestamp{} $\mts_r \geq \mts_{\mathit{op}}$.}
+          \begin{structproof}
+            \pf\ By \stepref{1} and \stepref{2c}.
+          \end{structproof}
+        \step{2e}{The coordinator for $u$ assigns $u$ the \timestamp{}
+          $\mts_u = (\mts_{\textit{max}}.ts + 1, \textit{id}, 0)$ where
+          $\mts_{\textit{max}} \geq \mts_r$ and $\textit{id}$ is the id of the
+          coordinator for $u$.}
+          \begin{structproof}
+            \pf\ By \stepref{2a} and the assignment of a \timestamp{} to $u$
+            (Lines~\ref{lst:line:write-max-ts} and~\ref{lst:line:write-tag} of
+            Algorithm~\ref{alg:read-write-coordinator-protocol}).
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{2d}, and \stepref{2e}.
+          \end{structproof}
+      \end{structproof}
+    \step{3}{\case{$u \in \rmws{h}$}}
+      \begin{structproof}
+        \pf\ By \stepref{1} and Property~\ref{prop:freshness}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{11}, \stepref{2}, and \stepref{3}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:read-tag}
+  For all operations $\mathit{op} \in \ops{h}$ and reads $\rho \in \reads{h}$,
+  $\mathit{op} <_h \rho \implies \mts_{\mathit{op}} \leq \mts_\rho$.
+  \begin{lamportproof}[~\\]
+    \step{1}{Let $u$ be the update that $\rho$ observes.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $\rho$ is complete and
+        Definition~\ref{def:observes}.
+      \end{structproof}
+    \step{2}{\case{$u = \mathit{op}$}}
+      \begin{structproof}
+        \step{2a}{$\mts_\rho = \mts_u = \mts_{\mathit{op}}$}
+          \begin{structproof}
+            \pf\ By the assumption of case \stepref{2}, \stepref{1}, and
+            Definition~\ref{def:tag}.
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{2a}.
+          \end{structproof}
+      \end{structproof}
+    \step{3}{\case{$u \neq \mathit{op}$}}
+      \begin{structproof}
+        \step{3a}{Let $Q_{\mathit{op}} \in \mathcal{Q}$ be a quorum such that
+          $\forall r \in Q_{\mathit{op}} \ldotp \mts_r \geq \mts_{\mathit{op}}$
+          where $\mts_r$ is the \timestamp{} at $r$ when $\rho$ is invoked.}
+          \begin{structproof}
+            \pf\ By the hypothesis that $\mathit{op}$ completed before $\rho$ was
+            invoked and Lemma~\ref{lemma:update-quorum}.
+          \end{structproof}
+        \step{3b}{Let $Q_\rho \in \mathcal{Q}$ be the quorum from which the
+          coordinator of $\rho$ receives $\textit{Read1Reply}$ messages and
+          $\mts_{\textit{max}}$ be the largest \timestamp{} contained in these
+          messages.}
+          \begin{structproof}
+            \pf\ By the hypothesis that $\rho$ is complete and the requirement that
+            the coordinator of $\rho$ waits to receive $\textit{Read1Reply}$
+            messages from a quorum before completing $\rho$
+            (Line~\ref{lst:line:read-client-1-wait} of
+            Algorithm~\ref{alg:read-write-coordinator-protocol}).
+          \end{structproof}
+        \step{3c}{Let $r \in Q_{\mathit{op}} \cap Q_\rho$ be a replica.}
+          \begin{structproof}
+            \pf\ By \stepref{3a}, \stepref{3b}, and the Quorum Intersection
+            property.
+          \end{structproof}
+        \step{3d}{$\mathit{op}$ completed before $r$ received a $\textit{Read1}$
+          message for $\rho$.}
+          \begin{structproof}
+            \pf\ By the hypothesis that $\mathit{op}$ completed before $u$ was
+            invoked and \stepref{3c}.
+          \end{structproof}
+        \step{3e}{The $\textit{Read1Reply}$ message that $r$ sent for $\rho$
+          contains a \timestamp{} $\mts_r \geq \mts_{\mathit{op}}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3a} and \stepref{3d}.
+          \end{structproof}
+        \step{3f}{The coordinator for $\rho$ chooses $u$ to be the update
+          corresponding to $\mts_{\textit{max}}$.}
+          \begin{structproof}
+            \pf\ By \stepref{3b} and the selection of an update to observe for
+            $\rho$ (Lines~\ref{lst:line:read-max-ts} and~\ref{lst:line:read-observes}
+            of Algorithm~\ref{alg:read-write-coordinator-protocol}).
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{3e} and \stepref{3f}.
+          \end{structproof}
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\noindent We define the relation $\po$ on $\ops{h}$ as follows:
+\begin{itemize}
+  \item $\forall \mathit{op}_1,\mathit{op}_2 \in \ops{h} \ldotp
+    \mts_{\mathit{op}_1} < \mts_{\mathit{op}_2} \implies \mathit{op}_1 \po
+    \mathit{op}_2$.
+  \item $\forall \rho \in \reads{h}$ such that $\rho$ observes an update
+    $u \in \updates{h}$, $u \po r$. $\forall u' \in \updates{h}$
+    such that $u \po u'$, $r \po u'$.
+  \item $\forall \rho_1,\rho_2 \in \reads{h}$ such that $\rho_1$ and $\rho_2$ observe the
+    same update $u$, $\textit{inv}(\rho_1) < \textit{inv}(\rho_2) \implies \rho_1 \po
+    \rho_2$.
+  \item $\forall \mathit{op}_1,\mathit{op}_2,\mathit{op}_3 \in \ops{h}\ldotp
+    \mathit{op}_1 \po \mathit{op}_2 \land \mathit{op}_2 \po \mathit{op}_3
+    \implies \mathit{op}_1 \po \mathit{op}_3$.
+\end{itemize}
+Less formally, $\po$ orders operations by their \timestamp{}s and inserts reads in
+between the updates that the reads observe and subsequent updates.
+
+\begin{lemma}
+  \label{lemma:rt-ww-constraint}
+  For all $u_1,u_2 \in \updates{h}$, $u_1 <_h u_2 \implies u_1 \po u_2$.
+  \begin{lamportproof}[~\\]
+    \step{1}{$\mts_{u_1} < \mts_{u_2}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $u_1 <_h u_2$ and
+        Lemma~\ref{lemma:update-tag}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1} and the definition of $\po$.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:rt-wr-constraint}
+  For all $u \in \updates{h}$ and $\rho \in \reads{h}$, $u <_h \rho \implies u \po \rho$.
+  \begin{lamportproof}[~\\]
+    \step{1}{$\mts_{u} \leq \mts_{\rho}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $u <_h \rho$ and
+        Lemma~\ref{lemma:read-tag}.
+      \end{structproof}
+    \step{2}{\case{$\mts_u < \mts_\rho$.}}
+      \begin{structproof}
+        \pf\ By the definition of $\po$.
+      \end{structproof}
+    \step{3}{\case{$\mts_u = \mts_\rho$.}}
+      \begin{structproof}
+        \step{3a}{$\rho$ observes $u$}
+          \begin{structproof}
+            \pf\ By the assumption of case~\stepref{3} and
+            Definition~\ref{def:observes}.
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{3a} and the definition of $\po$.
+          \end{structproof}
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:rt-rw-constraint}
+  For all $\rho \in \reads{h}$ and $u \in \updates{h}$, $\rho <_h u \implies \rho \po u$.
+  \begin{lamportproof}[~\\]
+    \step{1}{$\mts_{\rho} < \mts_{u}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $\rho <_h u$ and
+        Lemma~\ref{lemma:update-tag}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1} and the definition of $\po$.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:rt-rr-constraint}
+  For all  $\rho_1,\rho_2 \in \reads{h}$, $\rho_1 <_h \rho_2 \implies \rho_1 \po \rho_2$.
+  \begin{lamportproof}[~\\]
+    \step{1}{$\mts_{\rho_1} \leq \mts_{\rho_2}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $\rho_1 <_h \rho_2$ and
+        Lemma~\ref{lemma:read-tag}.
+      \end{structproof}
+    \step{2}{\case{$\mts_{\rho_1} < \mts_{\rho_2}$}}
+      \begin{structproof}
+        \pf\ By the definition of $\po$.
+      \end{structproof}
+    \step{3}{\case{$\mts_{\rho_1} = \mts_{\rho_2}$}}
+      \begin{structproof}
+        \step{3a}{$\textit{resp}(\rho_1) < \textit{inv}(\rho_2)$}
+          \begin{structproof}
+            \pf\ By the hypothesis that $\rho_1 <_h \rho_2$.
+          \end{structproof}
+        \step{3b}{$\textit{inv}(\rho_1) < \textit{inv}(\rho_2)$}
+          \begin{structproof}
+            \pf\ By \stepref{3a}.
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{3b} and the definition of $\po$.
+          \end{structproof}
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  \label{lemma:legal}
+  If $\tau$ is a topological sort of $\po$, $\tau$ is a legal total order of
+  $\ops{h}$.
+  \begin{lamportproof}[~\\]
+    \step{1}{Let $\mathit{op}_{\textit{obs}} \in \observes{h}$ be an operation
+    that observes an update $u \in \updates{h}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $\mathit{op}_{\textit{obs}}$ is completed.
+      \end{structproof}
+    \step{2}{\case{$\mathit{op}_{\textit{obs}} \in \reads{h}$.}}
+      \begin{structproof}
+        \step{2a}{There is no $u'$ such that $u \po u'\po
+          \mathit{op}_{\textit{obs}}$.}
+          \begin{structproof}
+            \pf\ By the assumption of case~\stepref{2} and the definition of
+            $\po$.
+          \end{structproof}
+        \step{2b}{There is no $u'$ such that $u <_\tau u' <_\tau
+          \mathit{op}_{\textit{obs}}$.}
+          \begin{structproof}
+            \pf\ By the hypothesis that$\tau$ is a topological sort of $\po$ and
+              \stepref{2a}.
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{2b}, the definition of legal, and
+            Definition~\ref{def:spec}.
+          \end{structproof}
+      \end{structproof}
+    \step{3}{\case{$\mathit{op}_{\textit{obs}} \in \rmws{h}$.}}
+      \begin{structproof}
+        \step{3a}{$\mts_{\mathit{op}_{\textit{obs}}} = (\mts_u.\mathit{ts},
+          \mts_u.\mathit{id}, \mts_u.\mathit{rmwc} + 1)$.}
+          \begin{structproof}
+            \pf\ By Property~\ref{prop:assignment}.
+          \end{structproof}
+        \step{3b}{\sassume{$\exists u' \in \updates{h}$ with \timestamp{}
+          $\mts_{u'}$ such that $u \po u' \po \mathit{op}_{\textit{obs}}$.}
+          \prove{False.}}
+          \begin{structproof}
+            \step{3ba}{$\mts_u < \mts_{u'} < \mts_{\mathit{op}_{\textit{obs}}}$.}
+              \begin{structproof}
+                \pf\ By assumption \stepref{3b} and the definition of $\po$.
+              \end{structproof}
+            \step{3bb}{\case{$\mts_u.\mathit{ts} < \mts_{u'}.\mathit{ts}$}}
+              \begin{structproof}
+                \step{3bba}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{ts} <
+                  \mts_{u'}.\mathit{ts}$.}
+                  \begin{structproof}
+                    \pf\ By the assumption of case \stepref{3bb} and
+                      \stepref{3a}.
+                  \end{structproof}
+                \qedstep
+                  \begin{structproof}
+                    \pf\ By \stepref{3bba} and \stepref{3ba}.
+                  \end{structproof}
+              \end{structproof}
+            \step{3bc}{\case{$\mts_u.\mathit{ts} = \mts_{u'}.\mathit{ts}$ and
+              $\mts_u.id < \mts_{u'}.\mathit{id}$.}}
+              \begin{structproof}
+                \step{3bca}{$\mts_{op_{obs}}.\mathit{ts} =
+                  \mts_{u'}.\mathit{ts}$ and
+                  $\mts_{\mathit{op}_\textit{obs}}.\mathit{id} <
+                  \mts_{u'}.\mathit{id}$.}
+                  \begin{structproof}
+                    \pf\ By the assumption of case \stepref{3bc} and
+                      \stepref{3a}.
+                  \end{structproof}
+                \qedstep
+                  \begin{structproof}
+                    \pf\ By \stepref{3bca} and \stepref{3ba}.
+                  \end{structproof}
+              \end{structproof}
+            \step{3bd}{\case{$\mts_{u}.\mathit{ts} = \mts_{u'}.\mathit{ts}$,
+            $\mts_{u}.\mathit{id} = \mts_{u'}.\mathit{id}$, and
+            $\mts_u.\mathit{rmwc} < \mts_{u'}.\mathit{rmwc}$.}}
+              \begin{structproof}
+                \step{3bda}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{ts} =
+                  \mts_{u'}.\mathit{ts}$ and
+                  $\mts_{\mathit{op}_{\textit{obs}}}.\mathit{id} =
+                  \mts_{u'}.\mathit{id}$.}
+                  \begin{structproof}
+                    \pf\ By the assumption of case \stepref{3bd} and
+                      \stepref{3a}.
+                  \end{structproof}
+                \step{3bdb}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc} =
+                  \mts_u.\mathit{rmwc} + 1 \leq \mts_{u'}.\mathit{rmwc}$.}
+                  \begin{structproof}
+                    \pf\ By the assumption of case \stepref{3bd} and \stepref{3a}
+                      and that the $rmwc$ component of a \timestamp{} is a natural
+                      number.
+                  \end{structproof}
+                \step{3bdc}{\case{$u' \in \writes{h}$}}
+                  \begin{structproof}
+                    \step{3bdca}{$\mts_{u'}.\mathit{rmwc} = 0$}
+                      \begin{structproof}
+                        \pf\ By the assignment of a \timestamp{} to $u'$
+                          (Lines~\ref{lst:line:write-max-ts}
+                          and~\ref{lst:line:write-tag} of
+                          Algorithm~\ref{alg:read-write-coordinator-protocol}).
+                      \end{structproof}
+                    \qedstep
+                      \begin{structproof}
+                        \pf\ By \stepref{3bdca} and \stepref{3bdb}.
+                      \end{structproof}
+                  \end{structproof}
+                \step{3bdd}{\case{$u' \in \rmws{h}$}}
+                  \begin{structproof}
+                    \step{3bdda}{
+                      $\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc} \neq
+                      \mts_{u'}.\mathit{rmwc}$.}
+                      \begin{structproof}
+                        \pf\ By \stepref{3bda} and Property~\ref{prop:uniqueness}.
+                      \end{structproof}
+                    \step{3bddb}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc}
+                      < \mts_{u'}.\mathit{rmwc}$.}
+                      \begin{structproof}
+                        \pf\ By \stepref{3bdda} and \stepref{3bdb}.
+                      \end{structproof}
+                    \qedstep
+                      \begin{structproof}
+                        \pf\ By \stepref{3bda}, \stepref{3bddb}, and \stepref{3ba}.
+                      \end{structproof}
+                  \end{structproof}
+                \qedstep
+                  \begin{structproof}
+                    \pf\ By \stepref{3bdc} and \stepref{3bdd}.
+                  \end{structproof}
+              \end{structproof}
+          \end{structproof}
+      \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{3b}, the definition of legal, and
+            Definition~\ref{def:spec}.
+          \end{structproof}
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{theorem}
+  \label{thm:linearizability}
+  The system implements a shared object with linearizability.
+  \begin{lamportproof}
+    Consider a partial execution $e$ with history $h$. Let $h'$ be $h$ with a
+    response for each pending operation in $\updates{h}$appended to $h$.
+    \step{3}{Let $\tau$ be a topological sort of $\po$ on
+      $\ops{\textit{complete}(h')}$.}
+    \step{30}{Let $\mathit{op}_1$ and $\mathit{op}_2$ be operations in $\ops{h}$.}
+    \step{5}{\case{$\mathit{op}_1,\mathit{op}_2 \in \updates{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-ww-constraint}.
+      \end{structproof}
+    \step{6}{\case{$\mathit{op}_1 \in \updates{h}$ and $\mathit{op}_2 \in
+        \reads{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-wr-constraint}.
+      \end{structproof}
+    \step{7}{\case{$\mathit{op}_1 \in \reads{h}$ and $\mathit{op}_2 \in
+        \updates{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-rw-constraint}.
+      \end{structproof}
+    \step{8}{\case{$\mathit{op}_1,\mathit{op}_2 \in \reads{h}$.}}
+      \begin{structproof}
+        \pf\ By Lemma~\ref{lemma:rt-rr-constraint}.
+      \end{structproof}
+    \step{4}{$\tau$ is a legal total order on $\ops{\textit{complete}(h')}$.}
+      \begin{structproof}
+        \pf\ By \stepref{3} and Lemma~\ref{lemma:legal}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{30}, \stepref{5}, \stepref{6}, \stepref{7}, \stepref{8},
+          and \stepref{4}.
+      \end{structproof}
+  \end{lamportproof}
+\end{theorem}
+
+In order to prove that \sys{}'s rmw protocol provides the aforementioned
+Properties, we rely on the correctness of
+EPaxos~\cite{epaxosproof:techreport:2013}. Because replicas act as coordinators
+for rmws invoked by other processes, the failure of a replica during a rmw before
+the invoking process learns of the result may cause the invoking process to
+submit its rmw to another replica. Replicas must be able to recognize duplicates,
+only execute the rmw once, and store the result until the invoking processes
+generates a response event
+
+This issue affects all protocols that rely on a subset of processes to
+coordinate the execution of operations on behalf of other processes. In \sys{},
+if a process learns that a pending rmw has been executed by at least one
+replica, it must ensure that a quorum have executed the rmw before completing
+it. A replica can ensure this by sending \textit{Commit} messages with the
+appropriate attributes to all replicas. Replicas that receive \textit{Commit}
+messages for rmws they have already executed can immediately reply with
+an \textit{Executed} message. For brevity, we omit the duplicate execution
+check for a replica receiving a rmw in
+Algorithm~\ref{alg:rmw-coordinator-protocol} and assume that if a replica has
+already executed a rmw, it will skip to Line~\ref{lst:line:send-commit} of
+Algorithm~\ref{alg:rmw-coordinator-protocol}.
+
+
+\begin{definition}
+  A command $\gamma$ is \emph{committed} at a replica $r \in R$ if the
+  $\mathit{cmds}$ array at $r$ contains an instance with $\gamma$ as the
+  command and $\textbf{committed}$ as the status.
+\end{definition}
+
+\begin{lemma}
+  The system provides Property~\ref{prop:freshness}.
+  \begin{lamportproof}
+    Let $\mathit{rmw}$ be an operation in $\rmws{h}$ and $Q \in \mathcal{Q}$
+    be a quorum.
+    \step{1}{$\mathit{rmw}$ committed with attributes that are the union of
+      the attributes computed by each $r \in S$ where $S \supseteq Q'$ for some
+      $Q' \in \mathcal{Q}$.}
+      \begin{structproof}
+        \pf\ By Step 1.1 of the proof of Theorem 4 in the EPaxos technical
+        report and the assumption that the majority quorum system
+        $\mathcal{Q}_\textit{maj}$ is used.
+      \end{structproof}
+    \step{2}{The $\mathit{base}$ attribute of $\mathit{rmw}$ is chosen such that
+      $\mathit{base}.\mts \geq \max_{r \in S} \mts_r \geq \max_{r \in Q'}
+      \mts_r$ where $\mts_r$ is the \timestamp{} at $r$ when $\mathit{rmw}$ is
+      invoked.}
+      \begin{structproof}
+        \step{40}{$\mathit{rmw}$ committed after either the PreAccept Phase or
+          the Accept Phase.}
+          \begin{structproof}
+            \pf\ By the fact that a replica only sets the status of an instance
+              to \textbf{committed} if it receives a \textit{Commit} message
+              (Line~\ref{lst:line:instance-committed} of
+              Algorithm~\ref{alg:rmw-replica-protocol}) and
+              the fact that a \textit{Commit} message can only be sent after the
+              PreAccept phase (Line~\ref{lst:line:preaccept-commit} of
+              Algorithm~\ref{alg:rmw-coordinator-protocol}) or after the Accept
+              Phase (Line~\ref{lst:line:send-commit} of
+              Algorithm~\ref{alg:rmw-coordinator-protocol}).
+          \end{structproof}
+        \step{4a}{\case{$\mathit{rmw}$ committed after the PreAccept Phase
+          (Line~\ref{lst:line:preaccept-commit} of
+          Algorithm~\ref{alg:rmw-coordinator-protocol}).}}
+          \begin{structproof}
+            \step{4ab}{When each $r \in S$ sent their \textit{PreAcceptOK}
+              message, $\mts_r = \mathit{base}.\mts$ where $\mts_r$ is the
+              \timestamp{} at $r$.}
+              \begin{structproof}
+                \pf\ By \stepref{1}, the case \stepref{4a} assumption, and the
+                  fast path condition (Line~\ref{lst:line:fast-path} of
+                  Algorithm~\ref{alg:rmw-coordinator-protocol}).
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By Lemma~\ref{lemma:monotonic} and \stepref{4ab}.
+              \end{structproof}
+          \end{structproof}
+        \step{4b}{\case{$\mathit{rmw}$ committed after the Accept Phase}}
+          \begin{structproof}
+            \pf\ By Lemma~\ref{lemma:monotonic} and the selection of
+              $\mathit{base}$ in the Accept Phase
+              (Line~\ref{lst:line:accept-base} of
+              Algorithm~\ref{alg:rmw-coordinator-protocol}).
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{40}, \stepref{4a}, and \stepref{4b}.
+          \end{structproof}
+      \end{structproof}
+
+    \step{3}{$\mathit{base}.\mts \geq \min_{r \in Q} \mts_r$.}
+      \begin{structproof}
+        \pf\ By \stepref{2} and the Quorum Intersection property
+          ($\max_{r \in Q'} \mts \geq \min_{r \in Q \cap Q'} \mts_r \geq
+          \min_{s \in Q'} \mts_r$).
+      \end{structproof}
+    \step{4}{$\mts_{\mathit{rmw}} > \mathit{base}.\mts$.}
+      \begin{structproof}
+        \pf\ By the generation of the \timestamp{} of $\mathit{rmw}$
+          (Line~\ref{lst:line:execute-tag} of
+          Algorithm~\ref{alg:rmw-replica-protocol}).
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{3} and \stepref{4}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  The system provides Property~\ref{prop:propagation}.
+  \begin{lamportproof}
+    Let $\mathit{rmw}$ be an operation in $\rmws{h}$.
+
+    \step{1}{After $\mathit{rmw}$ completes, $\exists Q \in \mathcal{Q}$ such
+    that each $r \in Q$ has executed $\mathit{rmw}$.}
+      \begin{structproof}
+        \pf\ By the hypothesis that $\mathit{rmw}$ is complete and the
+					requirement that the coordinator only completes $\mathit{rmw}$ when it
+					has received \textit{Executed} messages from a quorum
+          (Line~\ref{lst:line:wait-executed} of
+          Algorithm~\ref{alg:rmw-coordinator-protocol}).
+      \end{structproof}
+    \step{2}{Each $r \in Q$ applied $\mts_{\mathit{rmw}}$.}
+      \begin{structproof}
+        \pf\ By \stepref{1} and that a replica only sends an \textit{Executed}
+          message for $\mathit{rmw}$ if it has applied the \timestamp{} and
+          value of $\mathit{rmw}$ (Line~\ref{lst:line:execute-apply} of
+          Algorithm~\ref{alg:rmw-coordinator-protocol}).
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{2}, Lemma~\ref{lemma:apply}, and
+          Lemma~\ref{lemma:monotonic}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  The system provides Property~\ref{prop:uniqueness}.
+  \begin{lamportproof}
+    Let $\mathit{rmw}_a$ and $\mathit{rmw}_b$ be operations in $\rmws{h}$.
+%    $\mts_{\mathit{rmw}_1}$.
+    \step{1}{Either $\mathit{rmw}_a$ is executed before $\mathit{rmw}_b$ or
+      vice versa.}
+      \begin{structproof}
+        \pf\ By Theorem 4 from the EPaxos technical report, that the logic for
+        determining the $\mathit{deps}$ and $\mathit{seq}$ attributes of a
+        command remains unchanged from EPaxos, and that the logic
+        for determining the execution order of commands remains unchanged from
+        EPaxos.
+      \end{structproof}
+    \step{2}{\case{$\mathit{rmw}_a$ is executed before $\mathit{rmw}_b$.}}
+      \begin{structproof}
+        \step{2a}{$\mts_{\mathit{rmw}_a} < \mts_{\mathit{rmw}_b}$.}
+          \begin{structproof}
+            \step{2aa}{For any two interfering commands $\mathit{rmw}_a$ and $
+              \mathit{rmw}_b$, there is a sequence of zero of more interfering
+              commands that are executed in between $\mathit{rmw}_a$ and
+              $\mathit{rmw}_b$. Let this sequence be $\mathit{rmw}_a =
+              \mathit{rmw}_1, ..., \mathit{rmw}_k = \mathit{rmw}_b$.}
+              \begin{structproof}
+                \pf\ By Theorem 4 from the EPaxos technical report.
+              \end{structproof}
+            \step{2ab}{Proof by induction on the sequence $\mathit{rmw}_1, ...,
+              \mathit{rmw}_k$.}
+              \begin{structproof}
+                \step{2aba}{Base case: $k=2$ ($\mathit{rmw}_2$ immediately follows
+                  $\mathit{rmw}_1$).}
+                  \begin{structproof}
+                    \step{2abab}{$\mathit{prev}.\mts = \mts_{\mathit{rmw}_1}$.}
+                      \begin{structproof}
+                        \pf\ By the assumption of the base case \stepref{2aba}
+                          and that $\mathit{prev}$ is only modified when a rmw
+                          is executed (Line~\ref{lst:line:execute-prev} of
+                          Algorithm~\ref{alg:rmw-replica-protocol}).
+                      \end{structproof}
+                    \step{2abac}{$\mts_{\mathit{rmw}_2} > \mathit{prev}.\mts$.}
+                      \begin{structproof}
+                        \pf\ By the generation of $\mts_{\mathit{rmw}_2}$ to be
+                          larger than $\mathit{prev}$ at the time that
+                          $\mathit{rmw}_2$ is executed
+                          (Lines~\ref{lst:line:execute-base-prev},
+                          \ref{lst:line:execute-base-prev-larger},
+                          and~\ref{lst:line:execute-tag} of
+                          Algorithm~\ref{alg:rmw-replica-protocol}).
+                      \end{structproof}
+                    \qedstep
+                      \begin{structproof}
+                        \pf\ By \stepref{2abab} and \stepref{2abac}.
+                      \end{structproof}
+                  \end{structproof}
+                \step{2abb}{\assume{$\mts_{\mathit{rmw}_1} < \mts_{\mathit{rmw}_i}$.}
+                  \prove{$\mts_{\mathit{rmw}_1} < \mts_{\mathit{rmw}_{i+1}}$.}}
+                  \begin{structproof}
+                    \step{2abbb}{$\mathit{prev}.\mts = \mts_{\mathit{rmw}_i}$.}
+                      \begin{structproof}
+                        \pf\ By the assumption that $\mathit{rmw}_i$ was the last
+                          rmw to be executed and that $\mathit{prev}$ is only
+                          modified when a rmw is executed
+                          (Line~\ref{lst:line:execute-prev} of
+                          Algorithm~\ref{alg:rmw-replica-protocol}).
+                      \end{structproof}
+                    \step{2abbc}{$\mts_{\mathit{rmw}_{i+1}} > \mathit{prev}.\mts$}
+                      \begin{structproof}
+                        \pf\ By the generation of $\mts_{\mathit{rmw}_{i+1}}$ to be
+                          larger than $\mathit{prev}$ at the time that
+                          $\mathit{rmw}_{i+1}$ is executed
+                          (Lines~\ref{lst:line:execute-base-prev},
+                          \ref{lst:line:execute-base-prev-larger},
+                          and~\ref{lst:line:execute-tag} of
+                          Algorithm~\ref{alg:rmw-replica-protocol}).
+                      \end{structproof}
+                    \qedstep
+                      \begin{structproof}
+                        \pf\ By \stepref{2abbb} and \stepref{2abbc}.
+                      \end{structproof}
+                  \end{structproof}
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By \stepref{2aa} and \stepref{2ab}.
+              \end{structproof}
+          \end{structproof}
+      \qedstep
+        \begin{structproof}
+          \pf\ By \stepref{2a}.
+        \end{structproof}
+      \end{structproof}
+    \step{3}{\case{$\mathit{rmw}_2$ is executed before $\mathit{rmw}_1$.}}
+      \begin{structproof}
+        \pf\ By symmetry with case \stepref{2}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\ By \stepref{1}, \stepref{2}, and \stepref{3}.
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}
+
+\begin{lemma}
+  The system provides Property~\ref{prop:assignment}.
+  \begin{lamportproof}
+    Let $\mathit{rmw}$ be an operation in $\rmws{h}$.
+    \step{0}{Let $u \in \updates{h}$ be the update that $\mathit{rmw}$ observes.}
+      \begin{structproof}
+        \pf\ By the assumption that $\mathit{rmw}$ is complete.
+      \end{structproof}
+    \step{1}{Let $\mts_u$ be the \timestamp{} chosen on
+      Lines~\ref{lst:line:execute-base-attribute}
+      and~\ref{lst:line:execute-base-prev-larger} of
+      Algorithm~\ref{alg:rmw-replica-protocol}.}
+      \begin{structproof}
+        \pf\ By \stepref{0} and Definition~\ref{def:observes}.
+      \end{structproof}
+    \qedstep
+      \begin{structproof}
+        \pf\  By \stepref{1}, Definition~\ref{def:tag}, and the generation of
+          $\mts_{\mathit{rmw}}$ (Line~\ref{lst:line:execute-tag} of
+          Algorithm~\ref{alg:rmw-replica-protocol}).
+      \end{structproof}
+  \end{lamportproof}
+\end{lemma}

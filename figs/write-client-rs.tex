@@ -1,9 +1,9 @@
 \DontPrintSemicolon
 \textbf{send} $Write1(o,dep)$ to all $s \in S$\;
-\textbf{wait} until receive $Write1Reply(t_s)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$\; \label{lst:line:write-client-1-wait}
+\textbf{wait} until receive $Write1Reply(t_s)$ from all $s \in Q$ for some $Q \in \mathcal{Q}$\; \label{lst:line:write-client-1-wait}
 $dep \gets \bot$\;
 $t_{max} \gets \max_{s \in Q} t_s$\; \label{lst:line:write-max-ts}
 $t \gets (ts_{max}+1,id,0)$\; \label{lst:line:write-tag}
 \textbf{send} $Write2(o,v,t)$ to all $s \in S$\; \label{lst:line:write-max-no-ts}
-\textbf{wait} until receive $Write2Reply$ from all $s \in Q'$ for some $Q' \in \mathbb{Q}$\; \label{lst:line:write-client-2-wait}
+\textbf{wait} until receive $Write2Reply$ from all $s \in Q'$ for some $Q' \in \mathcal{Q}$\; \label{lst:line:write-client-2-wait}
 \caption{Coordinator::$\textsc{Write}(o,v)$}

@@ -1,15 +1,26 @@
-\vspace{-2ex}
 \section{Related Work}
-\vspace{-1ex}
 \label{sec:related}
 We review related work in geo-replicated storage systems and combining consensus with
 shared registers.
 
-\paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2012} is the state-of-the-art for linearizable
+\paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2013} is the state-of-the-art for linearizable
 replication in geo-replicated settings. Our evaluation demonstrates that EPaxos
 dominates \sys{} for blind write operation latency. On the other hand, \sys{}
 dominates EPaxos for read and rmw latency because it only uses an expensive
 consensus protocol for operations that require consensus.
+
+\paragraph{Read leases.} Read leases allow clients to safely read replicated
+state from leaseholders by requiring that any updates to the replicated state be
+acknowledged by the leaseholders before completing~\cite{leases:sosp:1989,paxosquorumleases:socc:2014}.
+While this enables low latency reads that need only communicate with a single
+replica, it sacrifices write availability if a leaseholder fails until the lease
+expires. Furthermore it does not guarantee liveness for reads, as shared registers
+do, because lease configurations must be agreed on using a consensus protocol.
+In order to implement read leases safely, clocks at each process must have bounded
+skew, which is not satisfied by current commodity clocks~\cite{huygens:nsdi:2018}.
+Given these difficult safety and liveness tradeoffs, we do not examine read leases
+in the context of \sys{} or the baseline systems, but we believe that such mechanisms
+can be adapted to \sys{}'s write and rmw protocols.
 
 \paragraph{Other linearizable protocols.} Paxos~\cite{paxos:tocs:1998}, VR~\cite{vr:podc:1988}, 
 Fast Paxos~\cite{fastpaxos:dc:2006}, Generalized Paxos~\cite{gpaxos:techreport:2005}, Mencius~\cite{mencius:osdi:2008},

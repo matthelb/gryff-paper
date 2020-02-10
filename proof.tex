@@ -20,6 +20,8 @@
 
 \newcommand{\sys}{TUPAQ}
 \newcommand{\timestamp}{qstamp}
+\newcommand{\mts}{g}
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%%
@@ -182,6 +184,8 @@ bookmarksopen = {true}
 \usepackage{mfirstuc}
 \usepackage{titlecaps}
 \usepackage{pf2}
+\usepackage{comment}
+\usepackage{multicol}
 %\usepackage[subtle,wordspacing=normal]{savetrees}
 \frenchspacing %no extra space between sentences
 
@@ -303,6 +307,8 @@ bookmarksopen = {true}
 \newtheorem{corollary}{Corollary}[section]
 \newtheorem{property}{Property}[section]
 
+\SetKwBlock{Empty}{}{}
+\SetKwBlock{Proc}{procedure}{}
 \SetKwInput{KwReadPhaseI}{Read Phase 1:}
 \SetKwInput{KwWritePhaseI}{Write Phase 1:}
 \SetKwInput{KwReadPhaseII}{Read Phase 2:}

@@ -2,38 +2,40 @@
 \SetKwInOut{Accept}{Accept Phase}
 \SetKwInOut{Commit}{Commit Phase}
 \DontPrintSemicolon
+\Proc(~Coordinator::\textsc{RMW$(f(\cdot))$} at coordinator $c \in R$){
 \PreAccept{}
-  increment instance number $i_L \gets i_L + 1$\;
-  $\textit{seq}_\gamma \gets 1+\max(\{\textrm{cmds}_L[Q][j].\textit{seq} | Q.j
-      \in \textrm{Interf}_{L,\gamma}\} \cup \{0\})$\;
-  $\textit{deps}_\gamma \gets \textrm{Interf}_{L,\gamma}$\;
-  \hl{$\textit{base}_\gamma \gets (v[o],q[o])$}\;
-  $\textrm{cmds}_L[L][i_L] \gets (\gamma,\textit{seq}_\gamma,
-      {deps}_\gamma,$\hl{$\textit{base}_\gamma$}$, \textbf{pre-accepted})$\;
-  \textbf{send} $\textit{PreAccept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
-      $\hl{$\textit{base}_\gamma$}$,L.i_L)$ to all other replicas in $\mathcal{F}$,
-      where $\mathcal{F}$ is a fast quorum that includes $L$\;
-  \textbf{wait} to receive at least $\lfloor n/2\rfloor$ {\normalfont\textit{PreAcceptOK}} responses\;
-  \If{received \textit{PreAcceptOK}'s from all replicas in $\mathcal{F}\setminus\{L\}$,
-  with $\textit{seq}_\gamma$,$\textit{deps}_\gamma$ and \hl{$\textit{base}_\gamma$}
-  the same in all replies (for some fast quorum $\mathcal{F}$)}{
-    \textbf{goto} \textbf{Commit Phase}\;
+  $i \gets i + 1$\;
+  $\mathit{cmd} \gets f(\cdot)$\;
+  $\mathit{seq} \gets 1 + \max(\{\mathit{cmds}[j][k].\mathit{seq} | (j,k) \in I_\mathit{cmd}\} \cup \{0\})$\;
+  $\mathit{deps} \gets I_\mathit{cmd}$\;
+  \hl{$\mathit{base} \gets (v,\mts)$}\; \label{lst:line:epaxos-initial-base}
+  $\mathit{cmds}[\mathit{id}][i] \gets (\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$, \textbf{pre-accepted})$\;
+  \textbf{send} $\textit{PreAccept}(\mathit{cmd},\mathit{seq},\mathit{deps},
+      $\hl{$\mathit{base}$}$,\mathit{id},i)$ to all $r \in F \setminus \{c\}$ where $F \in \mathcal{F}$\;
+  \textbf{wait} to receive $\textit{PreAcceptOK}(\mathit{seq}_r',\mathit{deps}_r',
+    $\hl{$\mathit{base}_r'$}$)$ from all $r \in F \setminus \{c\}$\; 
+  \If{$\forall r_1,r_2 \in F \setminus \{c\}: \mathit{seq}_{r_1}' = \mathit{seq}_{r_2}' \land
+    \mathit{deps}_{r_1}' = \mathit{deps}_{r_2}' \land
+    $\hl{$\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{ \label{lst:line:fast-path}
+    update my attributes to ones received\;
+    \textbf{goto} \textbf{Commit Phase}\; \label{lst:line:preaccept-commit}
   }
 \Accept{}
-  $\textit{deps}_\gamma \gets \mathrm{Union}(\textit{deps}_\gamma$ from all replies)\;
-  $\textit{seq}_\gamma \gets \max(\{\textit{seq}_\gamma$ of all replies\})\;
-  \hl{$\textit{base}_\gamma \gets base_{\gamma,R}$ such that $\forall R' \in
-    \mathcal{F} \ldotp \textit{base}_{\gamma,R}.q \geq \textit{base}_{\gamma,R'}.q$}\;
-  $\textrm{cmds}_L[L][i_L] \gets (\gamma,\textit{seq}_\gamma,
-      {deps}_\gamma,$\hl{$\textit{base}_\gamma$}$, \textbf{accepted})$\;
-  \textbf{send} $\textit{Accept}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
-      $\hl{$\textit{base}_\gamma$}$)$ at $L.i$ to all $s \in S \setminus \{L\}$\;
-  \textbf{wait} to receive at least $\lfloor n/2\rfloor$ {\normalfont\textit{AcceptOK}} responses\;
+  $\mathit{deps} \gets \cup_{r \in F} \mathit{deps}_r$\;
+  $\mathit{seq} \gets \max_{r \in F} \mathit{seq}_r$\;
+  \hl{$\mathit{base} \gets \mathit{base}_r : \forall r' \in F \ldotp \mathit{base}_r.\mts \geq \mathit{base}_{r'}.\mts$}\; \label{lst:line:accept-base}
+  $\mathit{cmds}[\mathit{id}][i] \gets (\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$, \textbf{accepted})$\;
+  \textbf{send} $\textit{Accept}(\mathit{cmd},\mathit{seq},\mathit{deps},
+      $\hl{$\mathit{base}$}$,\mathit{id},i)$ to all $r \in Q \setminus \{c\}$ where $Q \in \mathcal{Q}$\;
+  \textbf{wait} to receive \textit{AcceptOK} from all $r \in Q \setminus \{c\}$\; 
 \Commit{}
-  $\textrm{cmds}_L[L][i_L] \gets (\gamma,\textit{seq}_\gamma,
-      {deps}_\gamma,$\hl{$\textit{base}_\gamma$}$, \textbf{committed})$\;
-  \textbf{send} $\textit{Commit}(\gamma,\textit{seq}_\gamma,\textit{deps}_\gamma,
-      $\hl{$\textit{base}_\gamma$}$)$ at $L.i$ to all $s \in S \setminus \{L\}$\;
-  \hl{\textbf{wait} to receive $\textit{Executed}(\gamma,v)$ from all $s \in Q$ for some $Q \in \mathbb{Q}$}\;
+  $\mathit{cmds}[\mathit{id}][i] \gets (\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$, \textbf{committed})$\;
+  \textbf{send} $\textit{Commit}(\mathit{cmd},\mathit{seq},\mathit{deps},
+      $\hl{$\mathit{base}$}$,\mathit{id},i)$ to all $r \in R \setminus \{c\}$\;
+      \label{lst:line:send-commit}
+  \hl{\textbf{wait} to receive $\textit{Executed}(v)$ from all $r \in Q' \in \mathcal{Q}$}\; \label{lst:line:wait-executed}
   \Return $v$
-\caption{Coordinator::$\textsc{RMW}(o,f(\cdot))$ at replica $L$ where $\gamma = (o,f(\cdot))$}
+}
