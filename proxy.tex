@@ -137,6 +137,15 @@ replicas to reduce the number of one-way message delays. This increases the numb
 of message processed by each replica in the system, which in turn reduces the
 overall throughput.
 
+The system can be configured with a threshold time period $T$ such that a server 
+will only use the broadcast optimization for a rmw to object $x$ if it has been $>= T$ 
+time since it last coordinated a rmw for $x$. Assuming there is $t$ time between rmws, 
+the average number of rmws in $T$ is $n=\frac{T}{t}$. Thus, the average latency for rmws 
+is $\frac{3 + 4(n-1)}{n}$. The number of messages sent in a period $T$ is
+$(\lceil{\frac{n}{2}}\rceil + n \lceil{\frac{n}{2}}\rceil + \lceil{\frac{n}{2}}\rceil - 1) + (4(\lceil{\frac{n}{2}}\rceil - 1)(n - 1))$ and
+the average number of messages sent for a rmw is 
+$\frac{5n\lceil{\frac{n}{2}}\rceil + 2\lceil{\frac{n}{2}}\rceil - 4n + 3}{n}$.
+
 However, if this optimization is only applied to the rmw protocol in \sys{} and
 there are relatively few rmws, then the overall impact on
 system throughput is negligible. Thus, \sys{} can improve its rmw latency to
