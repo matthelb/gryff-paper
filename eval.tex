@@ -74,7 +74,7 @@ with similar architectures are used in commercial systems to provide
 linearizable replicated
 storage~\cite{spanner:osdi:2012,cockroachdb,etcd,ramcloud:sosp:2011}. While
 leader-based protocols have drawbacks
-for geo-replicated storage, their extensive use in real systems provides a
+in geo-replicated settings, their extensive use in real systems provides a
 practical measuring stick. EPaxos~\cite{epaxos:sosp:2013} is the
 state-of-the-art for geo-replicated storage.
 
@@ -85,7 +85,8 @@ are available online~\cite{gryff:github:2020}.
 We use the existing implementation of MultiPaxos in
 the framework for our experiments.
 All of our experiments use the thrifty optimization for EPaxos, MultiPaxos,
-and \sys{}. We use the read proxy and broadcast optimizations for \sys{}.
+and \sys{}. We use the read proxy and broadcast optimizations for \sys{}. We
+set $T=0$ for the broadcast optimization.
 
 \subsection{Experimental Setup}
 \begin{figure}[t]
@@ -101,7 +102,6 @@ and \sys{}. We use the read proxy and broadcast optimizations for \sys{}.
 \end{tabular}
 \caption{Round trip latencies in ms between nodes in emulated geographic regions.}
 \label{tab:latencies}
-  \vspace{-2.5ex}
 \end{figure}
 
 \paragraph{Testbed.} We run all of our experiments on the Emulab Testbed~\cite{emulab:osdi:2002}
@@ -174,7 +174,6 @@ are highly skewed if and only if their conflict percentage is high.
   latency is between $0\,$ms and $118\,$ms lower than EPaxos and $136\,$ms lower
   than MultiPaxos.}
   \label{fig:varying-conflicts}
-  \vspace{-2.5ex}
 \end{figure*}
 \begin{figure}[h]
   \centering
@@ -193,23 +192,22 @@ are highly skewed if and only if their conflict percentage is high.
     EPaxos' p99 write latency is $89\,$ms lower than \sys{}'s p99 write latency
     regardless of write percentage and conflicts.}
   \label{fig:varying-write}
-  \vspace{-2.5ex}
 \end{figure}
 
-\sys{} is designed to reduce the latency cost of strong consistency for large
+\sys{} is designed to reduce the latency cost of linearizability for large
 scale web applications. Tail latency is of particular importance for these
 applications because end-user requests for high-level application objects
-typically fan-out into hundreds of sub-requests to storage services~\cite{tailatscale:acm:2013}.
+typically fan-out into hundreds of sub-requests to storage
+services~\cite{consistencychallenges:hotos:2015,tailatscale:acm:2013}.
 The object can only be returned to the end-user once all of these sub-requests
 complete, so the median latency experienced by the end-user is dictated by the
 tail of the latency distribution for operations to these storage services.
 
-\vspace{-2ex}
 \subsubsection{Varying Conflict Percentage}
 \label{sec:actual-varying-conflicts}
 To understand the read tail latency of \sys{} and the baselines, we use a variant of
 the YCSB-B~\cite{ycsb:socc:2010} workload that contains 94.5\% reads, 4.5\% writes, and
-1.0\% rmws. We choose a read-heavy
+1.0\% rmws. We examine a read-heavy
 distribution of operations because most large scale web applications are
 read-heavy. For example, more than 99.7\% of operations are reads in
 Google's advertising backend, F1~\cite{spanner:osdi:2012}, 99.8\% of operations in Facebook's
@@ -221,7 +219,7 @@ conflict percentages with $n=3$. In each sub-figure, a log-scale CDF up to
 p99.99 is shown below the normal-scale CDF.
 
 \paragraph{1 RTT reads for \sys{}.} For $n=3$ replicas, \sys{} always completes
-reads in a single wide-area round trip due to the proxying optimization
+reads in 1 RTT due to the read proxy optimization
 (\S\ref{sec:proxy}). Figure~\ref{fig:varying-conflicts} shows that clients
 in each region receive responses to their read requests after 1 RTT
 to the nearest quorum regardless of conflict percentage.
@@ -231,8 +229,8 @@ replicas in CA and VA and vice versa for clients in VA. This results in about
 Clients in IR are closest to the replicas in IR and VA, so about 33\% of the
 reads complete in the round trip time between IR and VA ($88\,$ms).
 
-\paragraph{Execution dependencies delay EPaxos.} EPaxos always commits in a single
-wide-area round trip for $n=3$. However, a read cannot complete until a replica
+\paragraph{Execution dependencies delay EPaxos.} EPaxos always commits in 1 RTT
+for $n=3$. However, a read cannot complete until a replica
 executes it and a replica can only execute it after receiving and executing
 its dependencies. This increases latency when a locally committed read has
 dependencies on operations that have not yet arrived at the local replica from other 
@@ -251,13 +249,13 @@ the log-scale CDF shows that a small number of reads are, in fact, delayed.
 %conflict percentage increases.
 
 \paragraph{MultiPaxos has client-dependent stable latency.} The MultiPaxos leader
-can always commit and execute operations in a single round trip to the nearest
+can always commit and execute operations in 1 RTT to the nearest
 quorum. However, clients must also incur a 1 RTT delay to the leader.
 For clients co-located with the leader (in CA), this delay is negligible, so the
 latency experienced by these clients with MultiPaxos is less than or equal to the
 latency experienced with the other protocols. This is demonstrated in the 33rd
 percentile latencies in Figure~\ref{fig:varying-conflicts}. For clients not co-located
-with the leader, operations take two wide-area round trips.
+with the leader, the latency is roughly 2 RTT.
 %As we discussed in
 %Section~\ref{sec:background}, read leases can improve the performance of reads in
 %MultiPaxos, but are not safe under the asynchronous network conditions that we
@@ -265,7 +263,7 @@ with the leader, operations take two wide-area round trips.
 
 \sys{} improves 99th percentile read latency between $0\,$ms and $118\,$ms relative to
 EPaxos for low and high conflict percentages and $136\,$ms relative to MultiPaxos.
-\vspace{-2ex}
+
 \subsubsection{Varying Write Percentage}
 
 While \sys{}'s read tail latency is low for read-heavy workloads, we also
@@ -296,7 +294,6 @@ results for $n=3$ replicas.
   \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $n=3$. MultiPaxos
   writes can be faster or slower than \sys{} depending on client location and geographic setup.}
   \label{fig:read-write-rmw}
-  \vspace{-2.5ex}
 \end{figure*}
 \begin{figure*}[!t]
   \begin{subfigure}[b]{0.33\linewidth}
@@ -316,7 +313,6 @@ results for $n=3$ replicas.
   \end{subfigure}
   \caption{\sys{} trades off worse write latency for better read and rmw latency, relative to EPaxos.}
   \label{fig:read-write-rmw-5-repl}
-  \vspace{-2.5ex}
 \end{figure*}
 
 \paragraph{\sys{} and MultiPaxos unaffected.} The write percentage does
@@ -368,7 +364,7 @@ to that of the baselines. For these experiments, we use a variant of the YCSB-A 
 with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with 25\% conflicts.
 The balance between reads and writes allows us to observe the effects that
 interleavings of operations with different semantics have on the performance of
-the evaluated protocols. Similarly, the high conflict percentage demonstrates
+the evaluated protocols. Similarly, the high conflict percentage reveals
 performance when concurrent operations to the same object interleave.
 
 Figure~\ref{fig:read-write-rmw} shows the cumulative distribution functions of
@@ -413,12 +409,11 @@ replicas in the intersections of their fast quorums in different orders.
 %is more than 2 RTT to the IR's nearest quorum (IR and VA).
 
 \paragraph{RMWs are fast in \sys{}.}
-Because large scale web applications use rmws sparingly~\cite{ccra:sigact:2009}, \sys{}
-uses the broadcast optimization at low cost to throughput to achieve 1 RTT
-rmws when there are no conflicts and $n=3$. While \sys{} must still block the
-execution of rmws until all dependencies have been received and executed, \sys{} experiences
-significantly less blocking than EPaxos. This is because writes do not need to
-be recorded as dependencies in \sys{}'s rmw protocol, but need to do so in EPaxos.
+\sys{} achieves 1 RTT rmws when there are no conflicts and $n=3$. While \sys{}
+must still block the execution of rmws until all dependencies have been received
+and executed, \sys{} experiences significantly less blocking than EPaxos. This
+is because writes do not need to be recorded as dependencies in \sys{}'s rmw
+protocol, but need to do so in EPaxos.
 %Figures~\ref{fig:read-write-rmw-rmws}
 %and~\ref{fig:read-write-rmw-rmws-5-repl} demonstrate how clients in each
 %region experience higher latency with \sys{}-Lin and \sys{}-RS than with MultiPaxos.
@@ -434,30 +429,28 @@ is $118\,$ms lower than the corresponding latencies of EPaxos.
 
 \subsection{Tail at Scale}
 \label{sec:tail-at-scale}
-\vspace{-0.5ex}
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves end-to-end p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
-  \vspace{-2.5ex}
 \end{figure}
-\vspace{-0.5ex}
 
-Our benchmarks show that \sys{} improves read tail latency relative to our
-baselines, but trades off write and rmw performance for some workloads and
-geographic setups. To understand how this tradeoff affects the performance of
+Our benchmarks show that \sys{} improves read amd rmw latency relative to our
+baselines, but trades off write latency for some workloads.
+To understand how this tradeoff affects the performance of
 large scale web applications whose structure resembles the common structure
 discussed in Section~\ref{sec:varying-conflicts}, we ran experiments that emulate
-end user requests.
+end-user requests.
 
 We emulate the request pattern of an application preparing a high level object
 for an end user. The object is composed of $m$ sub-requests to the storage
 system that are drawn from a fixed distribution of reads, writes, and rmws.
 For example, in order to display a profile page in a social network, dozens of
 requests to the storage systems that store profile information must be initiated
-simultaneously~\cite{facebooktao:atc:2013}. The latency of one of these \emph{tail at scale requests} is the
+simultaneously~\cite{facebooktao:atc:2013}. The latency of one of these
+\emph{tail at scale requests} is the
 maximum latency of all of its sub-requests. Thus, the median latency of tail at
 scale requests depends on the tail latency of the sub-requests.
 
