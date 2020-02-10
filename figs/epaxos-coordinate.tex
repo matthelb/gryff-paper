@@ -16,9 +16,9 @@
   \textbf{wait} to receive $\textit{PreAcceptOK}(\mathit{seq}_r',\mathit{deps}_r',
     $\hl{$\mathit{base}_r'$}$)$ from all $r \in F \setminus \{c\}$\; 
   \If{$\forall r_1,r_2 \in F \setminus \{c\}: \mathit{seq}_{r_1}' = \mathit{seq}_{r_2}' \land
-    \mathit{deps}_{r_1}' = \mathit{deps}_{r_2}' \land
-    $\hl{$\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{ \label{lst:line:fast-path}
-    update my attributes to ones received\;
+    \mathit{deps}_{r_1}' = \mathit{deps}_{r_2}'
+    $\hl{$\land~\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{ \label{lst:line:fast-path}
+    $\mathit{deps}, \mathit{seq}, $\hl{$\mathit{base}$}$ \gets \mathit{deps}_r', \mathit{seq}_r', $\hl{$\mathit{base}_r'$}$ : r \in F \setminus \{c\}$\;
     \textbf{goto} \textbf{Commit Phase}\; \label{lst:line:preaccept-commit}
     }
 \Accept{}

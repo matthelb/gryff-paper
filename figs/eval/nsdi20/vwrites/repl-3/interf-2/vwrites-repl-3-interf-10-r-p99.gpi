@@ -16,6 +16,6 @@ set style line 5 linetype 4 linewidth 4 dt "..-." ps 3
 set output 'vwrites-repl-3-interf-10-r-p99.png'
 plot 'multi_paxos-0-0-r_norm-p99.csv' title 'Multi-Paxos' ls 1 with linespoint, \
 'epaxos-1-0-r_norm-p99.csv' title 'EPaxos-thrifty' ls 2 with linespoint, \
-'tupaq-2-0-r_norm-p99.csv' title 'TUPAQ' ls 3 with linespoint, \
+'tupaq-2-0-r_norm-p99.csv' title 'Gryff' ls 3 with linespoint, \
 'abd-3-0-r_norm-p99.csv' title 'ABD' ls 4 with linespoint, \
 'abd-4-0-r_norm-p99.csv' title 'ABD-Reg' ls 5 with linespoint

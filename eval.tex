@@ -427,6 +427,23 @@ higher than EPaxos. \sys{} dominates for rmw latency.
 When $n=3$, the p50 rmw latency of \sys{} is up to $54\,$ms lower and the p99 latency
 is $118\,$ms lower than the corresponding latencies of EPaxos.
 
+\subsection{Throughput}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
+  \caption{\sys{}'s throughput at saturation is within $XX\%$ of EPaxos and is
+    higher than MultiPaxos.}
+    \label{fig:tput-lat-reply-3}
+\end{figure}
+
+We measure median latency at varying levels of load in a local-area cluster. Again,
+we use the variant of YCSB-A with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with
+25\% conflicts. Figure~\ref{fig:tput-lat-reply-3} shows the results for $n=3$.
+We find that \sys{}'s throughput at saturation is about 9900 ops/s, within $XX\%$
+of EPaxos. This is also about 2000 ops/s higher than the maximum throughput of
+MultiPaxos.
+
+
 \subsection{Tail at Scale}
 \label{sec:tail-at-scale}
 \begin{figure}[t]
