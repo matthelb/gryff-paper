@@ -2,7 +2,7 @@
 \label{sec:background}
 
 This section covers preliminaries and then compares and contrasts
-consensus and shared register protocols. It looks at the data types
+consensus and shared register protocols. It looks at the interfaces
 they support, the ordering constraints they impose, and the ordering
 mechanisms they use.
 
@@ -13,7 +13,7 @@ Processes may fail according to
 the \emph{crash failure model}: a failed process ceases executing instructions
 and its failure is not detectable by other processes. The system is
 \emph{asynchronous} such that there is no upper bound on the time it takes for a
-message to be delivered and there is no bound on relative speeds at which processes
+message to be delivered and there is no bound on the relative speeds at which processes
 execute instructions.
 
 \emph{Linearizability} is a correctness condition for a concurrent object that
@@ -22,6 +22,7 @@ execute in some total order that is consistent with the semantics of the object
 (i.e., that is \emph{legal}) and (b) the total order is consistent with the order that operations happened
 in real-time~\cite{linearizability:toplas:1990}. Linearizability is a \emph{local} property, meaning it holds
 for a collection of objects if and only if it holds for each individual object.
+
 For the remainder of this text, we consider linearizable replication of a single
 shared object by omitting object identifiers; it is straightforward to compose
 such protocols to obtain a linearizable multi-object storage system.
@@ -58,38 +59,15 @@ protocols~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,gpa
 used to agree on this stable ordering.
 %
 
-\begin{figure}[t]
-  \centering
-  \begin{subfigure}{\linewidth}
-    \centering
-    \includegraphics[page=2,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{Ordering in consensus protocols. Operations
-      $\mathit{op}_1$, $\mathit{op}_2$, and $\mathit{op}_3$ are stable, but
-      $\mathit{op}_4$ is not.}
-    \vspace{1ex}
-    \label{fig:consensus-ordering}
-  \end{subfigure}
-  \begin{subfigure}{\linewidth}
-    \centering
-    \includegraphics[page=1,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{Ordering in shared register protocols. No writes are
-      stable.}
-    \label{fig:shared-register-ordering}
-  \end{subfigure}
-  \caption{Comparison of ordering in consensus and shared register protocols.
-  Shared register protocols provide unstable ordering, so new writes can be
-  inserted in between writes that have already completed.}
-  \label{fig:ordering-mechanism}
-\end{figure}
-
-Figure~\ref{fig:consensus-ordering} shows a common way to visualize the stable
+Figure~\ref{fig:consensus-ordering} shows %a common way to visualize
+the stable
 ordering provided by consensus protocol for state machine replication. Commands
 are assigned positions in a log and a command becomes stable once there are no
 empty slots preceding its own in the log.
 
 %\paragraph{Shared Registers.}
 \subsection{Shared Registers and Their Protocols}
-A \emph{shared register} is a data type with the following interface:
+A \emph{shared register} has the following interface:
 \begin{itemize}[leftmargin=*]
 \item{$\operatorname{\textsc{Read}}()$: returns the value of the register}
 \item{$\operatorname{\textsc{Write}}(v)$: updates the value of the register to $v$}
@@ -114,6 +92,34 @@ the resulting state from applying $w_3$ and then $w_4$.
 %
 Figure~\ref{fig:shared-register-ordering} shows shared register ordering where
 there is a total order of all operations (denoted by $<$) without stability.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[page=2,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{Ordering in consensus protocols. Operations
+      $\mathbf{\textit{op}_1}$, $\mathbf{\textit{op}_2}$, and $\mathbf{\textit{op}_3}$ are stable, but
+      $\mathbf{\textit{op}_4}$ is not.}
+    \vspace{1ex}
+    \label{fig:consensus-ordering}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[page=1,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{Ordering in shared register protocols. No writes are
+      stable.}
+    \label{fig:shared-register-ordering}
+  \end{subfigure}
+  \caption{Comparison of ordering in consensus and shared register protocols.
+  Shared register protocols provide an unstable ordering where new writes can be
+  inserted in between writes that have already completed.}
+  \label{fig:ordering-mechanism}
+\end{figure}
+
+\wlcr{I moved this to the next page because it was causing 2.2 to split inside the interface. but it would be better to have it on the previous page if that split can be avoided some other way }
+
+
 
 \subsection{Shared Objects and Their Ordering}
 A \emph{shared object} exposes the following interface:
@@ -151,14 +157,15 @@ in an incorrect protocol.
   \centering
   \begin{subfigure}{0.35\linewidth}
     \centering
-    \includegraphics[width=0.85\linewidth]{figs/write-order-crop.pdf}
-    \caption{$w_2$ and $w_3$ may be\\arbitrarily ordered.}
+    \includegraphics[width=0.88\linewidth]{figs/write-order-crop.pdf}
+    \caption{$\mathbf{\textit{w}_2}$ and $\mathbf{\textit{w}_3}$ may be\\arbitrarily ordered.}
     \label{fig:write-order}
   \end{subfigure}
+  ~~~~~~
   \begin{subfigure}{0.35\linewidth}
     \centering
-    \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop.pdf}
-    \caption{if $rmw$ reads $w_1$, it must be before $w_2$.}
+    \includegraphics[width=0.88\linewidth]{figs/rmw-order-crop.pdf}
+    \caption{if $\mathbf{\textit{rmw}}$ reads $\mathbf{\textit{w}_1}$, it must be before $\mathbf{\textit{w}_2}$.}
     \label{fig:rmw-order}
   \end{subfigure}
   \caption{Solid arrows are real time ordering constraints.
