@@ -113,16 +113,16 @@ improvements in these applications by using consensus only when necessary.
 worth citing them directly in the introduction due to their overlap with us?} 
 \wl{i'd say no because it's an unimplemented workshop paper on BFT+Quorums.}
 
-\wlcr{Do you still want to mention AQS up front in the intro like this? Or shift it later?}
-
 The idea of unifying consensus and shared registers is not
-new~\cite{aqs:hotdep:2010}. However, the only attempt of which we are aware fails
-to correctly handle certain interleavings of concurrent operations. Our key
+new~\cite{aqs:hotdep:2010}. However, the only previous attempt of which we are aware
+is incorrect because it does not correctly handle certain interleavings of concurrent operations. Our key
 insight is that protocol-level mechanisms for enforcing the interaction between
 rmws and reads/writes are not robust and are difficult to reason about. Instead,
 we argue that the interaction be enforced at a deeper level, in the ordering
 mechanism itself, for simpler reasoning about correctness and improved
 performance isolation.
+
+\wlcr{This paragraph needs to be updated to match what comes later in the paper as well.  For instance, ``robust'' and ``performance isolation'' do not appear later in the paper any more.}
 
 We introduce consensus-after-register timestamps, or \emph{\timestamp{}s}, 
 a novel ordering mechanism
