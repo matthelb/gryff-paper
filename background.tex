@@ -63,14 +63,17 @@ used to agree on this stable ordering.
   \begin{subfigure}{\linewidth}
     \centering
     \includegraphics[page=2,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{Stable ordering of operations in consensus protocols.}
+    \caption{Ordering in consensus protocols. Operations
+      $\mathit{op}_1$, $\mathit{op}_2$, and $\mathit{op}_3$ are stable, but
+      $\mathit{op}_4$ is not.}
     \vspace{1ex}
     \label{fig:consensus-ordering}
   \end{subfigure}
   \begin{subfigure}{\linewidth}
     \centering
     \includegraphics[page=1,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{Unstable ordering of writes in shared register protocols.}
+    \caption{Ordering in shared register protocols. No writes are
+      stable.}
     \label{fig:shared-register-ordering}
   \end{subfigure}
   \caption{Comparison of ordering in consensus and shared register protocols.
@@ -99,15 +102,15 @@ write operations. They are less general than state machines as they
 provably cannot be used to implement
 consensus~\cite{waitfreesynch:toplas:1991}.  Shared register protocols
 replicate shared registers across multiple processes for fault
-tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997}.
+tolerance~\cite{abd:jacm:1995,lynchmwmr:ftcs:1997,fastwrites:opodis:2009}.
 
 Shared register protocols provide a linearizable ordering of
 operations. That ordering does not have to be stable, however, because
 each write operation fully defines the state of the object.  Thus, a
-replica can safely apply a write $w_2$ even if it does not know about
-earlier writes.  If an earlier write $w_1$ ever does arrive at a
+replica can safely apply a write $w_4$ even if it does not know about
+earlier writes. If an earlier write $w_3$ ever does arrive at a
 replica, the replica simply ignores that write because it already has
-the resulting state from applying $w_1$ and then $w_2$.
+the resulting state from applying $w_3$ and then $w_4$.
 %
 Figure~\ref{fig:shared-register-ordering} shows shared register ordering where
 there is a total order of all operations (denoted by $<$) without stability.
@@ -130,18 +133,18 @@ primitives to synchronize concurrent accesses to data. For example, a
 conditional write can be implemented with a rmw by using a function $f(\cdot)$
 that returns the new value to be written only if some condition is met.
 
-Shared objects are equally general to state machines: they can be used
-to implement state machines by Herlihy's reduction from a rmw object
-to solving consensus among any number of
-processes~\cite{waitfreesynch:toplas:1991}.  The difference is the
-explicit read and write operations whose protocols can be specialized
-in shared objects.
+Shared objects and state machines are equivalent in that an instance of one can
+be used to implement the other~\cite{waitfreesynch:toplas:1991}. However, the
+difference is that shared objects expose a more restrictive interface for
+directly reading and writing state, as do shared registers. These simpler
+operations can be implemented more efficiently because their semantics impose
+fewer ordering constraints.
 
-Neither the stable ordering of state machine replication, nor the
+Yet, neither the stable ordering of state machine replication, nor the
 unstable total ordering of shared register protocols is a good fit for
-shared objects. A stable order over constrains how reads and writes
-are ordered and results in less efficient protocols.  While an
-unstable total order underconstrains how rmws are ordered and result
+shared objects. A stable order, on the one hand, over constrains how reads and
+writes are ordered and results in less efficient protocols.  On the other hand,
+an unstable total order under constrains how rmws are ordered and results
 in an incorrect protocol.
 
 \begin{figure}[h]
@@ -163,22 +166,26 @@ in an incorrect protocol.
   \label{fig:order}
 \end{figure}
 
-Figure~\ref{fig:order} demonstrates these different constraints. Consider the execution in
-Figure~\ref{fig:write-order} where two processes, $c_2$ and $c_3$, write concurrently. Linearizability
+Figure~\ref{fig:order} demonstrates these different constraints. Consider the
+execution in Figure~\ref{fig:write-order} where two processes, $c_2$ and $c_3$,
+write concurrently. Linearizability
 stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
-after $w_1$ completes in real time. Yet, because writes do not depend on their
-preceding operations, there is no stipulation for how $w_2$ and $w_3$ are ordered
-with respect to each other and both $w_1 \rightarrow w_2 \rightarrow w_3$ and
+after $w_1$ completes in real time. However,
+there is no stipulation for how $w_2$ and $w_3$ are ordered with respect to each
+other because the result of a write does not depend on preceding operations.
+Both $w_1 \rightarrow w_2 \rightarrow w_3$ and
 $w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
 
-On the other hand, consider the execution in Figure~\ref{fig:rmw-order}
-involving a rmw. Here, $c_2$ writes while $c_3$
-concurrently executes a rmw. Assume that $rmw$ reads $w_1$.
+Now consider the execution in Figure~\ref{fig:rmw-order}
+involving a rmw. Process $c_2$ writes while $c_3$
+concurrently executes a rmw. The \emph{base update} of a rmw is the operation
+that writes the value that the rmw reads. Assume that $w_1$ is the base update
+of $\mathit{rmw}$.
 Then, not only does $rmw$ need to be ordered
 after $w_1$, but no other write may be ordered between $w_1$ and $rmw$.
-This additional constraint is required because a rmw must appear to atomically
-read and update the object based on the value read. Thus, only $w_1
-\rightarrow rmw \rightarrow w_2$ is a valid order.
+This additional constraint ensures legality because the semantics of a rmw
+requires that it must appear to atomically read and update the object based
+on the value read. Thus, only $w_1 \rightarrow rmw \rightarrow w_2$ is a valid order.
 
 \begin{comment}
 \subsection{OLD TEXT}

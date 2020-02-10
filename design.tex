@@ -1,11 +1,12 @@
 \section{\titlecap{\timestamp{}s} for Correct Ordering}
 \label{sec:secret}
 
-\titlecap{\timestamp{}s} precisely capture the ordering constraints of shared
-objects. They provide the necessary stable order for rmw operations
-and the more efficient unstable total order for read and write
-operations. This section describes the requirements of a precise
-ordering mechanism for shared objects and then describes \timestamp{}s.
+%TODO must change if name of ordering mechanism changes
+Consensus-after-register timestamps, or \emph{\timestamp{}s}, precisely capture
+the ordering constraints of shared objects. They provide the necessary stable
+order for rmws and the more efficient unstable order for reads and writes.
+This section describes the requirements of a precise ordering mechanism for
+shared objects and then describes \timestamp{}s.
 
 \subsection{Precise Ordering for Shared Objects}
 An ordering mechanism is an injective function $g: X \rightarrow Y$ from a set $X$
@@ -14,59 +15,59 @@ a total order $<_g$ on $X$: for all $x_1,x_2 \in X$, $x_1 <_g x_2$ if
 and only if $g(x_1) <_Y g(x_2)$.
 
 Typically, replication protocols augment an ordering mechanism with
-protocol-level logic to enforce the real-time and legality constraints on the
+protocol-level logic to enforce real-time and legality constraints on the
 total order given by the ordering mechanism to provide linearizability. While
 the logic for enforcing real-time constraints is often straightforward, legality
 constraints can be more complex.
 
-For example, consider the Active Quorum Systems (AQS)
+\paragraph{Protocol-level legality.} For example, consider the Active Quorum Systems (AQS)
 protocol~\cite{aqs:hotdep:2010,aqs:techreport:2010}. AQS is the only prior
 protocol of which we are aware that attempts to combine consensus and shared
-registers to implement a shared object. Given a rmw $\mathit{rmw}$ and its base
-update $u$, the ordering mechanism $g$ of AQS is unstable in that it allows for
-the existence of a $y \in Y$ such that $g(u) <_Y y <_Y g(\mathit{rmw})$. This
-can be unsafe when a write $w$ is concurrent with $\mathit{rmw}$ because $w$
+registers and it does so with an unstable ordering mechanism.
+This allows for executions where a rmw $\mathit{rmw}$ with base update $u$
+is ordered such that there exists a $y \in Y$ with
+$g(u) <_Y y <_Y g(\mathit{rmw})$. This can result in an illegal total order when
+a write $w$ is concurrent with $\mathit{rmw}$ because $w$
 may be assigned $g(w) = y$. AQS contains no logic at the protocol-level to
-prevent this subtle scenario. We discuss an execution of AQS in detail in
-Appendix~\ref{appendix:aqs} in which this scenario occurs and for which there
-does not exist a linearizable order of all completed operations.
+prevent this subtle scenario. We discuss such an execution in detail in
+Appendix~\ref{appendix:aqs} and describe how there
+does not exist a linearizable order of all operations.
 
-Our key insight is that the legality constraints of linearizability can be
+\paragraph{Ordering-level legality.} Our key insight is that the legality
+constraints of linearizability can be
 encoded in the ordering mechanism itself. An ordering mechanism that does this
-must ensure that  for all $\mathit{rmw} \in X$ such that $u$ is the base update for $\mathit{rmw}$,
-$g(u) <_Y g(\mathit{rmw})$ and $g(u)$ is a \emph{cover} of $g(\mathit{rmw})$, i.e., there
-is no $y \in Y$ such that $g(u) <_Y y <_Y g(\mathit{rmw})$. With such an ordering
-mechanism, there is no need for protocol-level logic to prevent others writes or
-rmws in $X$ from being assigned an illegal position in the total order between
-$g(u)$ and $g(\mathit{rmw})$.
-
-We believe there are multiple benefits to this approach. First, it is easy to
-reason about the correctness of a protocol that enforces this additional property
-on its ordering mechanism: the total order produced by the ordering mechanism
-necessarily satisfies the legality constraint for rmws. Second, the logic required
-to enforce this property can be simple and efficient if it relies on the existing
-stable ordering provided by consensus protocols. Third, the read and write
-protocols can be agnostic to the execution of concurrent rmws; this maintains the
-performance benefits of that shared register protocols enjoy with their unstable
-ordering mechanisms.
+must ensure that for all $\mathit{rmw} \in X$ such that $u$ is the base update of
+$\mathit{rmw}$, $g(u) <_Y g(\mathit{rmw})$ and $g(u)$ is a \emph{cover} of
+$g(\mathit{rmw})$. This means that there is no $y \in Y$ such that $g(u) <_Y y <_Y
+g(\mathit{rmw})$. With such an ordering mechanism, there is no need for
+protocol-level logic to prevent other writes or rmws in $X$ from being assigned
+an illegal position in the total order between $g(u)$ and $g(\mathit{rmw})$.
 
 \subsection{\titlecap{\timestamp{}s}}
-Our solution which leverages this insight is called \emph{\timestamp{}}s. A \timestamp{} 
-is a triple $\mts = (\mathit{ts},\mathit{id},\mathit{rmwc})$ with three fields:
-a logical timestamp $ts$, a process identifier $id$, and a rmw counter
-$\mathit{rmwc}$. The fields encode ordering constraints between operations via a
-lexicographical comparison such that $\mathit{\mts_1} < \mathit{\mts_2}$ if and only
-if $\mathit{\mts_1.ts} < \mathit{\mts_2.ts}$ or $\mathit{\mts_1.ts} = \mathit{\mts_2.ts}$
-and $\mathit{\mts_1.id} < \mathit{\mts_2.id}$ or $\mathit{\mts_1.ts} = \mathit{\mts_2.ts}$
-and $\mathit{\mts_1.id} = \mathit{\mts_2.id}$ and $\mathit{\mts_1.rmwc} < \mathit{\mts_2.rmwc}$.
+Our solution which leverages this insight is called \emph{\timestamp{}}s.
+A \timestamp{} is a triple $\mts = (\mathit{ts},\mathit{id},\mathit{rmwc})$ with
+three fields: a logical timestamp $\mathit{ts}$, a process identifier
+$\mathit{id}$, and a rmw counter $\mathit{rmwc}$. The logical timestamp and
+process identifier can be used by a write protocol to form an unstable
+order of writes.
+A rmw $\mathit{rmw}$ with
+base update $u$ whose \timestamp{} is $\mts_u$ is assigned a \timestamp{}
+$\mts_{\mathit{rmw}} = (\mts_u.\mathit{ts}, \mts_u.\mathit{id},
+\mts_u.\mathit{rmwc} + 1)$. The fields encode ordering constraints between
+operations via a lexicographical comparison such that $\mathit{\mts_1} <
+\mathit{\mts_2}$ if and only if
+$\mathit{\mts_1.ts} < \mathit{\mts_2.ts}$ or $\mathit{\mts_1.ts} =
+\mathit{\mts_2.ts}$ and $\mathit{\mts_1.id} < \mathit{\mts_2.id}$ or
+$\mathit{\mts_1.ts} = \mathit{\mts_2.ts}$ and $\mathit{\mts_1.id} =
+\mathit{\mts_2.id}$ and $\mathit{\mts_1.rmwc} < \mathit{\mts_2.rmwc}$.
 
-
-A rmw $\mathit{rmw}$ whose base update is $u$ is assigned a \timestamp{}
-$q_{\mathit{rmw}} = (\mathit{ts}, \mathit{id}, \mathit{rmwc})$ for $\mathit{rmw}$ where $q_{\mathit{rmw}}.\mathit{ts} = q_u.\mathit{ts}$,
-$q_{\mathit{rmw}}.id = q_u.\mathit{id}$, and $q_{\mathit{rmw}}.\mathit{rmwc} = q_u.\mathit{rmwc} + 1$. By incrementing the
-lowest order field of the \timestamp{}, no other operation can be ordered in
-between $\mathit{rmw}$ and $u$ because no \timestamp{} exists between the ones assigned
-to $\mathit{rmw}$ and $u$.
+By incrementing the lowest order field of the
+\timestamp{}, each \timestamp{} assigned to a base update of a rmw is guaranteed
+to cover its rmw. This stable ordering of rmws with their base updates is
+visualized in Figure~\ref{fig:gstamp-ordering}. Writes
+are assigned to \timestamp{}s in the first row as part of an increasing unstable
+order. RMWs are assigned to \timestamp{}s in the column to which their base
+update belongs immediately below their base update.
 
 \begin{figure}[t]
   \centering
@@ -75,16 +76,25 @@ to $\mathit{rmw}$ and $u$.
   \label{fig:gstamp-ordering}
 \end{figure}
 
-\titlecap{\timestamp{}s} are visualized in Figure~\ref{fig:gstamp-ordering}. Writes
-are assigned to \timestamp{}s in the first row as part of an increasing unstable order. RMWs
-are assigned to \timestamp{}s in the column to which their base update belongs
-immediately below their base update.
+Consider the previous example from Figure~\ref{fig:rmw-order} and assume that
+$w_1$ is assigned \timestamp{} $\mts_{w_1} = (1,1,0)$ by $c_1$. Then, since
+$\mathit{rmw}$ reads $w_1$, it will be assigned \timestamp{}
+$\mts_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
+\timestamp{}s, there does not exist a \timestamp{} $\mts$ such that $\mts_{w_1} <
+\mts < \mts_{\mathit{rmw}}$, so $w_2$ cannot be arbitrarily re-ordered in
+between $w_1$ and $\mathit{rmw}$.
 
-Consider the previous example from Figure~\ref{fig:rmw-order} and assume that $w_1$
-is assigned \timestamp~$\mts_{w_1} = (1,1,0)$ by $c_1$. Then, since $\mathit{rmw}$ reads $w_1$, $c_3$
-will assign $\mathit{rmw}$ \timestamp~$\mts_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
-\timestamp{}s, there does not exist a \timestamp{} $q$ such that $\mts_{w_1} < \mts < \mts_{\mathit{rmw}}$,
-so $w_2$ cannot be arbitrarily re-ordered in between $w_1$ and $\mathit{rmw}$.
+\mbcr{\textit{Chris found this paragraph confusing. Is it necessary or can we
+just kill it?}
+We argue that there are multiple benefits to this approach. First, it is easy to
+reason about the correctness of a protocol that enforces this additional property
+on its ordering mechanism: the total order produced by the ordering mechanism
+necessarily satisfies the legality constraint for rmws. Second, the logic required
+to enforce this property can be simple and efficient if it relies on the existing
+stable ordering provided by consensus protocols. Third, the read and write
+protocols can be agnostic to the execution of concurrent rmws; this maintains the
+performance benefits of that shared register protocols enjoy with their unstable
+ordering mechanisms.}
 
 \wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
 
