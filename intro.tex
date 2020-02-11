@@ -1,28 +1,3 @@
-\wl{High-level feedback:\\
-%
-1) Motivation feels oversold. You want a story you can backup. See
-discussion around P2.\\
-%
-2) Many things come out of nowhere and will be confusing to most
-readers.  I point this out several places below.  Intros (and other
-parts of papers like this) force readers to reread section multiple
-times to understand what is really being said, and in this case, what
-they missed.  Some readers wont do this and even those that do are
-much more likely to be confused about what you are really trying to
-say.  Its better to structure things so all readers will understand
-what you mean correctly in 1 reading pass.  I recommend the method
-described by this paper:
-\url{http://www.cs.princeton.edu/~wlloyd/resources/science-of-writing.pdf}
-%
-3) Related to the point above.  There are many places where things
-don't connect.  Often I expect them to connect later, but then they
-don't. See comment about ``asynchrony'' below.\\
-%
-4) Overall, this is a solid first draft for an intro!!\\
-}
-
-\wl{Shall we make quorum / quorum protocol to ``quorum systems'', e.g., add systems in the title.  And call them systems later, while citing Vukolic's Quorum System book for our choice of that name?}
-
 \section{Introduction}
 \label{sec:intro}
 Large-scale web applications rely on replication to provide fault-tolerant
@@ -31,8 +6,6 @@ provide linearizability~\cite{linearizability:toplas:1990} because they reduce t
 correct applications. Recent systems from both academia~\cite{scatter:sosp:2011,ramcloud:sosp:2011,
 nopaxos:osdi:2016,netchain:nsdi:2018,ring:eurosys:2018} and
 industry~\cite{spanner:osdi:2012,megastore:cidr:2011,cockroachdb,etcd,azure:sosp:2011} demonstrate this trend.
-
-\wl{Nit: Perhaps you can have more ``recent'' examples? Or point to a more recent trend?}\mb{done}
 
 Traditionally, linearizable storage systems for geo-replicated settings are built
 using state machine replication via consensus~\cite{paxos:tocs:1998,vr:podc:1988,raft:atc:2014,fastpaxos:dc:2006,
@@ -63,13 +36,6 @@ Only once the client receives the page can it begin loading additional assets
 and rendering the page. Thus, the median latency experienced by the end user
 depends on the maximum of tens or hundreds of operations, which is dictated by
 the tail of the latency distribution.
-
-\wl{
-This discussion of page load time is confusing and got complaints from
-reviewer last time around.  I don't think we need to discus user
-perceived page load times.  What we're talking about executes before a
-page is returned from a front-end web server to a user's browser, so
-it must happen before the user even starts to render!}\mb{done}
 
 Consensus protocols demonstrate the tradeoff between strong guarantees and low
 tail latency. Fundamentally, no protocol can solve consensus and guarantee
@@ -108,26 +74,20 @@ latency of shared registers into a single protocol.
 %% consensus only when necessary.
 %% }
 
-\wl{Here's where you could call them Quorum Systems and cite that paper for the first time.}
-
-\mb{we need to carefully compare our work to Active Quorum Systems - is it
-worth citing them directly in the introduction due to their overlap with us?} 
-\wl{i'd say no because it's an unimplemented workshop paper on BFT+Quorums.}
-
 The idea of unifying consensus and shared registers is not
 new~\cite{aqs:hotdep:2010}. However, the only previous attempt of which we are aware
 is incorrect because it does not safely handle certain interleavings of concurrent operations. Our key
 insight is that protocol-level mechanisms for enforcing the interaction between
 rmws and reads/writes are difficult to reason about, which can lead to subtle safety violations.
-Instead, we argue that the interaction be enforced at a deeper level, in the ordering
+Instead, we argue the interaction be enforced at a deeper level, in the ordering
 mechanism itself, to simplify reasoning about correctness.
 
-\wlcr{This paragraph needs to be updated to match what comes later in the paper as well.  For instance, ``robust'' and ``performance isolation'' do not appear later in the paper any more.}
-\mbcr{I don't know if you saw, but I commented out a paragraph that used to exist in Section 3.2
-that fleshed out the informal argument for why order-level mechanisms are better. Should I
-work on adding this paragraph back in and then update the paragraph above to mirror
-the same argument? For now, I connected it to what we say in Section 3.1: ordering-level
-simplifies reasoning about correctness}
+%% \wlcr{This paragraph needs to be updated to match what comes later in the paper as well.  For instance, ``robust'' and ``performance isolation'' do not appear later in the paper any more.}
+%% \mbcr{I don't know if you saw, but I commented out a paragraph that used to exist in Section 3.2
+%% that fleshed out the informal argument for why order-level mechanisms are better. Should I
+%% work on adding this paragraph back in and then update the paragraph above to mirror
+%% the same argument? For now, I connected it to what we say in Section 3.1: ordering-level
+%% simplifies reasoning about correctness}
 
 We introduce consensus-after-register timestamps, or \emph{\timestamp{}s}, 
 a novel ordering mechanism

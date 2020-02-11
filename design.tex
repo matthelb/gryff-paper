@@ -86,19 +86,18 @@ $\mts_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
 \mts < \mts_{\mathit{rmw}}$, so $w_2$ cannot be arbitrarily re-ordered in
 between $w_1$ and $\mathit{rmw}$.
 
-\mbcr{\textit{Chris found this paragraph confusing. Is it necessary or can we
-just kill it?}
-We argue that there are multiple benefits to this approach. First, it is easy to
-reason about the correctness of a protocol that enforces this additional property
-on its ordering mechanism: the total order produced by the ordering mechanism
-necessarily satisfies the legality constraint for rmws. Second, the logic required
-to enforce this property can be simple and efficient if it relies on the existing
-stable ordering provided by consensus protocols. Third, the read and write
-protocols can be agnostic to the execution of concurrent rmws; this maintains the
-performance benefits of that shared register protocols enjoy with their unstable
-ordering mechanisms.}
-
-\wl{You can fix the kerning on everything with textit or mathit, e.g., $ts$ vs $\mathit{ts}$}\mb{not sure what you mean}
+%% \mbcr{\textit{Chris found this paragraph confusing. Is it necessary or can we
+%% just kill it?}
+%% We argue that there are multiple benefits to this approach. First, it is easy to
+%% reason about the correctness of a protocol that enforces this additional property
+%% on its ordering mechanism: the total order produced by the ordering mechanism
+%% necessarily satisfies the legality constraint for rmws. Second, the logic required
+%% to enforce this property can be simple and efficient if it relies on the existing
+%% stable ordering provided by consensus protocols. Third, the read and write
+%% protocols can be agnostic to the execution of concurrent rmws; this maintains the
+%% performance benefits of that shared register protocols enjoy with their unstable
+%% ordering mechanisms.}
+%% WL: Killed it, it wasn't in my read yesterday and I didn't miss it!
 
 \section{\sys{} Protocol}
 \label{sec:proto}
@@ -124,13 +123,6 @@ In addition, in Appendix~\ref{appendix:correctness} we prove
 %% Read/write wait
 %%   freedom is not achievable when implementing a fault-tolerant shared object
 %%   with state machine replication via consensus~\cite{flp:jacm:1985}.}
-
-\wlcr{The terminology around collection of shared objects, vs shared
-  object should be unified and cleaned up.  I favor collection of
-  shared objects. Similarly, either interfaces in section 2 should
-  include an object or we should take the o out of the pseudocode in
-  section 4. If we go with collection of shared objects, then to match
-  that it should include an object.}
 
 %% In
 %% Appendix~\ref{appendix:correctness} we prove that, for $|S| = n = 2f + 1$ and
@@ -261,8 +253,6 @@ graph. Cycles may exist in the graph, in which case a total order is determined
 by a secondary attribute called an approximate sequence number. We refer the
 reader to the EPaxos paper for more details~\cite{epaxos:sosp:2013}.
 
-\wlcr{The algorithms can be made a bit more accessible through some comments. For instance, what are o, v, q? (q should be g now). More confusing were v[o], and q[o] in rmw}
-
 \wlcr{Please be sure to mathit or textit all variables so they kern properly when going through the pseudocode!}
 
 \input{figs/read-write-protocol}
@@ -290,6 +280,7 @@ reader to the EPaxos paper for more details~\cite{epaxos:sosp:2013}.
   \caption{Replica state.}
   \label{fig:replica-state}
 \end{figure}
+\wlcr{This replica state figure should more stylistically match the pseudocode. At least remove the bullets I think.}
 
 The read and write protocols are based on multi-writer ABD. Figure~\ref{fig:replica-state}
 summarizes the state that is maintained at each replica. Algorithms~\ref{alg:read-write-coordinator-protocol} and~\ref{alg:read-write-replica-protocol}
@@ -319,12 +310,6 @@ in practical implementations.
 \label{subsec:rmw}
 
 \input{figs/rmw-protocol}
-
-\wlcr{IMPORTANT: I think you need to include all the replica-side
-  psuedocode as well (alg 9 and 13 in the appendix). It's helpful for
-  reads and writes. But it's critical to include the APPLY
-  function. Without that, I don't think readers will be able to
-  understand how EPaxos fits in. }
 
 \sys{}'s rmw protocol uses EPaxos to stably order rmws as commands in the
 dependency graph. Again,
