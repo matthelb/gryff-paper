@@ -1,0 +1,20 @@
+set datafile separator ','
+set key bottom right
+set border 3
+set xtics nomirror
+set ytics nomirror
+set xtics 60,120,660
+set xrange [60:660]
+set xlabel 'Latency (ms)'
+set ylabel 'Fraction of Reads'
+set nonlinear y via -log10(1-y) inv 1-10**(-y)
+set yrange [0.01:0.9999]
+set mytics 10
+set grid mxtics mytics
+set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
+set output 'figs/eval/nsdi20/vconflicts/repl-5/interf-2/aggregate-r-norm-log-0.pdf'
+load 'figs/eval/nsdi20/styles.gpi'
+unset key
+plot '/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-56-54/2020-02-10-22-07-29/2020-02-10-22-07-41/out/plots/aggregate-r-norm-log.csv' using 1:2 title "Gryff" ls 1 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-56-54/2020-02-10-22-07-29/2020-02-10-22-11-20/out/plots/aggregate-r-norm-log.csv' using 1:2 title "EPaxos" ls 3 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-56-54/2020-02-10-22-07-29/2020-02-10-22-14-59/out/plots/aggregate-r-norm-log.csv' using 1:2 title "MultiPaxos" ls 4 with lines

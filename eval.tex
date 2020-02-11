@@ -8,9 +8,9 @@ geo-replicated, large-scale web applications, we ask:
 \begin{itemize}[leftmargin=*]
   \item Do \sys{}'s shared register read and write protocols reduce read tail latency
     relative to the state-of-the-art? (\S\ref{sec:varying-conflicts})
-  \item How does the latency distribution of \sys{}'s operations compare to
-    state-of-the-art protocols? (\S\ref{sec:read-write-rmw})
-  \item Does \sys{} improve the median end user perceived latency for large
+  \item How does the read/write/rmw latency and throughput of \sys{} compare to
+    state-of-the-art protocols? (\S\ref{sec:read-write-rmw},\S\ref{sec:throughput})
+  \item Does \sys{} improve the median service-level latency for large
     scale web applications? (\S\ref{sec:tail-at-scale})
 \end{itemize}
 \noindent
@@ -19,7 +19,9 @@ We find that, for workloads with moderate contention, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
 latency. This tradeoff allows \sys{} to reduce service-level
 p50 latency to $\unsim60\%$ of EPaxos for large scale internet applications
-whose requests fan-out into many storage-level requests.
+whose requests fan-out into many storage-level requests. \sys{} and EPaxos reach
+a similar maximum throughput: about $\unsim XX\%$ higher than MultiPaxos do to
+their leaderless structure.
 
 \wl{This should include some takeaway numbers for reviewers/readers to remember and include in their paper summaries/reviews.}
 
@@ -153,19 +155,19 @@ are highly skewed if and only if their conflict percentage is high.
 \begin{figure*}[t]
   \begin{subfigure}[b]{0.33\linewidth}
     \global\graphwidth=\linewidth
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-0-2.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-0.pdf}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.pdf}
     \caption{2\% conflicts.}
     \label{fig:read-write-low-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-0-2.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-0.pdf}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.pdf}
     \caption{10\% conflicts.}
     \label{fig:read-write-med-conflict}
   \end{subfigure}
   \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-0-2.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-0.pdf}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.pdf}
     \caption{25\% conflicts.}
     \label{fig:read-write-high-conflict}
@@ -295,25 +297,6 @@ results for $n=3$ replicas.
   writes can be faster or slower than \sys{} depending on client location and geographic setup.}
   \label{fig:read-write-rmw}
 \end{figure*}
-\begin{figure*}[!t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
-    \caption{Reads.}
-    \label{fig:read-write-rmw-reads-5-repl}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
-    \caption{Writes.}
-    \label{fig:read-write-rmw-writes-5-repl}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
-    \caption{RMWs.}
-    \label{fig:read-write-rmw-rmws-5-repl}
-  \end{subfigure}
-  \caption{\sys{} trades off worse write latency for better read and rmw latency, relative to EPaxos.}
-  \label{fig:read-write-rmw-5-repl}
-\end{figure*}
 
 \paragraph{\sys{} and MultiPaxos unaffected.} The write percentage does
 not affect \sys{}'s write latency because its shared register protocol arbitrarily orders
@@ -429,20 +412,23 @@ higher than EPaxos.
 %is $118\,$ms lower than the corresponding latencies of EPaxos.
 
 \subsection{Throughput}
+\label{sec:throughput}
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
   \caption{\sys{}'s throughput at saturation is within $XX\%$ of EPaxos and is
     higher than MultiPaxos.}
-    \label{fig:tput-lat-reply-3}
+    \label{fig:tput-lat-repl-3}
 \end{figure}
 
 We measure median latency at varying levels of load in a local-area cluster. Again,
 we use the variant of YCSB-A with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with
-25\% conflicts. Figure~\ref{fig:tput-lat-reply-3} shows the results for $n=3$.
+25\% conflicts. Figure~\ref{fig:tput-lat-repl-3} shows the results for $n=3$.
 We find that \sys{}'s throughput at saturation is about 9900 ops/s, within $XX\%$
 of EPaxos. This is also about 2000 ops/s higher than the maximum throughput of
-MultiPaxos.
+MultiPaxos. Like EPaxos, \sys{} does not require a single replica to be involved
+in the execution of every operation, so it achieves better scalability and load-balancing
+than leader-based protocols.
 
 
 \subsection{Tail at Scale}

@@ -1,0 +1,68 @@
+\section{Additional Experiments}
+\label{appendix:additional-experiments}
+
+\begin{figure*}[t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \global\graphwidth=\linewidth
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-5/interf-2/aggregate-r-norm-0.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-5/interf-2/aggregate-r-norm-log-0.pdf}
+    \caption{2\% conflicts.}
+    \label{fig:read-write-low-conflict-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-5/interf-10/aggregate-r-norm-0.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-5/interf-10/aggregate-r-norm-log-0.pdf}
+    \caption{10\% conflicts.}
+    \label{fig:read-write-med-conflict-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-5/interf-25/aggregate-r-norm-0.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-5/interf-25/aggregate-r-norm-log-0.pdf}
+    \caption{25\% conflicts.}
+    \label{fig:read-write-high-conflict-5-repl}
+  \end{subfigure}
+  \caption{\sys{}'s reads always complete in 1 RTT when $n=3$. 99th percentile read
+  latency is between $0\,$ms and $118\,$ms lower than EPaxos and $136\,$ms lower
+  than MultiPaxos.}
+  \label{fig:varying-conflicts-5-repl}
+\end{figure*}
+
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}[b]{0.7\columnwidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-5/interf-2/reads.pdf}
+    \caption{Read operations.}
+    \label{fig:varying-write-reads}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.7\columnwidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-5/interf-2/writes.pdf}
+    \caption{Write operations.}
+    \label{fig:varying-write-writes}
+  \end{subfigure}
+  \caption{\sys{} improves p99 read latency between $2\,$ms and $45\,$ms relative to
+    EPaxos and $136\,$ms relative to MultiPaxos for varying write percentages.
+    EPaxos' p99 write latency is $89\,$ms lower than \sys{}'s p99 write latency
+    regardless of write percentage and conflicts.}
+  \label{fig:varying-write-5-repl}
+\end{figure}
+
+\begin{figure*}[!t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Reads.}
+    \label{fig:read-write-rmw-reads-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Writes.}
+    \label{fig:read-write-rmw-writes-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{RMWs.}
+    \label{fig:read-write-rmw-rmws-5-repl}
+  \end{subfigure}
+  \caption{\sys{} trades off worse write latency for better read and rmw latency, relative to EPaxos.}
+  \label{fig:read-write-rmw-5-repl}
+\end{figure*}
