@@ -25,10 +25,6 @@ enforces the condition for all possible partial executions.
   be extended to some history $h'$ such that $complete(h')$ is in $C$.
 \end{definition}
 
-The \emph{coordinator} of a read or write is the invoking process.
-For rmws, the coordinator is the replica that notifies the invoking process its
-rmws has been executed.
-
 Unless otherwise noted, the rest of this section considers a complete history
 $h$ produced by the distributed algorithm specified in
 Algorithms~\ref{alg:read-write-coordinator-protocol},
@@ -36,17 +32,15 @@ Algorithms~\ref{alg:read-write-coordinator-protocol},
 and~\ref{alg:rmw-replica-protocol} in the main body of the paper and
 Algorithm~\ref{alg:rmw-recovery-protocol} in this Appendix. 
 
-We assume that each $u \in \updates{h}$ writes a unique value to the shared
-object such that following relation is well-defined. It is easy to see how the
-protocols can be modified such that the value of the object is concatenated with
-a process-specific counter and the unique id of the coordinating process to make
-the composite value unique.
-
+The \emph{coordinator} of a read or write is the invoking process.
+For rmws, the coordinator is the replica that notifies the invoking process its
+rmws has been executed. We assume that each $u \in \updates{h}$ writes a unique
+value to the shared object.
 
 \begin{definition}
   \label{def:observes}
-  A complete operation $op_{obs} \in \observes{h}$ \emph{observes an update $u
-  \in \updates{h}$} if the value returned in $\mathit{resp}(op_{obs})$ was
+  A complete operation $\mathit{op} \in \observes{h}$ \emph{observes an update $u
+  \in \updates{h}$} if the value returned in $\mathit{resp}(\mathit{op})$ was
   written by $u$.
 \end{definition}
 
@@ -100,13 +94,14 @@ protocol into the following four sufficient properties:
 Such an abstraction leads us to believe that \timestamp{}s can be used to
 safely implement \sys{} with consensus protocols other than EPaxos. We first
 prove that a system providing these properties in conjunction with \sys{}'s
-read and write protocols provides linearizability. then, we prove that \sys{}'s
-rmw protocol, which modifies epaxos to achieve good performance in wide-area
+read and write protocols provides linearizability. We then prove that \sys{}'s
+rmw protocol, which modifies EPaxos to achieve good performance in wide-area
 networks, provides these properties.
 
 \begin{lemma}
   \label{lemma:apply}
-  After a replica $r \in R$ applies a tuple $(v,\mts)$ and before it executes any other
+  After a replica $r \in R$ executes the $\textsc{Apply}$ function with tuple
+  $(v,\mts)$ and before it executes any other
   instruction, $\mts_r \geq \mts$ where $\mts_r$ is the \timestamp{} at $r$.
   \begin{proof}
     By the condition on Line~\ref{lst:line:tag-monotonic-increase-check} of
@@ -734,6 +729,7 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
 \end{definition}
 
 \begin{lemma}
+  \label{lemma:freshness}
   The system provides Property~\ref{prop:freshness}.
   \begin{lamportproof}
     Let $\mathit{rmw}$ be an operation in $\rmws{h}$ and $Q \in \mathcal{Q}$
@@ -851,6 +847,7 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
 \end{lemma}
 
 \begin{lemma}
+  \label{lemma:propagation}
   The system provides Property~\ref{prop:propagation}.
   \begin{lamportproof}
     Let $\mathit{rmw}$ be an operation in $\rmws{h}$.
@@ -880,6 +877,7 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
 \end{lemma}
 
 \begin{lemma}
+  \label{lemma:uniqueness}
   The system provides Property~\ref{prop:uniqueness}.
   \begin{lamportproof}
     Let $\mathit{rmw}_a$ and $\mathit{rmw}_b$ be operations in $\rmws{h}$.
@@ -982,6 +980,7 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
 \end{lemma}
 
 \begin{lemma}
+  \label{lemma:assignment}
   The system provides Property~\ref{prop:assignment}.
   \begin{lamportproof}
     Let $\mathit{rmw}$ be an operation in $\rmws{h}$.
@@ -1004,3 +1003,7 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
       \end{structproof}
   \end{lamportproof}
 \end{lemma}
+
+Lemmas~\ref{lemma:freshness}, \ref{lemma:propagation}, \ref{lemma:uniqueness},
+and~\ref{lemma:assignment} imply that \sys{}'s rmw protocol satisfies the
+assumptions needed to prove Theorem~\ref{thm:linearizability}.

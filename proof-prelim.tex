@@ -97,10 +97,10 @@ operations which observe the state of a shared object in $\ops{h}$.
 \begin{definition}{(Shared Object Specification)}
   \label{def:spec}
 	A sequential object subhistory $h/o$ belongs to the \emph{sequential
-  specification of a shared object} if for each $op_{obs} \in \observes{h/o}$
-  such that $\mathit{resp}(\mathit{op_{obs}}) \in h/o$,
-  $\mathit{resp}(\mathit{op_{obs}})$ contains the value of the latest preceding 
-  operation $\mathit{op_{upd}} \in \updates{h/o}$ or if there is no preceding
-  $\mathit{op_{upd}}$, then $\mathit{resp}(\mathit{op_{obs}})$ contains the
+  specification of a shared object} if for each $op \in \observes{h/o}$
+  such that $\mathit{resp}(\mathit{op}) \in h/o$,
+  $\mathit{resp}(\mathit{op})$ contains the value of the latest preceding 
+  operation $u\in \updates{h/o}$ or if there is no preceding
+  update, then $\mathit{resp}(\mathit{op})$ contains the
   initial value of $o$.
 \end{definition}
