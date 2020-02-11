@@ -3,7 +3,7 @@ set border 3
 set xtics nomirror
 set ytics nomirror
 set xlabel 'Write Ratio'
-set ylabel 'P99 Read Latency (ms)'
+set ylabel 'p99 Write Latency (ms)'
 set yrange [60:300]
 set ytics 60,60,300
 set xrange [0.1:0.9]
@@ -11,6 +11,6 @@ set xtics 0.1,0.2,0.9
 set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf'
 load 'figs/eval/nsdi20/styles.gpi'
-plot '/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/vary-reads-writes/2019-09-19-00-38-30/2019-09-19-00-38-30/plots/writes.csv' using ($1/1000):2 title 'T' ls 1 pi 1 with linespoint, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/vary-reads-writes/2019-09-19-00-38-30/2019-09-19-01-10-32/plots/writes.csv' using ($1/1000):2 title 'E' ls 3 pi 1 with linespoint, \
-'/media/matthelb/DATA/projects/epaxos/experiments/emulab/nsdi20/vary-reads-writes/2019-09-19-00-38-30/2019-09-19-01-42-13/plots/writes.csv' using ($1/1000):2 title 'M' ls 4 pi 1 with linespoint
+plot '/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/vary-reads-writes-3/2020-02-10-23-02-58/2020-02-10-23-02-58/plots/writes.csv' using ($1/1000):2 title 'T' ls 1 pi 1 with linespoint, \
+'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/vary-reads-writes-3/2020-02-10-23-02-58/2020-02-10-23-35-13/plots/writes.csv' using ($1/1000):2 title 'E' ls 3 pi 1 with linespoint, \
+'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/vary-reads-writes-3/2020-02-10-23-02-58/2020-02-11-00-06-47/plots/writes.csv' using ($1/1000):2 title 'M' ls 4 pi 1 with linespoint

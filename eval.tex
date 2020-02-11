@@ -120,7 +120,7 @@ the typical round trip times between the corresponding Amazon EC2 availability r
 %scripts, as well as instructions for running experiments, are available on Github. (Link omitted to preserve anonymity.)
 %online at \url{https://github.com/mburke13/tupaq}.
 
-\paragraph{Clients.} For all experiments, we use 32 clients co-located with each replica. This number
+\paragraph{Clients.} For all experiments, we use 16 clients co-located with each replica. This number
 of clients provides enough load on the evaluated protocols to observe the effects of concurrent
 operations from many clients, but only moderately saturates the system. We avoid full saturation
 in order to isolate the protocol mechanisms that affect tail latency from hardware and software
@@ -130,7 +130,9 @@ limitations at various levels in our stack. Clients perform operations in a clos
 results from the first 15 seconds and last 15 seconds to avoid artifacts from
 start-up and cool-down. The latency for an individual operation is measured as
 the time between when a client invokes the operation and when it is notified of
-the operation's completion.
+the operation's completion. For experiments with wide-area latency, we start the
+latency axes at the minimum round-trip time between replicas because no linearizable
+protocol can achieve better.
 %% SAVE SPACE
 %% In all of our CDF graphs, we show the normalized latency
 %% distribution by taking the minimum of the number of operations completed across
