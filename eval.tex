@@ -71,7 +71,7 @@ their leaderless structure.
 We evaluate \sys{} against MultiPaxos and EPaxos.
 MultiPaxos~\cite{paxos:tocs:1998}, VR~\cite{vr:podc:1988},
 Raft~\cite{raft:atc:2014} and other protocols
-with similar architectures are used in commercial systems to provide
+with leader-based architectures are used in commercial systems to provide
 linearizable replicated
 storage~\cite{spanner:osdi:2012,cockroachdb,etcd,ramcloud:sosp:2011}. While
 leader-based protocols have drawbacks
@@ -81,7 +81,9 @@ state-of-the-art for geo-replicated storage.
 
 
 We implemented \sys{} in Go using the framework of EPaxos to facilitate
-apples-to-apples comparisons between protocols. Our code and experiment scripts
+apples-to-apples comparisons between protocols. Our implementation is a multi-object
+storage system that uses the protocols as described in this paper with the addition
+of object identifiers to messages and state. Our code and experiment scripts
 are available online~\cite{gryff:github:2020}.
 We use the existing implementation of MultiPaxos in
 the framework for our experiments.
@@ -107,8 +109,8 @@ and \sys{}. We use the read proxy optimization for \sys{}.
 \paragraph{Testbed.} We run all of our experiments on the Emulab Testbed~\cite{emulab:osdi:2002}
 using \texttt{pc3000} hardware types for server and client nodes. These node
 types have 1 Dual-Core $3\,\textrm{GHz}$ CPU, $2\,\textrm{GB}$ RAM, and $1\,\textrm{Gbps}$ links to all other nodes.
-For three replica experiments, we emulate replicas in California (CA), Virginia (VA),
-and Ireland (IR). In five replica experiments, we add replicas in Oregon (OR) and
+For three replica latency experiments, we emulate replicas in California (CA), Virginia (VA),
+and Ireland (IR). In five replica latency experiments, we add replicas in Oregon (OR) and
 Japan (JP). In all experiments, we place the MultiPaxos leader in CA.
 
 We emulate wide-area network latencies using Linux's Traffic Control (\texttt{tc}) to add delays
@@ -133,7 +135,7 @@ results from the first 15 seconds and last 15 seconds to avoid artifacts from
 start-up and cool-down. The latency for an individual operation is measured as
 the time between when a client invokes the operation and when it is notified of
 the operation's completion. For experiments with wide-area latency, we start the
-latency axes at the minimum round-trip time between replicas because no linearizable
+latency axes near the minimum round-trip time between replicas because no linearizable
 protocol can achieve better.
 %% SAVE SPACE
 %% In all of our CDF graphs, we show the normalized latency
@@ -263,8 +265,10 @@ with the leader, the latency is roughly 2 RTT.
 %MultiPaxos, but are not safe under the asynchronous network conditions that we
 %consider in this paper.
 
-\sys{} improves 99th percentile read latency between $0\,$ms and $118\,$ms relative to
-EPaxos for low and high conflict percentages and $136\,$ms relative to MultiPaxos.
+\sys{} improves 99th percentile read latency between $0\,$ms and $115\,$ms relative to
+EPaxos for low and high conflict percentages and $134\,$ms relative to MultiPaxos.
+
+\mbcr{should these summaries at the end of each subsection be converted to relative \%age?}
 
 \subsubsection{Varying Write Percentage}
 

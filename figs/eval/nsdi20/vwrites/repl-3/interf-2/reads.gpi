@@ -1,4 +1,5 @@
 set datafile separator ','
+set key above
 set border 3
 set xtics nomirror
 set ytics nomirror
@@ -8,7 +9,7 @@ set yrange [60:300]
 set ytics 60,60,300
 set xrange [0.1:0.9]
 set xtics 0.1,0.2,0.9
-set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
+set terminal pdf size 10,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf'
 load 'figs/eval/nsdi20/styles.gpi'
 plot '/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/vary-reads-writes-3/2020-02-10-23-02-58/2020-02-10-23-02-58/plots/reads.csv' using ($1/1000):2 title 'Gryff' ls 1 pi 1 with linespoint, \
