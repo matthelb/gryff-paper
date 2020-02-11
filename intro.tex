@@ -46,20 +46,18 @@ concurrent operations. In geo-replicated settings at scale, these inefficiencies
 impact tail latency.
 
 In contrast, shared register protocols can implement linearizable shared registers
-that support simple reads and writes, which are much more common in larg-scale
-web applications~\cite{ccra:sigact:2009}, in asynchronous systems with
-failures~\cite{abd:jacm:1995}. The theoretical performance gap between shared
-registers and consensus translates to favorable tail latency for real protocols:
+that support simple reads and writes that terminate in asynchronous systems with failures~\cite{abd:jacm:1995}.
+This translates to favorable tail latency for real protocols:
 shared register protocols are typically leaderless and often complete reads and
-writes in a single round, even if there are concurrent operations. Yet, shared
+writes in a single round, even if there are concurrent operations.
+The read and writes provided by shared registers are the dominant
+types of operations in large-scale web
+applications~\cite{ccra:sigact:2009}. Yet, shared
 registers are fundamentally too weak to directly implement strong synchronization
-primitives~\cite{waitfreesynch:toplas:1991}. The solution is to combine the
-strong synchronization property of consensus with the favorable read/write tail
-latency of shared registers into a single protocol.
-
-\wlcr{Changed ``theoretical gap in the power'' to ``theoretical gap in the performance''}
-
-\wlcr{TODO: This paragraph still needs work, it's not conveying what we really want.  It has a subset of the comparison, which i think is confusing.  Consesus: necessary for rmws/consensus/strong sync primitives. But, tail latency not great.  Shared regs have good tail latency and cover most operations with reads and write, but cannot be used for rmws/consensus.  Unify them!}
+primitives like rmws~\cite{waitfreesynch:toplas:1991}.
+To resolve this tradeoff, the solution is to combine the
+strong synchronization provided by consensus with the favorable read/write tail
+latency of shared registers in a single protocol.
 
 %% \wlcr{There is a missing connection or maybe sentence here. Something like we only need reads and writes most of the time ... (and that's what shared registers give us with better performance)}
 
