@@ -368,7 +368,7 @@ sends out the final attributes in the Accept phase.
 replica executes it because reads are executed through the same consensus
 protocol. Since \sys{}'s read protocol circumvents consensus and reads the state
 of the shared object directly from a quorum, a rmw must be executed at a quorum
-so that it is visible to reads that come after it in real time. This is guaranteed
+so that it is visible to reads that come after it in real time. This guarantees the rmw will be visible to future reads 
 by the quorum intersection property.
 
 \paragraph{Execution.} The algorithm for determining the execution order remains
@@ -376,12 +376,14 @@ unchanged from canonical EPaxos. The $\textsc{Execute}$ procedure in
 Algorithm~\ref{alg:rmw-replica-protocol} is called when a rmw in the dependency
 graph committed at position $(i, j)$ in the $\mathit{cmds}$ array is ready to be
 executed. Instead of executing directly on the state produced by the previously
-executed rmw $\mathit{rmw}$, as would be done in canonical EPaxos, the modified
+executed rmw $\mathit{prev}$, as would be done in canonical EPaxos, the modified
 procedure chooses the base update for $\mathit{rmw}$ to be the value and \timestamp{}
 pair with the larger \timestamp{} between the previous state $\mathit{prev}$ and the
 base attribute $\mathit{base}$ (Line~\ref{lst:line:execute-base-prev} of
 Algorithm~\ref{alg:rmw-replica-protocol}). This ensures that the rmw order is
 stable.
+
+
 
 Because EPaxos ensures that every command commits with the same attributes at
 all replicas and that all interfering commands are executed in the same order
