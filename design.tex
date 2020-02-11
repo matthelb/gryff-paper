@@ -312,23 +312,26 @@ in practical implementations.
 \input{figs/rmw-protocol}
 
 \sys{}'s rmw protocol uses EPaxos to stably order rmws as commands in the
-dependency graph. Again,
-Figure~\ref{fig:replica-state} summarizes the replica state.
+dependency graph. Figure~\ref{fig:replica-state} summarizes the replica state.
 Algorithms~\ref{alg:rmw-coordinator-protocol} and~\ref{alg:rmw-replica-protocol}
 show the pseudocode for a rmw coordinator and
 replica message handling excluding the recovery procedure.
 \true{Appendix~\ref{appendix:correctness} includes the pseudocode for the recovery
-procedure for completeness.}
+  procedure.}
+The highlighted portions of the pseudocode show the changes from canonical
+EPaxos.
 We denote by
 $I_\mathit{cmd}$ the set of commands of which the local replica is
 aware that interfere with $\mathit{cmd}$.
 
-There are three high-level modifications that must be made to canonical EPaxos in order to
+\wlcr{This $I_{cmd}$ is out of place here, can you add it to Figure 4 instead?}
+
+We make three high-level modifications to canonical EPaxos in order to
 unify its stable ordering with the unstable ordering of \sys{}'s read and write
 protocols.
-\begin{enumerate}
-  \item A base update attribute $\mathit{base}$ is decided by the replicas during
-    the same process that establishes the set of dependencies and the approximate
+\begin{enumerate}[leftmargin=*]
+  \item A base update attribute, $\mathit{base}$, is decided by the replicas during
+    the same process that establishes the dependencies and the approximate
     sequence number for a rmw.
   \item A rmw completes after a quorum execute it.
   \item When a rmw executes, it chooses its base update from between its $\mathit{base}$
@@ -336,8 +339,15 @@ protocols.
     result of the executed rmw is applied to the value and \timestamp{} of the
     executing replica.
 \end{enumerate}
-\noindent The highlighted portions of the pseudocode show the changes from canonical
-EPaxos. We next discuss each of these high-level changes in more detail.
+
+
+\noindent The first change adapts EPaxos to work with the unstable
+order of writes by fixing the write upon which it will operate. The
+second change adapts it to work with reads that bypass its
+execution protocol and directly read state.  The third change ensures
+that concurrent rmws that choose the same initial base update are
+stably and consistently ordered using EPaxos's ordering and execution protocols.
+We next discuss each of these changes in more detail.
 
 \paragraph{Base Attribute.} The $\mathit{base}$ attribute associated with a rmw
 represents a possible base update on which the rmw will execute. Initially, the
