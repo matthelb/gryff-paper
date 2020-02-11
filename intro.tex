@@ -144,9 +144,8 @@ It is the first such system to be proven correct,
 implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr:ftcs:1997}
 of the ABD~\cite{abd:jacm:1995} protocol for reads and writes with EPaxos~\cite{epaxos:sosp:2013} for
 rmws. In addition to the challenges associated with unifying these protocols,
-we introduce several optimizations that further rein in tail
-latency by reducing the frequency of operations taking multiple wide-area round
-trips.
+we introduce an optimization to further rein in tail latency by reducing the
+frequency of reads taking multiple wide-area round trips.
 
 We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2013} and
 MultiPaxos~\cite{paxos:tocs:1998} and evaluated its performance in a geo-replicated setting.
@@ -155,8 +154,7 @@ and low tail latency for workloads representative of large-scale web
 applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. For
 moderate contention workloads, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
-latency. In high contention workloads, \sys{} also reduces p50 rmw latency to
-$\unsim 71\%$ of EPaxos. This tradeoff allows \sys{} to reduce service-level
+latency. This tradeoff allows \sys{} to reduce service-level
 p50 latency to $\unsim60\%$ of EPaxos for large-scale web applications
 whose requests fan-out into many storage-level requests.
 

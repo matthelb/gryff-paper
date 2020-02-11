@@ -4,17 +4,15 @@
 \label{sec:concl}
 \sys{} unifies consensus and shared registers with \timestamp{}s. This
 reduces latency by avoiding the cost of consensus for the common case
-of reads and writes. Read-modify-write latency is also reduced because
-rmws are isolated from contention with reads and writes. Our evaluation
+of reads and writes. Our evaluation
 shows that the reduction in latency for individual operations reduces
-the median latency perceived by end users of large-scale web applications  by up
-to $59\,$ms relative to state-of-the-art linearizable replication protocols.
+the median service-level to $\unsim 60\%$ of EPaxos for large-scale web
+applications.
 
 %\section{Acknowledgments}
 \paragraph{Acknowledgments}
 We thank our shepherd, Patrick P. C. Lee, and the anonymous reviewers for their
 helpful comments. We are grateful to Christopher Hodsdon, Theano Stavrinos,
-Natacha Crooks, and Soumya Basu for their comments on earlier versions of this
-work.
+Natacha Crooks, Soumya Basu, and Haonan Lu, for their extensive feeback.
 This work was supported by the National Science Foundation under grants
 number CNS-1824130 and CNS-1932829.
