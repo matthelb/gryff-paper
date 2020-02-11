@@ -1,0 +1,12 @@
+\DontPrintSemicolon
+\Case{$m = \textit{PreAccept}(\mathit{cmd},\mathit{seq},\mathit{deps},
+      $\hl{$\mathit{base}$}$,\mathit{id}_c,i)$ }{
+$\mathit{seq}' \gets \max(\{\textit{seq}\} \cup \{1 +
+  \mathit{cmds}[j][k].\mathit{seq} | (j,k) \in I_\mathit{cmd}\}$\;
+$\mathit{deps}' \gets \textit{deps} \cup I_\mathit{cmd}$\;
+\hl{$\mathit{base}' \gets \textbf{if~}\mts > \mathit{base}.\mts\textbf{~then~}(v,\mts)\textbf{~else~}\mathit{base}$}\; \label{lst:line:epaxos-preaccept-merge-base}
+$\mathit{cmds}[\mathit{id}_c][i] \gets (\mathit{cmd}, \mathit{seq}',
+  \mathit{deps}', $\hl{$\textit{base}'$}$, \textbf{pre-accepted})$\;
+\textbf{send} $\textit{PreAcceptOK}(\mathit{seq}',\mathit{deps}',
+  $\hl{$\textit{base}'$}$)$ to all $r \in R$\;
+}

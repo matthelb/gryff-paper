@@ -1,0 +1,11 @@
+\DontPrintSemicolon
+\Case{$m = \textit{PreAcceptOK}(\mathit{seq}_r',\mathit{deps}_r',
+  $\hl{$\textit{base}_r'$}$)$ }{
+  \If{\textup{received} $\textit{PreAcceptOK}(\mathit{seq}_r',\mathit{deps}_r',
+    $\hl{$\mathit{base}_r'$}$)$ \textup{from all} $r \in F \setminus \{c\}$ 
+    \textup{and} $\textit{PreAccept}(\mathit{cmd},\mathit{seq},\mathit{deps},
+      $\hl{$\mathit{base}$}$,\mathit{id}_c,i)$ \textup{from} $c$}{
+    $\mathit{cmds}[\mathit{id}_c][i] \gets (\mathit{cmd}, \mathit{seq}',
+     \mathit{deps}', $\hl{$\textit{base}'$}$, \textbf{committed})$\;
+  }
+}

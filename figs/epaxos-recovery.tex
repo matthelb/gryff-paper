@@ -1,0 +1,29 @@
+\When{replica $r \in R$ knows of potentially failed replica $c \in R$}{
+ballot number $\gets \textit{epoch}.(b+1).r$\;
+\textbf{send} $\textit{Prepare}(\textit{epoch}.b.r,c.i)$ to all $r \in R$\;
+\textbf{wait} to receive replies from all $r \in Q$ where $Q \in \mathcal{Q}$\;
+$\mathcal{R} \gets$ set of replies w\/ highest ballot number\;
+\If{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$, \textbf{committed}) \in \mathcal{R}$}{
+  \textbf{run} \textbf{Commit Phase} for $(\mathit{cmd},\mathit{seq},\mathit{deps},
+    $\hl{$\mathit{base}$}$)$ at $c.i$\;
+}
+\ElseIf{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$, \textbf{accepted}) \in \mathcal{R}$}{
+  \textbf{run} \textbf{Accept Phase} for $(\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$)$ at $c.i$\;
+}
+\ElseIf{$\forall r_1,r_2 \in Q \setminus \{c\}: \mathit{seq}_{r_1}' = \mathit{seq}_{r_2}' \land
+    \mathit{deps}_{r_1}' = \mathit{deps}_{r_2}' \land
+    $\hl{$\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{
+  \textbf{run} \textbf{Accept Phase} for $(\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$)$ at $c.i$\;
+}
+\ElseIf{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
+    $\hl{$\mathit{base}$}$, \textbf{pre-accepted}) \in \mathcal{R}$}{
+  \textbf{run} \textbf{PreAccept Phase} for $\mathit{cmd}$ at $c.i$, avoid fast path\;
+}
+\Else {
+  \textbf{run} \textbf{PreAccept Phase} for \textit{no-op} at $c.i$, avoid fast path\;
+}
+}

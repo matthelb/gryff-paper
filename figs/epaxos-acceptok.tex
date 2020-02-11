@@ -1,0 +1,9 @@
+\DontPrintSemicolon
+\Case{$m = \textit{AcceptOK}$}{
+  \If{\textup{received} $\textit{AcceptOK}$ \textup{from all} $r \in Q \setminus \{c\}$ 
+    \textup{and} $\textit{Accept}(\mathit{cmd},\mathit{seq},\mathit{deps},
+    $\hl{$\mathit{base}$}$,\mathit{id}_c,i)$ \textup{from} $c$}{
+    $\mathit{cmds}[\mathit{id}_c][i] \gets (\mathit{cmd}, \mathit{seq}',
+     \mathit{deps}', $\hl{$\textit{base}'$}$, \textbf{committed})$\;
+  }
+}
