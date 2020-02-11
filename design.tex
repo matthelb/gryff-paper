@@ -373,10 +373,10 @@ by the quorum intersection property.
 
 \paragraph{Execution.} The algorithm for determining the execution order remains
 unchanged from canonical EPaxos. The $\textsc{Execute}$ procedure in
-Algorithm~\ref{alg:rmw-replica-protocol} is called when a rmw in the dependency
+Algorithm~\ref{alg:rmw-replica-protocol} is called when a rmw $\mathit{rmw}$ in the dependency
 graph committed at position $(i, j)$ in the $\mathit{cmds}$ array is ready to be
-executed. Instead of executing directly on the state produced by the previously
-executed rmw $\mathit{prev}$, as would be done in canonical EPaxos, the modified
+executed. Instead of executing directly on the state $\mathit{prev}$ produced by
+the previously executed rmw, as would be done in canonical EPaxos, the modified
 procedure chooses the base update for $\mathit{rmw}$ to be the value and \timestamp{}
 pair with the larger \timestamp{} between the previous state $\mathit{prev}$ and the
 base attribute $\mathit{base}$ (Line~\ref{lst:line:execute-base-prev} of
