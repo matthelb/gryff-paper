@@ -742,17 +742,38 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
       the attributes computed by each $r \in S$ where $S \supseteq Q'$ for some
       $Q' \in \mathcal{Q}$.}
       \begin{structproof}
-        \pf\ By Step 1.1 of the proof of Theorem 4 in the EPaxos technical
-        report and the assumption that the majority quorum system
-        $\mathcal{Q}_\textit{maj}$ is used.
+        \step{1a}{$\mathit{rmw}$ commits with unoptimized EPaxos or with optimized EPaxos.}
+        \step{1b}{\case{$\mathit{rmw}$ commits with unoptimized EPaxos.}}
+          \begin{structproof}
+            \pf\ By Step 1.1 of the proof of Theorem 4 in the EPaxos technical report,
+            which states that $\mathit{rmw}$ is committed with the union of attributes
+            from $\lfloor \frac{n}{2} \rfloor + 1$ replicas,
+            and the assumption that the majority quorum
+            system $\mathcal{Q}_\textit{maj}$ is used.
+          \end{structproof}
+        \step{1c}{\case{$\mathit{rmw}$ commits with optimized EPaxos.}}
+          \begin{structproof}
+            \pf\ By Steps 2.1 and 2.2 of Theorem 6 in the EPaxos technical report,
+            which state that $\mathit{rmw}$ is accepted
+            at $f + 1$ replicas (meaning some replica successfully ran the Accept
+            phase after obtaining attributes from a quorum) or that the recovery
+            leader will obtain attributes from a quorum matching the attributes it
+            observed from $\lfloor \frac{f+1}{2} \rfloor$ replicas in the Prepare phase,
+            and the assumption that the majority quorum
+            system $\mathcal{Q}_\textit{maj}$ is used.
+          \end{structproof}
+        \qedstep
+          \begin{structproof}
+            \pf\ By \stepref{1a}, \stepref{1b}, and \stepref{1c}.
+          \end{structproof}
       \end{structproof}
     \step{2}{The $\mathit{base}$ attribute of $\mathit{rmw}$ is chosen such that
       $\mathit{base}.\mts \geq \max_{r \in S} \mts_r \geq \max_{r \in Q'}
       \mts_r$ where $\mts_r$ is the \timestamp{} at $r$ when $\mathit{rmw}$ is
       invoked.}
       \begin{structproof}
-        \step{40}{$\mathit{rmw}$ committed after either the PreAccept Phase or
-          the Accept Phase.}
+        \step{40}{$\mathit{rmw}$ committed after the PreAccept Phase, the Accept
+          Phase, or the Tentative PreAccept phase (during optimized recovery).}
           \begin{structproof}
             \pf\ By the fact that a replica only sets the status of an instance
               to \textbf{committed} if it receives a \textit{Commit} message
@@ -781,16 +802,32 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
                 \pf\ By Lemma~\ref{lemma:monotonic} and \stepref{4ab}.
               \end{structproof}
           \end{structproof}
-        \step{4b}{\case{$\mathit{rmw}$ committed after the Accept Phase}}
+        \step{4b}{\case{$\mathit{rmw}$ committed after the Accept Phase.}}
           \begin{structproof}
             \pf\ By Lemma~\ref{lemma:monotonic} and the selection of
               $\mathit{base}$ in the Accept Phase
               (Line~\ref{lst:line:accept-base} of
               Algorithm~\ref{alg:rmw-coordinator-protocol}).
           \end{structproof}
+        \step{4c}{\case{$\mathit{rmw}$ committed after the Tentative PreAccept Phase.}}
+          \begin{structproof}
+            \step{4cb}{When each $r \in S$ sent their \textit{TentativePreAcceptOK}
+              message, $\mts_r = \mathit{base}.\mts$ where $\mts_r$ is the
+              \timestamp{} at $r$.}
+              \begin{structproof}
+                \pf\ By \stepref{1}, the case \stepref{4c} assumption, and the
+                  recovery fast path condition (Line~\ref{lst:line:recovery-fast-path} of
+                  Algorithm~\ref{alg:rmw-recovery-protocol}).
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ by Lemma~\ref{lemma:monotonic} and \stepref{4cb}.
+              \end{structproof}
+          \end{structproof}
+
         \qedstep
           \begin{structproof}
-            \pf\ By \stepref{40}, \stepref{4a}, and \stepref{4b}.
+            \pf\ By \stepref{40}, \stepref{4a}, \stepref{4b}, and \stepref{4c}.
           \end{structproof}
       \end{structproof}
 
@@ -850,7 +887,7 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
     \step{1}{Either $\mathit{rmw}_a$ is executed before $\mathit{rmw}_b$ or
       vice versa.}
       \begin{structproof}
-        \pf\ By Theorem 4 from the EPaxos technical report, that the logic for
+        \pf\ By Theorem 4 and Theorem 7 from the EPaxos technical report, that the logic for
         determining the $\mathit{deps}$ and $\mathit{seq}$ attributes of a
         command remains unchanged from EPaxos, and that the logic
         for determining the execution order of commands remains unchanged from
