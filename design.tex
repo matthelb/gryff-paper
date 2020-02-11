@@ -228,8 +228,10 @@ It has three phases in failure-free executions:
 PreAccept, Accept, and Commit. If a command commits on the \emph{fast path},
 the coordinator returns to the client after the PreAccept phase and
 skips the Accept phase. Otherwise, the command commits on the \emph{slow path}
-after the Accept phase. In either case, the final Commit phase is usually
-asynchronous.  The purpose of the PreAccept and Accept phases is to
+after the Accept phase. Commands that do not read state complete at the beginning
+of the Commit phase; commands that do read state complete after a single replica,
+typically the coordinator, executes the command to obtain the returned state.
+The purpose of the PreAccept and Accept phases is to
 establish the \emph{dependencies} for a command, or the set of
 commands that must be executed before the current command. The purpose
 of the Commit phase is for the coordinator to notify the other replicas of
@@ -245,7 +247,7 @@ the coordinator with the possibly updated dependencies. If
 the leader receives a fast quorum of responses that all contain the same
 dependencies, it proceeds to the Commit phase.
 
-\textit{Accept phase.} Otherwise, the leader continues to the Accept phase where it builds the
+\textit{Accept phase.} Otherwise, the coordinator continues to the Accept phase where it builds the
 final dependencies for the command by taking the union of all the dependencies
 that it received in the PreAccept phase. It sends these to a quorum
 and waits for a quorum of acknowledgments before committing. Regardless
@@ -324,57 +326,80 @@ in practical implementations.
   function. Without that, I don't think readers will be able to
   understand how EPaxos fits in. }
 
-The rmw protocol is based on EPaxos where each command is a rmw. Again,
+\sys{}'s rmw protocol uses EPaxos to stably order rmws as commands in the
+dependency graph. Again,
 Figure~\ref{fig:replica-state} summarizes the replica state.
 Algorithms~\ref{alg:rmw-coordinator-protocol} and~\ref{alg:rmw-replica-protocol}
 show the pseudocode for a rmw coordinator and
-replica message handling excluding the recovery procedure. We denote by
+replica message handling excluding the recovery procedure.
+\true{Appendix~\ref{appendix:correctness} includes the pseudocode for the recovery
+procedure for completeness.}
+We denote by
 $I_\mathit{cmd}$ the set of commands of which the local replica is
-aware that interfere with $\mathit{cmd}$. The highlighted portions of the code
-show what has been added or modified to canonical EPaxos in order to unify it
-with \sys{}'s read and write protocols.
+aware that interfere with $\mathit{cmd}$.
 
-In particular, in addition to the dependencies that are normally committed with
-a command in EPaxos, \sys{} adds a base update attribute $\mathit{base}$ that
-represents the value and associated \timestamp{} on which the rmw will execute.
-Initially, the coordinating replica sets this to what it believes are the current
-value and \timestamp{} of the shared object (Line~\ref{lst:line:epaxos-initial-base} of
-Algorithm~\ref{alg:rmw-coordinator-protocol}).
+There are three high-level modifications that must be made to canonical EPaxos in order to
+unify its stable ordering with the unstable ordering of \sys{}'s read and write
+protocols.
+\begin{enumerate}
+  \item A base update attribute $\mathit{base}$ is decided by the replicas during
+    the same process that establishes the set of dependencies and the approximate
+    sequence number for a rmw.
+  \item A rmw completes after a quorum execute it.
+  \item When a rmw executes, it chooses its base update from between its $\mathit{base}$
+    attribute and the result of the previously executed rmw $\mathit{prev}$. The
+    result of the executed rmw is applied to the value and \timestamp{} of the
+    executing replica.
+\end{enumerate}
+\noindent The highlighted portions of the pseudocode show the changes from canonical
+EPaxos. We next discuss each of these high-level changes in more detail.
 
-When a replica receives a $\textit{PreAccept}$ message, it merges what it
-believes is the correct base update with the base update proposed by the coordinator
+\paragraph{Base Attribute.} The $\mathit{base}$ attribute associated with a rmw
+represents a possible base update on which the rmw will execute. Initially, the
+coordinator sets this to what it believes are the current value and \timestamp{}
+of the shared object (Line~\ref{lst:line:epaxos-initial-base} of
+Algorithm~\ref{alg:rmw-coordinator-protocol}). When a replica receives a
+$\textit{PreAccept}$ message, it merges what it believes is the correct base
+update with the base update proposed by the coordinator
 (Line~\ref{lst:line:epaxos-preaccept-merge-base} of
-Algorithm~\ref{alg:rmw-replica-protocol}). The fast path condition remains essentially
-unchanged: the coordinator commits the command if it receives $\textit{PreAcceptOK}$
-responses from a fast quorum indicating that all replicas in the quorum agree on
-the attributes for the command. Otherwise, the coordinator merges all attributes
-it has received in the PreAccept phase and sends out the final attributes in the
-Accept phase.
+Algorithm~\ref{alg:rmw-replica-protocol}). The fast path condition remains
+essentially unchanged: the coordinator commits the command if it receives
+$\textit{PreAcceptOK}$ responses from a fast quorum indicating that all replicas
+in the quorum agree on the attributes for the command. Otherwise, the
+coordinator merges all attributes it has received in the PreAccept phase and
+sends out the final attributes in the Accept phase.
 
-Algorithm~\ref{alg:rmw-replica-protocol} shows the pseudocode for executing a rmw
-once all of its dependencies have been executed. The executing replica
-determines the base update by choosing the maximum of the
-base update attribute as determined by the commit protocol and the previously
-executed rmw (Line~\ref{lst:line:execute-base-prev} of
+\paragraph{Quorum Execute.} In canonical EPaxos, a rmw completes after a single
+replica executes it because reads are executed through the same consensus
+protocol. Since \sys{}'s read protocol circumvents consensus and reads the state
+of the shared object directly from a quorum, a rmw must be executed at a quorum
+so that it is visible to reads that come after it in real time. This is guaranteed
+by the quorum intersection property.
+
+\paragraph{Execution.} The algorithm for determining the execution order remains
+unchanged from canonical EPaxos. The $\textsc{Execute}$ procedure in
+Algorithm~\ref{alg:rmw-replica-protocol} is called when a rmw in the dependency
+graph committed at position $(i, j)$ in the $\mathit{cmds}$ array is ready to be
+executed. Instead of executing directly on the state produced by the previously
+executed rmw $\mathit{rmw}$, as would be done in canonical EPaxos, the modified
+procedure chooses the base update for $\mathit{rmw}$ to be the value and \timestamp{}
+pair with the larger \timestamp{} between the previous state $\mathit{prev}$ and the
+base attribute $\mathit{base}$ (Line~\ref{lst:line:execute-base-prev} of
 Algorithm~\ref{alg:rmw-replica-protocol}). This ensures that the rmw order is
 stable.
 
-The value and \timestamp{} of the rmw are decided by executing the modify function
+Because EPaxos ensures that every command commits with the same attributes at
+all replicas and that all interfering commands are executed in the same order
+at all replicas~\cite{epaxosproof:techreport:2013}, the previous state variable
+$\mathit{prev}$ will transition through a prefix of the same sequence of states
+at all replicas. Thus, every replica will choose the same base update for each
+rmw. Moreover, even if two rmws have the same $\mathit{base}$ attribute, they
+will be serialized during execution to form a stable order. The value and
+\timestamp{} of the rmw are decided by executing the modify function
 $f(\cdot)$ on the value of the base update and incrementing the $\mathit{rmwc}$
-of the \timestamp{} of the base update. The replica applies the new value
-and \timestamp{}.
+of the \timestamp{} of the base update. The replica finishes by applying the new value
+and \timestamp{} and notifying the coordinator that the rmw has been executed.
 
-Finally, a key difference between canonical EPaxos and \sys{}'s rmw protocol is
-that the Commit phase must be done synchronously (i.e., before responding to the
-client). This is to ensure that a quorum have executed the rmw, and thus applied
-the rmw's value and \timestamp{}, before completing. We introduce $\textit{Executed}$
-messages that replicas send to the coordinator once they have executed the rmw.
-
-The \textit{Accept} message handling and replica failure handling are nearly
-identical to that of canonical EPaxos except for storing, retrieving, and merging
-the base update attribute along with the dependencies for a given command.
-\true{Appendix~\ref{appendix:correctness} includes the pseudocode for the recovery
-procedure for completeness.}
 
 \wl{Design improvement to chase down later, use hashes w/ first round of writes to determine if we don't need to send dep .... oh but that'll goof up the greenlight protocol if we include that.}
 
