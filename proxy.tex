@@ -5,7 +5,7 @@ with 1 RTT latency when there are no concurrent updates and at most
 2 RTT latency, writes with 2 RTT latency, and rmws with 2 RTT latency when there
 are no concurrent rmws and 3 RTT latency otherwise (plus additional blocking
 when rmws wait for their dependencies to execute before executing themselves).
-This section describes optimizations that improve read latency and rmw latency.
+This section describes an optimization that improves read latency.
 
 \wlcr{``RTT'' is introduced out of nowhere here. it should be more gently introduced. it's what dominates latency in the wide-area. }
 
@@ -116,6 +116,7 @@ the quorum always has the same state at the end of the first phase.
 %The new coordinator then starts from the beginning of the second
 %phase by using $t$.
 
+\begin{comment}
 \subsection{EPaxos Broadcast}
 In canonical EPaxos, a coordinator can acknowledge the commitment of a command
 on the fast path after 1 RTT from the coordinator to a fast quorum
@@ -202,6 +203,7 @@ that it used the broadcast optimization. When a replica is about to respond to a
 current time and the last time is larger than $T$, it uses the broadcast optimization.
 Otherwise, it uses the canonical message pattern.
 
+\end{comment}
 \wlcr{I don't think the analytic model is worth the space in the main
   paper, I think it should go to the appendix. I think that if you
   need space even more of the ePaxos broadcast section is a good
@@ -251,6 +253,7 @@ a linear average number of messages ($m(4) = 3n - 7$).
 
 \end{comment}
 
+\begin{comment}
 \paragraph{Even faster rmws when $\mathbf{\textit{n}=3}$.} The broadcast optimization allows rmws to
 complete in 1 RTT on the fast path and 2 RTT on the slow path when there are only
 three replicas. This is because
@@ -260,6 +263,7 @@ quorum.
 
 \wlcr{I think this special case for n=3 should get another sentence or two. Why did it go from 3 message delays normally (and 5 normally) to just 2 (and 4)? You're piggybacking the coordinator's preacceptOK to the other replica, which lets it then piggyback its executed message with its preacceptOK back to the coordinator right?}
 
+\end{comment}
 \begin{comment}
 This should go in the base protocol section, as it is true even when the
 broadcast optimization is not used.

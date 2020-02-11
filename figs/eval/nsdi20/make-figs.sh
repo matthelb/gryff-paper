@@ -13,3 +13,4 @@ gnuplot figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.gpi
 gnuplot figs/eval/nsdi20/tail-at-scale/repl-3/tail.gpi
 gnuplot figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.gpi
 gnuplot figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.gpi
+gnuplot figs/eval/nsdi20/tput/repl-3/tput-lat.gpi

@@ -17,8 +17,7 @@ geo-replicated, large-scale web applications, we ask:
 
 We find that, for workloads with moderate contention, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
-latency. In high contention workloads, \sys{} also reduces p50 rmw latency to
-$\unsim 71\%$ of EPaxos. This tradeoff allows \sys{} to reduce service-level
+latency. This tradeoff allows \sys{} to reduce service-level
 p50 latency to $\unsim60\%$ of EPaxos for large scale internet applications
 whose requests fan-out into many storage-level requests.
 
@@ -85,8 +84,7 @@ are available online~\cite{gryff:github:2020}.
 We use the existing implementation of MultiPaxos in
 the framework for our experiments.
 All of our experiments use the thrifty optimization for EPaxos, MultiPaxos,
-and \sys{}. We use the read proxy and broadcast optimizations for \sys{}. We
-set $T=0$ for the broadcast optimization.
+and \sys{}. We use the read proxy optimization for \sys{}.
 
 \subsection{Experimental Setup}
 \begin{figure}[t]
@@ -408,12 +406,12 @@ replicas in the intersections of their fast quorums in different orders.
 %client to leader (IR to CA) plus the RTT from leader to its nearest quorum (CA and VA)
 %is more than 2 RTT to the IR's nearest quorum (IR and VA).
 
-\paragraph{RMWs are fast in \sys{}.}
-\sys{} achieves 1 RTT rmws when there are no conflicts and $n=3$. While \sys{}
-must still block the execution of rmws until all dependencies have been received
-and executed, \sys{} experiences significantly less blocking than EPaxos. This
-is because writes do not need to be recorded as dependencies in \sys{}'s rmw
-protocol, but need to do so in EPaxos.
+\paragraph{Less blocking for rmws in \sys{}.}
+\sys{} achieves 2 RTT rmws when there are no conflicts and 3 RTT when there
+are. While \sys{} must still block the execution of rmws until all dependencies
+have been received and executed, \sys{} experiences significantly less blocking
+than EPaxos. This is because writes do not need to be recorded as dependencies
+in \sys{}'s rmw protocol, but need to do so in EPaxos.
 %Figures~\ref{fig:read-write-rmw-rmws}
 %and~\ref{fig:read-write-rmw-rmws-5-repl} demonstrate how clients in each
 %region experience higher latency with \sys{}-Lin and \sys{}-RS than with MultiPaxos.
@@ -423,9 +421,27 @@ protocol, but need to do so in EPaxos.
 
 EPaxos dominates \sys{} for write latency. For $n=3$, the p50 write latency
 of \sys{} is $72\,$ms higher and the p99 write latency is $89\,$ms
-higher than EPaxos. \sys{} dominates for rmw latency.
-When $n=3$, the p50 rmw latency of \sys{} is up to $54\,$ms lower and the p99 latency
-is $118\,$ms lower than the corresponding latencies of EPaxos.
+higher than EPaxos.
+%\sys{} dominates for rmw latency.
+%When $n=3$, the p50 rmw latency of \sys{} is up to $54\,$ms lower and the p99 latency
+%is $118\,$ms lower than the corresponding latencies of EPaxos.
+
+\subsection{Throughput}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
+  \caption{\sys{}'s throughput at saturation is within $XX\%$ of EPaxos and is
+    higher than MultiPaxos.}
+    \label{fig:tput-lat-reply-3}
+\end{figure}
+
+We measure median latency at varying levels of load in a local-area cluster. Again,
+we use the variant of YCSB-A with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with
+25\% conflicts. Figure~\ref{fig:tput-lat-reply-3} shows the results for $n=3$.
+We find that \sys{}'s throughput at saturation is about 9900 ops/s, within $XX\%$
+of EPaxos. This is also about 2000 ops/s higher than the maximum throughput of
+MultiPaxos.
+
 
 \subsection{Tail at Scale}
 \label{sec:tail-at-scale}

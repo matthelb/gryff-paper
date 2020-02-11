@@ -79,16 +79,17 @@ such as serializing operations through a designated leader or delaying
 concurrent operations. In geo-replicated settings at scale, these inefficiencies
 impact tail latency.
 
-Consensus, however, is only necessary for implementing strong synchronization
-primitives. While these
-primitives are useful in critical scenarios, most large-scale applications
-use them sparingly because of their performance costs~\cite{ccra:sigact:2009}.
-Instead, web application workloads primarily consist of reads and writes.
-These simpler operations can be implemented in asynchronous systems with
-failures and strong liveness guarantees using shared register
-protocols~\cite{abd:jacm:1995}. This theoretical gap in the performance of consensus
-and shared registers implies there is an opportunity to realize performance
-improvements in these applications by using consensus only when necessary.
+In contrast, shared register protocols can implement linearizable shared registers
+that support simple reads and writes, which are much more common in larg-scale
+web applications~\cite{ccra:sigact:2009}, in asynchronous systems with
+failures~\cite{abd:jacm:1995}. The theoretical performance gap between shared
+registers and consensus translates to favorable tail latency for real protocols:
+shared register protocols are typically leaderless and often complete reads and
+writes in a single round, even if there are concurrent operations. Yet, shared
+registers are fundamentally too weak to directly implement strong synchronization
+primitives~\cite{waitfreesynch:toplas:1991}. The solution is to combine the
+strong synchronization property of consensus with the favorable read/write tail
+latency of shared registers into a single protocol.
 
 \wlcr{Changed ``theoretical gap in the power'' to ``theoretical gap in the performance''}
 
@@ -115,14 +116,18 @@ worth citing them directly in the introduction due to their overlap with us?}
 
 The idea of unifying consensus and shared registers is not
 new~\cite{aqs:hotdep:2010}. However, the only previous attempt of which we are aware
-is incorrect because it does not correctly handle certain interleavings of concurrent operations. Our key
+is incorrect because it does not safely handle certain interleavings of concurrent operations. Our key
 insight is that protocol-level mechanisms for enforcing the interaction between
-rmws and reads/writes are not robust and are difficult to reason about. Instead,
-we argue that the interaction be enforced at a deeper level, in the ordering
-mechanism itself, for simpler reasoning about correctness and improved
-performance isolation.
+rmws and reads/writes are difficult to reason about, which can lead to subtle safety violations.
+Instead, we argue that the interaction be enforced at a deeper level, in the ordering
+mechanism itself, to simplify reasoning about correctness.
 
 \wlcr{This paragraph needs to be updated to match what comes later in the paper as well.  For instance, ``robust'' and ``performance isolation'' do not appear later in the paper any more.}
+\mbcr{I don't know if you saw, but I commented out a paragraph that used to exist in Section 3.2
+that fleshed out the informal argument for why order-level mechanisms are better. Should I
+work on adding this paragraph back in and then update the paragraph above to mirror
+the same argument? For now, I connected it to what we say in Section 3.1: ordering-level
+simplifies reasoning about correctness}
 
 We introduce consensus-after-register timestamps, or \emph{\timestamp{}s}, 
 a novel ordering mechanism
@@ -139,9 +144,8 @@ It is the first such system to be proven correct,
 implemented, and empirically evaluated. \sys{} combines a multi-writer variant~\cite{lynchmwmr:ftcs:1997}
 of the ABD~\cite{abd:jacm:1995} protocol for reads and writes with EPaxos~\cite{epaxos:sosp:2013} for
 rmws. In addition to the challenges associated with unifying these protocols,
-we introduce several optimizations that further rein in tail
-latency by reducing the frequency of operations taking multiple wide-area round
-trips.
+we introduce an optimization to further rein in tail latency by reducing the
+frequency of reads taking multiple wide-area round trips.
 
 We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2013} and
 MultiPaxos~\cite{paxos:tocs:1998} and evaluated its performance in a geo-replicated setting.
@@ -150,8 +154,7 @@ and low tail latency for workloads representative of large-scale web
 applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. For
 moderate contention workloads, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
-latency. In high contention workloads, \sys{} also reduces p50 rmw latency to
-$\unsim 71\%$ of EPaxos. This tradeoff allows \sys{} to reduce service-level
+latency. This tradeoff allows \sys{} to reduce service-level
 p50 latency to $\unsim60\%$ of EPaxos for large-scale web applications
 whose requests fan-out into many storage-level requests.
 

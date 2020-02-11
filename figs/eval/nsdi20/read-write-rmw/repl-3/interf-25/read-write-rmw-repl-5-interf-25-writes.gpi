@@ -19,4 +19,4 @@ set style line 5 linetype 5 linewidth 4 dt 3
 set style line 6 linetype 8 linewidth 4
 plot 'multi_paxos-aggregate-w-norm.csv' title 'Multi-Paxos' ls 1 with lines, \
 'epaxos-aggregate-w-norm.csv' title 'EPaxos-thrifty' ls 2 with lines, \
-'tupaq-aggregate-w-norm.csv' title 'TUPAQ' ls 3 with lines
+'tupaq-aggregate-w-norm.csv' title 'Gryff' ls 3 with lines
