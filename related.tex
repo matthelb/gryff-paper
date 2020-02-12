@@ -11,15 +11,15 @@ as the contention in the workload increases. This tradeoff is possible because \
 only uses consensus for operations that require it.
 
 \paragraph{Read Leases.} Read leases allow clients to read replicated
-state from leaseholders by requiring that updates to the replicated state be
+state from leaseholders by requiring updates to the replicated state be
 acknowledged by the leaseholders before completing~\cite{leases:sosp:1989,paxosquorumleases:socc:2014}.
 While this enables reads that need only communicate with a single
 replica, it sacrifices write availability when a leaseholder fails until the lease
-expires. Furthermore, in order to implement read leases safely, clocks at each
+expires. Furthermore, to implement read leases safely, clocks at each
 process must have bounded skew, which is not satisfied by current commodity
 clocks~\cite{huygens:nsdi:2018}.
 Given these difficult availability and safety tradeoffs, we do not consider read leases
-in the context of \sys{} or the baseline systems, but we believe that such mechanisms
+in the context of \sys{} or the baseline systems, but we believe they
 can be adapted to \sys{}'s write and rmw protocols.
 
 \paragraph{Other Linearizable Protocols.} Paxos~\cite{paxos:tocs:1998}, VR~\cite{vr:podc:1988}, 
@@ -57,7 +57,9 @@ for non-linearizable executions because its ordering mechanism is unstable for
 rmws (Appendix~\ref{appendix:aqs}).
 In contrast, \sys{} uses \timestamp{}s to stably order rmws with their base updates
 while allowing for efficient reads and writes with an unstable order.
-\sys{} is also proven correct, implemented, and evaluated.
+In addition, \sys{} is implemented and empirically evaluated.
+
+%\sys{} is also proven correct, implemented, and evaluated.
 
 Cassandra~\cite{cassandra:ladis:2009} provides reads and writes with tunable consistency
 and implements a compare-and-swap for applications that occasionally need
