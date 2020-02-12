@@ -224,7 +224,7 @@ the agreed upon dependencies.
 
 \textit{PreAccept phase.} The coordinator of a command constructs the preliminary
 dependency set consisting of all other commands of which the coordinator is aware
-that interfere (i.e., access the same state machine state) with this command.
+that interfere (i.e., access the same state machine state) with it. %this command.
 It sends the command and its dependencies to a fast quorum of replicas.
 When replicas receive the proposed dependencies, they update them with any interfering
 commands of which they are aware that are not already in the set and respond to
