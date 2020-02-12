@@ -8,8 +8,6 @@ order for rmws and the more efficient unstable order for reads and writes.
 This section describes the requirements of a precise ordering mechanism for
 shared objects and then describes \timestamp{}s.
 
-\wlcr{This says the unstable order is also for reads. I'm not sure what that means exactly and its not explained elsewhere in this section. Probably should add a brief discussion of reads?}
-
 \subsection{Precise Ordering for Shared Objects}
 An ordering mechanism is an injective function $g: X \rightarrow Y$ from a set $X$
 of writes and rmws to a totally ordered set $(Y,<_Y)$. A mechanism $g$ produces
@@ -22,7 +20,7 @@ total order given by the ordering mechanism to provide linearizability. While
 the logic for enforcing real-time constraints is often straightforward, legality
 constraints can be more complex.
 
-\paragraph{Protocol-level legality.} For example, consider the Active Quorum Systems (AQS)
+\paragraph{Protocol-level Legality.} For example, consider the Active Quorum Systems (AQS)
 protocol~\cite{aqs:hotdep:2010,aqs:techreport:2010}. AQS is the only prior
 protocol of which we are aware that attempts to combine consensus and shared
 registers and it does so with an unstable ordering mechanism.
@@ -35,14 +33,14 @@ prevent this subtle scenario. We discuss such an execution in detail in
 Appendix~\ref{appendix:aqs} and describe how there
 does not exist a linearizable order of all operations.
 
-\paragraph{Ordering-level legality.} Our key insight is that the legality
+\paragraph{Ordering-level Legality.} Our key insight is that the legality
 constraints of linearizability can be
 encoded in the ordering mechanism itself. An ordering mechanism that does this
 must ensure that for all $\mathit{rmw} \in X$ such that $u$ is the base update of
 $\mathit{rmw}$, $g(u) <_Y g(\mathit{rmw})$ and $g(u)$ is a \emph{cover} of
 $g(\mathit{rmw})$. This means that there is no $y \in Y$ such that $g(u) <_Y y <_Y
 g(\mathit{rmw})$. With such an ordering mechanism, there is no need for
-protocol-level logic to prevent other writes or rmws in $X$ from being assigned
+protocol-level logic to prevent other writes in $X$ from being assigned
 an illegal position in the total order between $g(u)$ and $g(\mathit{rmw})$.
 
 \subsection{\titlecap{\timestamp{}s}}
@@ -68,7 +66,7 @@ By incrementing the lowest order field of the
 to cover its rmw. This stable ordering of rmws with their base updates is
 visualized in Figure~\ref{fig:gstamp-ordering}. Writes
 are assigned to \timestamp{}s in the first row as part of an increasing unstable
-order. Rmws are assigned to \timestamp{}s in the column to which their base
+order. RMWs are assigned to \timestamp{}s in the column to which their base
 update belongs immediately below their base update.
 
 \begin{figure}[t]
@@ -78,7 +76,7 @@ update belongs immediately below their base update.
   \label{fig:gstamp-ordering}
 \end{figure}
 
-Consider the previous example from Figure~\ref{fig:rmw-order} and assume that
+Consider the  example from Figure~\ref{fig:rmw-order} and assume that
 $w_1$ is assigned \timestamp{} $\mts_{w_1} = (1,1,0)$ by $p_1$. Then, since
 $\mathit{rmw}$ reads $w_1$, it will be assigned \timestamp{}
 $\mts_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
@@ -133,11 +131,6 @@ In addition, in Appendix~\ref{appendix:correctness} we prove
 %% \paragraph{Read/Write Liveness:}{every read or write invoked by a correct process eventually completes.}
 %% \paragraph{RMW Liveness w/ Partial Synchrony:}{if there is a point in time after which the system is synchronous,
 %%   every rmw invoked by a correct process eventually completes.}
-
-\wlcr{I don't see liveness proof in the appendix. If we have proofs we
-  should say that, and I suspect you have proofs you'll add? But if we
-  don't have proofs, we shouldn't make these liveness claims.}
-
 
 \subsection{Background}
 \label{subsec:proto-background}
@@ -253,8 +246,6 @@ graph. Cycles may exist in the graph, in which case a total order is determined
 by a secondary attribute called an approximate sequence number. We refer the
 reader to the EPaxos paper for more details~\cite{epaxos:sosp:2013}.
 
-\wlcr{Please be sure to mathit or textit all variables so they kern properly when going through the pseudocode!}
-
 \input{figs/read-write-protocol}
 \subsection{Read \& Write Protocols}
 \label{subsec:read-write}
@@ -270,8 +261,8 @@ reader to the EPaxos paper for more details~\cite{epaxos:sosp:2013}.
     \item $\mathit{cmds}$ - two-dimensional array of instances indexed
       by replica id and instance number
   \end{itemize}
-  ~\\
-  Each instance in $\mathit{cmds}$ contains the following:
+  ~\\[-1ex]
+  Each instance in $\mathit{cmds}$ contains the following:\vspace{-1ex}
   \begin{itemize}[label={}]
     \item $\mathit{cmd}$ - command to be executed
     \item $\mathit{deps}$ - instances whose commands must be executed
@@ -283,10 +274,9 @@ reader to the EPaxos paper for more details~\cite{epaxos:sosp:2013}.
     \item $\mathit{ballot}$ - ballot number (recovery only)
   \end{itemize}
   \end{mdframed}
-  \caption{Replica state.}
+  \caption{State at each replica.}
   \label{fig:replica-state}
 \end{figure}
-\wlcr{This replica state figure should more stylistically match the pseudocode. At least remove the bullets I think.}
 
 The read and write protocols are based on multi-writer ABD. Figure~\ref{fig:replica-state}
 summarizes the state that is maintained at each replica. Algorithms~\ref{alg:read-write-coordinator-protocol} and~\ref{alg:read-write-replica-protocol}
@@ -330,8 +320,6 @@ We denote by
 $I_\mathit{cmd}$ the set of commands of which the local replica is
 aware that interfere with $\mathit{cmd}$.
 
-\wlcr{This $I_{cmd}$ is out of place here, can you add it to Figure 4 instead?}
-
 We make three high-level modifications to canonical EPaxos in order to
 unify its stable ordering with the unstable ordering of \sys{}'s read and write
 protocols.
@@ -352,7 +340,7 @@ order of writes by fixing the write upon which it will operate. The
 second change adapts it to work with reads that bypass its
 execution protocol and directly read state.  The third change ensures
 that concurrent rmws that choose the same initial base update are
-stably and consistently ordered using EPaxos's ordering and execution protocols.
+stably ordered using EPaxos's ordering and execution protocols.
 We next discuss each of these changes in more detail.
 
 \paragraph{Base Attribute.} The $\mathit{base}$ attribute associated with a rmw

@@ -47,6 +47,32 @@ same initial state to move replicas through identical states. Thus, if
 some replicas fail, the remaining replicas still have the state and can
 continue to provide the service.
 
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[page=2,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{Ordering in consensus protocols. Operations
+      $\mathbf{\textit{op}_1}$, $\mathbf{\textit{op}_2}$, and $\mathbf{\textit{op}_3}$ are stable, but
+      $\mathbf{\textit{op}_4}$ is not.}
+    \vspace{1ex}
+    \label{fig:consensus-ordering}
+  \end{subfigure}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[page=1,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
+    \caption{Ordering in shared register protocols. No writes are
+      stable.}
+    \label{fig:shared-register-ordering}
+  \end{subfigure}
+  \caption{Comparison of ordering in consensus and shared register protocols.
+  Shared register protocols provide an unstable ordering where new writes can be
+  inserted between writes that have already completed.}
+  \label{fig:ordering-mechanism}
+\end{figure}
+
+
+
 Applying commands in the same order on all replicas requires an
 ordering mechanism that is \textit{stable}, i.e., a replica knows when
 a command's position is fixed and it will never receive an earlier
@@ -84,38 +110,12 @@ Shared register protocols provide a linearizable ordering of
 operations. That ordering does not have to be stable, however, because
 each write operation fully defines the state of the object.  Thus, a
 replica can safely apply a write $w_4$ even if it does not know about
-earlier writes. If an earlier write $w_3$ ever does arrive at a
-replica, the replica simply ignores that write because it already has
+earlier writes. If an earlier write $w_3$ ever does arrive,
+the replica simply ignores that write because it already has
 the resulting state from applying $w_3$ and then $w_4$.
 %
 Figure~\ref{fig:shared-register-ordering} shows shared register ordering where
 there is a total order of all writes (denoted by $<$) without stability.
-
-\begin{figure}[t]
-  \centering
-  \begin{subfigure}{\linewidth}
-    \centering
-    \includegraphics[page=2,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{Ordering in consensus protocols. Operations
-      $\mathbf{\textit{op}_1}$, $\mathbf{\textit{op}_2}$, and $\mathbf{\textit{op}_3}$ are stable, but
-      $\mathbf{\textit{op}_4}$ is not.}
-    \vspace{1ex}
-    \label{fig:consensus-ordering}
-  \end{subfigure}
-  \begin{subfigure}{\linewidth}
-    \centering
-    \includegraphics[page=1,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
-    \caption{Ordering in shared register protocols. No writes are
-      stable.}
-    \label{fig:shared-register-ordering}
-  \end{subfigure}
-  \caption{Comparison of ordering in consensus and shared register protocols.
-  Shared register protocols provide an unstable ordering where new writes can be
-  inserted between writes that have already completed.}
-  \label{fig:ordering-mechanism}
-\end{figure}
-
-\wlcr{I moved this to the next page because it was causing 2.2 to split inside the interface. but it would be better to have it on the previous page if that split can be avoided some other way }
 
 
 
@@ -140,8 +140,6 @@ primitives to synchronize concurrent accesses to data. For example, a
 conditional write can be implemented with a rmw by using a function $f(\cdot)$
 that returns the new value to be written only if some condition is met.
 
-\wlcr{Citing too many systems here seems like over justifying so you should have fewer.  And they should all be systems that do have RMW operations or the equivalent and they should be real-world systems.I'm on a plane so I can't check redis, riak, and bigtable for RMW operations so you should check them.}
-
 Shared objects and state machines are equivalent in that an instance of one can
 be used to implement the other~\cite{waitfreesynch:toplas:1991}. However, the
 difference is that shared objects expose a more restrictive interface for
@@ -156,18 +154,18 @@ writes are ordered and results in less efficient protocols.  On the other hand,
 an unstable total order under constrains how rmws are ordered and results
 in an incorrect protocol.
 
-\begin{figure}[h]
+\begin{figure}[]
   \centering
   \begin{subfigure}{0.35\linewidth}
     \centering
-    \includegraphics[width=0.88\linewidth]{figs/write-order-crop-2.pdf}
+    \includegraphics[width=0.85\linewidth]{figs/write-order-crop-2.pdf}
     \caption{$\mathbf{\textit{w}_2}$ and $\mathbf{\textit{w}_3}$ may be\\arbitrarily ordered.}
     \label{fig:write-order}
   \end{subfigure}
   ~~~~~~
   \begin{subfigure}{0.35\linewidth}
     \centering
-    \includegraphics[width=0.88\linewidth]{figs/rmw-order-crop-2.pdf}
+    \includegraphics[width=0.85\linewidth]{figs/rmw-order-crop-2.pdf}
     \caption{if $\mathbf{\textit{rmw}}$ reads $\mathbf{\textit{w}_1}$, it must be before $\mathbf{\textit{w}_2}$.}
     \label{fig:rmw-order}
   \end{subfigure}
@@ -266,8 +264,6 @@ between these two classes of protocols is that shared register protocols can
 provably provide safety and liveness in asynchronous systems where machines
 can fail whereas, as previously noted, state machine replication via consensus
 cannot guarantee both.
-
-\wlcr{``as previously noted'' is stale, it's now noted later.}
 
 
 It would appear that efficient fault tolerant storage systems can be built using

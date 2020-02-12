@@ -1,7 +1,7 @@
 \SetKwInOut{WritePhaseI}{Write Phase 1}
 \SetKwInOut{WritePhaseII}{Write Phase 2}
 \DontPrintSemicolon
-\Proc(~Coordinator::\textsc{Write$(v)$ at $p \in P$}){
+\Proc(~Coordinator::\textsc{Write$(v)$} at $p \in P$){
 %\WritePhaseI{}
 \textbf{send} $\textit{Write1}$ to all $r \in R$\;\label{lst:line:write-1-send}
 \textbf{wait} to receive $\textit{Write1Reply}(\mts_r)$ from all $r \in Q \in \mathcal{Q}$\; \label{lst:line:write-client-1-wait}

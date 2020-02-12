@@ -51,7 +51,7 @@ that support simple reads and writes that terminate in asynchronous systems with
 This translates to favorable tail latency for real protocols:
 shared register protocols are typically leaderless and often complete reads and
 writes in a single round, even if there are concurrent operations.
-The read and writes provided by shared registers are the dominant
+The reads and writes provided by shared registers are the dominant
 types of operations in large-scale web
 applications~\cite{ccra:sigact:2009}. Yet, shared
 registers are fundamentally too weak to directly implement strong synchronization

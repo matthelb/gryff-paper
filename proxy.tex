@@ -1,15 +1,15 @@
 %\section{Optimizations}
 %\label{sec:proxy}
-The base \sys{} protocols, as described in the previous section, provide reads
-with 1 RTT latency when there are no concurrent updates and at most
-2 RTT latency, writes with 2 RTT latency, and rmws with 2 RTT latency when there
-are no concurrent rmws and 3 RTT latency otherwise (plus additional blocking
-when rmws wait for their dependencies to execute before executing themselves).
-This section describes an optimization that improves read latency.
+%% The base \sys{} protocols, as described in the previous section, provide reads
+%% with 1 RTT latency when there are no concurrent updates and at most
+%% 2 RTT latency, writes with 2 RTT latency, and rmws with 2 RTT latency when there
+%% are no concurrent rmws and 3 RTT latency otherwise (plus additional blocking
+%% when rmws wait for their dependencies to execute before executing themselves).
+%% This section describes an optimization that improves read latency.
 
-\wlcr{``RTT'' is introduced out of nowhere here. it should be more gently introduced. it's what dominates latency in the wide-area. }
+%% \wlcr{``RTT'' is introduced out of nowhere here. it should be more gently introduced. it's what dominates latency in the wide-area. }
 
-\wlcr{Need to say failure-free execution for rmws...}
+%% \wlcr{Need to say failure-free execution for rmws...}
 
 \section{Proxying Reads}
 \label{sec:proxy}
@@ -57,7 +57,7 @@ the coordinating replica is a \emph{proxy} for the client process's read.
 \end{figure*}
 \end{comment}
 
-\paragraph{Propagating extra data in Read Phase 1.} The proxy includes in the
+\paragraph{Propagating Extra Data in Read Phase 1.} The proxy includes in the
 $\textit{Read1}$ messages its current value $v$ and \timestamp{} $\mts$. Upon
 receiving a $\textit{Read1}$ message with this additional information, a
 replica applies the value and \timestamp{} before returning its current value
@@ -71,7 +71,7 @@ guaranteed to terminate after 1 RTT. This is because every $\textit{Read1Reply}$
 that the coordinator receives will contain this most recent \timestamp{} and
 associated value.
 
-\paragraph{Updating the proxy's data.} The proxy also applies the
+\paragraph{Updating the Proxy's Data.} The proxy also applies the
 values and \timestamp{}s that it receives in $\textit{Read1Reply}$ messages as
 it receives them and before it makes the
 decision of whether or not to complete the read after the first phase. If every
@@ -90,7 +90,7 @@ describes the read proxy changes to base \sys{} in pseudocode. Appendix~\ref{app
 also contains a brief argument for why the read proxy optimization maintains
 the correctness of base \sys{}.
 
-\paragraph{Always fast reads when $\mathbf{\textit{n}=3}$.} This optimization increases the
+\paragraph{Always Fast Reads When $\mathbf{\textit{n}=3}$.} This optimization increases the
 likelihood that a read completes in 1 RTT because the proxy replica is privy to
 more information---i.e., the number of replicas that contain
 the same value and \timestamp{}---than a client process. Moreover, it allows \sys{}
@@ -212,10 +212,6 @@ current time and the last time is larger than $T$, it uses the broadcast optimiz
 Otherwise, it uses the canonical message pattern.
 
 \end{comment}
-\wlcr{I don't think the analytic model is worth the space in the main
-  paper, I think it should go to the appendix. I think that if you
-  need space even more of the ePaxos broadcast section is a good
-  candidate for the appendix with just a summary in the main paper.}
 
 \begin{comment}
 \paragraph{Analytic model.} For the purpose of understanding the tradeoff between number
@@ -269,8 +265,6 @@ the coordinator and the other replica in the quorum can immediately commit the
 rmw at the end of the fast or slow path as these two replicas constitute a
 quorum.
 
-\wlcr{I think this special case for n=3 should get another sentence or two. Why did it go from 3 message delays normally (and 5 normally) to just 2 (and 4)? You're piggybacking the coordinator's preacceptOK to the other replica, which lets it then piggyback its executed message with its preacceptOK back to the coordinator right?}
-
 \end{comment}
 \begin{comment}
 This should go in the base protocol section, as it is true even when the
@@ -281,8 +275,6 @@ commit condition that also requires the $\mathit{base}$ attribute to be the same
 will not always hold. This means that concurrent rmws may cause one of the rmws
 to take the slow path.
 \end{comment}
-
-\wlcr{IMPORTANT: I don't follow the logic for always fast rmws when n=3. Can you add how they know there's a quorum with the executed rmw state? and can you ping me when you do?}
 
 \begin{comment}
 \begin{table*}
