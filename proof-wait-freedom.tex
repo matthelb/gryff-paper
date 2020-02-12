@@ -1,7 +1,7 @@
 \section{Proof of Wait-Freedom}
 \label{appendix:wait-freedom}
 
-Wait-freedom is a strong liveness property that guarantees a correct process can
+\paragraph{More Definitions.} Wait-freedom is a strong liveness property that guarantees a correct process can
 always make progress regardless of concurrent operations invoked by other processes.
 
 \begin{definition}{(Wait-Freedom)}
@@ -15,14 +15,22 @@ with history $h$ produced by the distributed algorithm specified in
 Algorithms~\ref{alg:read-write-coordinator-protocol},
 \ref{alg:read-write-replica-protocol}, \ref{alg:rmw-coordinator-protocol},
 and~\ref{alg:rmw-replica-protocol} in the main body of the paper and
-Algorithm~\ref{alg:rmw-recovery-protocol} in this Appendix. 
+Algorithms~\ref{alg:recovery-protocol} and~\ref{alg:recovery-replica-protocol} in this appendix. 
 
 We assume that there are $n = 2f + 1$ replicas and that up to $f$ replicas may
 fail and any number of other processes may fail in $e$. Thus, we assume
 the use of the  majority quorum system $\mathcal{Q}_{\textit{maj}}$ such that
 $\forall Q \in \mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
 
+\paragraph{Structure.} We first prove that \sys{}'s reads and writes are wait-free
+in Theorems~\ref{thm:read-wait-free} and~\ref{thm:write-wait-free}. To prove
+wait-freedom for rmws, we discuss why the synchrony assumption must be strengthened
+from asynchrony to partial synchrony. With this stronger assumption, we restate
+the liveness property of EPaxos and use this to prove that \sys{}'s rmws are
+wait-free in Theorem~\ref{thm:rmw-wait-free}.
+
 \begin{theorem}
+  \label{thm:read-wait-free}
   The system provides read wait-freedom.
   \begin{lamportproof}
     \step{1}{Let $\mathit{op}$ be an operation in $\reads{h}$.}
@@ -122,6 +130,7 @@ $\forall Q \in \mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
 \end{theorem}
 
 \begin{theorem}
+  \label{thm:write-wait-free}
   The system provides write wait-freedom.
   \begin{lamportproof}
     \step{1}{Let $\mathit{op}$ be an operation in $\writes{h}$.}
@@ -204,8 +213,13 @@ $\forall Q \in \mathcal{Q}_\textit{maj} \ldotp |Q| = f + 1$.
       \end{structproof}
   \end{lamportproof}
 \end{theorem}
+Note that Theorems~\ref{thm:read-wait-free} and~\ref{thm:write-wait-free} rely on
+our weak network assumption that messages are eventually delivered and do not
+require any stronger assumptions about the synchrony of the system. Eventual
+message delivery only precludes infinitely long partitions in the network, which
+is unlikely to occur in any practical system.
 
-The FLP impossibility result implies that no consensus protocol can provide both
+\paragraph{RMW Wait-Freedom.} The FLP impossibility result implies that no consensus protocol can provide both
 safety and liveness in asynchronous systems where processes can
 fail~\cite{flp:jacm:1985}. Because rmw can solve
 consensus~\cite{waitfreesynch:toplas:1991}, this also implies that no rmw
@@ -224,24 +238,24 @@ partial synchrony model~\cite{epaxosproof:techreport:2013}.
 
 \begin{theorem}
   \label{thm:epaxos-liveness}
-  EPaxos guarantees that every proposed command will eventually be
+  EPaxos guarantees with high probability that every proposed command will eventually be
   committed by every $r \in \textit{alive}(e, R)$ as long as messages eventually
   reach their destination before their recipient times out.
 \end{theorem}
 
 \begin{lemma}
   \label{lemma:execute-commits}
-  Every $r \in \textit{alive}(e, R)$ executes every $\mathit{rmw}$ that commits.
+  With high probability, every $r \in \textit{alive}(e, R)$ executes every $\mathit{rmw}$ that commits.
   \begin{lamportproof}
     Let $r$ be a correct replica, $\mathit{rmw}$ be an operation in $\rmws{h}$,
     and $D$ be the transitive
     closure of the set of dependencies for $\mathit{rmw}$ determined by the
     commit protocol.
-    \step{1}{Every $\mathit{rmw'} \in D$ eventually commits at $r$.}
+    \step{1}{With high probability, every $\mathit{rmw'} \in D$ eventually commits at $r$.}
       \begin{structproof}
         \pf\ By Theorem~\ref{thm:epaxos-liveness}.
       \end{structproof}
-    \step{2}{Every $\mathit{rmw'} \in D$ is executed at $r$. Proof by
+    \step{2}{With high probability, every $\mathit{rmw'} \in D$ is executed at $r$. Proof by
       generalized induction on $D$.}
       \begin{structproof}
         \step{2a}{Base case: $\mathit{rmw}_0 \in D$ is the first rmw committed in
@@ -266,7 +280,7 @@ partial synchrony model~\cite{epaxosproof:techreport:2013}.
             By \stepref{1}, \stepref{2a}, and \stepref{2b}.
           \end{structproof}
       \end{structproof}
-    \step{3}{After all $\mathit{rmw}' \in D$ have executed, $\mathit{rmw}$ will
+    \step{3}{With high probability, after all $\mathit{rmw}' \in D$ have executed, $\mathit{rmw}$ will
       be executed.}
       \begin{structproof}
         \step{3a}{\case{$\mathit{rmw}$ is in its own strongly connected component
@@ -296,8 +310,9 @@ partial synchrony model~\cite{epaxosproof:techreport:2013}.
 \end{lemma}
 
 \begin{theorem}
+  \label{thm:rmw-wait-free}
   If there is a point in time after which the system is synchronous with bounds
-  $\Delta$ and $\Phi$, the system provides rmw wait-freedom.
+  $\Delta$ and $\Phi$, the system provides rmw wait-freedom with high probability.
   \begin{lamportproof}
     Let $\mathit{op}$ be an operation in $\rmws{h}$.
     \step{0}{$|\textit{alive}(e, R)| \geq f + 1$}
@@ -305,23 +320,23 @@ partial synchrony model~\cite{epaxosproof:techreport:2013}.
         \pf\ By the assumption that at most $f$ out of $2f + 1$ replicas can fail
           in any execution.
       \end{structproof}
-    \step{1}{Every $r \in \textit{alive}(e, R)$ commits an instance containing $\mathit{op}$.}
+    \step{1}{With high probability, every $r \in \textit{alive}(e, R)$ commits an instance containing $\mathit{op}$.}
       \begin{structproof}
         \pf\ By the hypothesis that there is a finite time after which all
         messages are delivered within $\Delta$ time of when they are sent and
         Theorem~\ref{thm:epaxos-liveness}.
       \end{structproof}
-    \step{2}{Every $r \in \textit{alive}(e, R)$ executes $\mathit{op}$.}
+    \step{2}{With high probability, every $r \in \textit{alive}(e, R)$ executes $\mathit{op}$.}
       \begin{structproof}
         \pf\ By \stepref{1} and Lemma~\ref{lemma:execute-commits}.
       \end{structproof}
-    \step{3}{Every $r \in \textit{alive}(e, R)$ sends an \textit{Executed} message
+    \step{3}{With high probability, every $r \in \textit{alive}(e, R)$ sends an \textit{Executed} message
       for $\mathit{op}$ to the coordinator.}
       \begin{structproof}
         By \stepref{2} and that there are no blocking instructions or conditional
         branches on sending a \textit{Executed} message in the \textsc{Execute} function.
       \end{structproof}
-    \step{4}{The coordinator delivers an \textit{Executed} message for $\mathit{op}$
+    \step{4}{With high probability, the coordinator delivers an \textit{Executed} message for $\mathit{op}$
       from a quorum $Q \in \mathcal{Q}$.}
       \begin{structproof}
         \pf\ By \stepref{0}, \stepref{3}, the assumption that the network

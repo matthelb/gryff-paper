@@ -30,7 +30,7 @@ $h$ produced by the distributed algorithm specified in
 Algorithms~\ref{alg:read-write-coordinator-protocol},
 \ref{alg:read-write-replica-protocol}, \ref{alg:rmw-coordinator-protocol},
 and~\ref{alg:rmw-replica-protocol} in the main body of the paper and
-Algorithm~\ref{alg:rmw-recovery-protocol} in this appendix. 
+Algorithms~\ref{alg:recovery-protocol} and~\ref{alg:recovery-replica-protocol} in this appendix. 
 
 The \emph{coordinator} of a read or write is the invoking process.
 For rmws, the coordinator is the replica that notifies the invoking process its
@@ -123,7 +123,7 @@ a total order based on this partial order satisfies linearizability.
         \pf\ By the fact that, out of all of the replica pseudocode in
         Algorithms~\ref{alg:read-write-replica-protocol},
         \ref{alg:rmw-coordinator-protocol}, \ref{alg:rmw-replica-protocol},
-        and~\ref{alg:rmw-recovery-protocol}, the $\textsc{Apply}$ function in
+        \ref{alg:recovery-protocol}, and~\ref{alg:recovery-replica-protocol}, the $\textsc{Apply}$ function in
         Algorithm~\ref{alg:read-write-replica-protocol} is the only place that
         $\mts_r$ is assigned a value.
       \end{structproof}
@@ -525,21 +525,21 @@ between the updates that the reads observe and subsequent updates.
   If $\tau$ is a topological sort of $\po$, $\tau$ is a legal total order of
   $\ops{h}$.
   \begin{lamportproof}[~\\]
-    \step{1}{Let $\mathit{op}_{\textit{obs}} \in \observes{h}$ be an operation
+    \step{1}{Let $\mathit{op} \in \observes{h}$ be an operation
     that observes an update $u \in \updates{h}$.}
       \begin{structproof}
-        \pf\ By the hypothesis that $\mathit{op}_{\textit{obs}}$ is completed.
+        \pf\ By the hypothesis that $\mathit{op}$ is completed.
       \end{structproof}
-    \step{2}{\case{$\mathit{op}_{\textit{obs}} \in \reads{h}$.}}
+    \step{2}{\case{$\mathit{op} \in \reads{h}$.}}
       \begin{structproof}
         \step{2a}{There is no $u'$ such that $u \po u'\po
-          \mathit{op}_{\textit{obs}}$.}
+          \mathit{op}$.}
           \begin{structproof}
             \pf\ By the assumption of case~\stepref{2} and the definition of
             $\po$.
           \end{structproof}
         \step{2b}{There is no $u'$ such that $u <_\tau u' <_\tau
-          \mathit{op}_{\textit{obs}}$.}
+          \mathit{op}$.}
           \begin{structproof}
             \pf\ By the hypothesis that$\tau$ is a topological sort of $\po$ and
               \stepref{2a}.
@@ -550,15 +550,15 @@ between the updates that the reads observe and subsequent updates.
             Definition~\ref{def:spec}.
           \end{structproof}
       \end{structproof}
-    \step{3}{\case{$\mathit{op}_{\textit{obs}} \in \rmws{h}$.}}
+    \step{3}{\case{$\mathit{op} \in \rmws{h}$.}}
       \begin{structproof}
-        \step{3a}{$\mts_{\mathit{op}_{\textit{obs}}} = (\mts_u.\mathit{ts},
+        \step{3a}{$\mts_{\mathit{op}} = (\mts_u.\mathit{ts},
           \mts_u.\mathit{id}, \mts_u.\mathit{rmwc} + 1)$.}
           \begin{structproof}
             \pf\ By Property~\ref{prop:assignment}.
           \end{structproof}
         \step{3b}{\sassume{$\exists u' \in \updates{h}$ with \timestamp{}
-          $\mts_{u'}$ such that $u \po u' \po \mathit{op}_{\textit{obs}}$.}
+          $\mts_{u'}$ such that $u \po u' \po \mathit{op}$.}
           \prove{False.}}
           \begin{structproof}
             \step{3ba}{$\mts_u < \mts_{u'} < \mts_{\mathit{op}_{\textit{obs}}}$.}
@@ -567,7 +567,7 @@ between the updates that the reads observe and subsequent updates.
               \end{structproof}
             \step{3bb}{\case{$\mts_u.\mathit{ts} < \mts_{u'}.\mathit{ts}$}}
               \begin{structproof}
-                \step{3bba}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{ts} <
+                \step{3bba}{$\mts_{\mathit{op}}.\mathit{ts} <
                   \mts_{u'}.\mathit{ts}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bb} and
@@ -583,7 +583,7 @@ between the updates that the reads observe and subsequent updates.
               \begin{structproof}
                 \step{3bca}{$\mts_{op_{obs}}.\mathit{ts} =
                   \mts_{u'}.\mathit{ts}$ and
-                  $\mts_{\mathit{op}_\textit{obs}}.\mathit{id} <
+                  $\mts_{\mathit{op}}.\mathit{id} <
                   \mts_{u'}.\mathit{id}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bc} and
@@ -598,15 +598,15 @@ between the updates that the reads observe and subsequent updates.
             $\mts_{u}.\mathit{id} = \mts_{u'}.\mathit{id}$, and
             $\mts_u.\mathit{rmwc} < \mts_{u'}.\mathit{rmwc}$.}}
               \begin{structproof}
-                \step{3bda}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{ts} =
+                \step{3bda}{$\mts_{\mathit{op}}.\mathit{ts} =
                   \mts_{u'}.\mathit{ts}$ and
-                  $\mts_{\mathit{op}_{\textit{obs}}}.\mathit{id} =
+                  $\mts_{\mathit{op}}.\mathit{id} =
                   \mts_{u'}.\mathit{id}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bd} and
                       \stepref{3a}.
                   \end{structproof}
-                \step{3bdb}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc} =
+                \step{3bdb}{$\mts_{\mathit{op}}.\mathit{rmwc} =
                   \mts_u.\mathit{rmwc} + 1 \leq \mts_{u'}.\mathit{rmwc}$.}
                   \begin{structproof}
                     \pf\ By the assumption of case \stepref{3bd} and \stepref{3a}
@@ -630,12 +630,12 @@ between the updates that the reads observe and subsequent updates.
                 \step{3bdd}{\case{$u' \in \rmws{h}$}}
                   \begin{structproof}
                     \step{3bdda}{
-                      $\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc} \neq
+                      $\mts_{\mathit{op}}.\mathit{rmwc} \neq
                       \mts_{u'}.\mathit{rmwc}$.}
                       \begin{structproof}
                         \pf\ By \stepref{3bda} and Property~\ref{prop:uniqueness}.
                       \end{structproof}
-                    \step{3bddb}{$\mts_{\mathit{op}_{\textit{obs}}}.\mathit{rmwc}
+                    \step{3bddb}{$\mts_{\mathit{op}}.\mathit{rmwc}
                       < \mts_{u'}.\mathit{rmwc}$.}
                       \begin{structproof}
                         \pf\ By \stepref{3bdda} and \stepref{3bdb}.
@@ -744,8 +744,8 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
       the attributes computed by each $r \in S$ where $S \supseteq Q'$ for some
       $Q' \in \mathcal{Q}$.}
       \begin{structproof}
-        \step{1a}{$\mathit{rmw}$ commits with unoptimized EPaxos or with optimized EPaxos.}
-        \step{1b}{\case{$\mathit{rmw}$ commits with unoptimized EPaxos.}}
+        \step{1a}{$\mathit{rmw}$ commits with basic EPaxos or with optimized EPaxos.}
+        \step{1b}{\case{$\mathit{rmw}$ commits with basic EPaxos.}}
           \begin{structproof}
             \pf\ By Step 1.1 of the proof of Theorem 4 in the EPaxos technical report,
             which states that $\mathit{rmw}$ is committed with the union of attributes
@@ -755,14 +755,36 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
           \end{structproof}
         \step{1c}{\case{$\mathit{rmw}$ commits with optimized EPaxos.}}
           \begin{structproof}
-            \pf\ By Steps 2.1 and 2.2 of Theorem 6 in the EPaxos technical report,
-            which state that $\mathit{rmw}$ is accepted
-            at $f + 1$ replicas (meaning some replica successfully ran the Accept
-            phase after obtaining attributes from a quorum) or that the recovery
-            leader will obtain attributes from a quorum matching the attributes it
-            observed from $\lfloor \frac{f+1}{2} \rfloor$ replicas in the Prepare phase,
-            and the assumption that the majority quorum
-            system $\mathcal{Q}_\textit{maj}$ is used.
+            There are two sub-cases, as in Theorem 7 of the EPaxos technical report.
+            \step{1ca}{\case{$\mathit{rmw}$ commits without running the recovery procedure.}}
+              \begin{structproof}
+                \pf\ By \stepref{1b} and that a fast quorum in optimized EPaxos is larger
+                  than a majority quorum.
+              \end{structproof}
+            \step{1cb}{\case{$\mathit{rmw}$ commits through the optimized recovery procedure.}}
+              \begin{structproof}
+                \step{1cba}{\case{$\mathit{rmw}$ before step 7 of the optimized recovery procedure, or after exiting
+                  one of the Else branches in step 7.}}
+                  \begin{structproof}
+                    \pf\ By Step 2.1 of Theorem 7 of the EPaxos technical report, which states that $\mathit{rmw}$ must have been
+                      pre-accepted by a majority of replicas, and the assumption that the majority quorum
+                      system $\mathcal{Q}_\textit{maj}$ is used.
+                  \end{structproof}
+                \step{1cbb}{\case{$\mathit{rmw}$ committed after exiting the optimized recovery procedure on the If branch in step 7.}}
+                  \begin{structproof}
+                    \pf\ By Step 2.2.2 of Theorem 7 of the EPaxos technical report, which states that $\mathit{rmw}$ must have been
+                      pre-accepted by a majority of replicas, and the assumption that the majority quorum
+                      system $\mathcal{Q}_\textit{maj}$ is used.
+                  \end{structproof}
+                \qedstep
+                  \begin{structproof}
+                    \pf\ By \stepref{1cba} and \stepref{1cbb}.
+                  \end{structproof}
+              \end{structproof}
+            \qedstep
+              \begin{structproof}
+                \pf\ By \stepref{1ca} and \stepref{1cb}.
+              \end{structproof}
           \end{structproof}
         \qedstep
           \begin{structproof}
@@ -774,8 +796,9 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
       \mts_r$ where $\mts_r$ is the \timestamp{} at $r$ when $\mathit{rmw}$ is
       invoked.}
       \begin{structproof}
-        \step{40}{$\mathit{rmw}$ committed after the PreAccept Phase, the Accept
-          Phase, or the Tentative PreAccept phase (during optimized recovery).}
+        \step{40}{$\mathit{rmw}$ committed after the PreAccept Phase or the Accept
+          Phase. Note that the basic recovery procedure and optimized recovery procedure
+          always exit by running the PreAccept or Accept phase.}
           \begin{structproof}
             \pf\ By the fact that a replica only sets the status of an instance
               to \textbf{committed} if it receives a \textit{Commit} message
@@ -806,30 +829,22 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
           \end{structproof}
         \step{4b}{\case{$\mathit{rmw}$ committed after the Accept Phase.}}
           \begin{structproof}
-            \pf\ By Lemma~\ref{lemma:monotonic} and the selection of
-              $\mathit{base}$ in the Accept Phase
-              (Line~\ref{lst:line:accept-base} of
-              Algorithm~\ref{alg:rmw-coordinator-protocol}).
-          \end{structproof}
-        \step{4c}{\case{$\mathit{rmw}$ committed after the Tentative PreAccept Phase.}}
-          \begin{structproof}
-            \step{4cb}{When each $r \in S$ sent their \textit{TentativePreAcceptOK}
-              message, $\mts_r = \mathit{base}.\mts$ where $\mts_r$ is the
-              \timestamp{} at $r$.}
+            \step{4ba}{\case{The Accept phase is run during normal processing.}}
               \begin{structproof}
-                \pf\ By \stepref{1}, the case \stepref{4c} assumption, and the
-                  recovery fast path condition (Line~\ref{lst:line:recovery-fast-path} of
-                  Algorithm~\ref{alg:rmw-recovery-protocol}).
+                \pf\ By Lemma~\ref{lemma:monotonic} and the selection of
+                  $\mathit{base}$ in the Accept Phase
+                  (Line~\ref{lst:line:accept-base} of
+                  Algorithm~\ref{alg:rmw-coordinator-protocol}).
               \end{structproof}
-            \qedstep
+            \step{4bb}{\case{The Accept phase is run during recovery (either basic or optimized).}}
               \begin{structproof}
-                \pf\ by Lemma~\ref{lemma:monotonic} and \stepref{4cb}.
+                \pf\ By the fact that the recovery procedures exit directly to the Accept phase
+                  only if $\mathit{rmw}$ has previously been pre-accepted by a majority.
               \end{structproof}
           \end{structproof}
-
         \qedstep
           \begin{structproof}
-            \pf\ By \stepref{40}, \stepref{4a}, \stepref{4b}, and \stepref{4c}.
+            \pf\ By \stepref{40}, \stepref{4a}, and \stepref{4b}.
           \end{structproof}
       \end{structproof}
 

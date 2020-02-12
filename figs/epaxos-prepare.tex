@@ -1,8 +1,7 @@
 \DontPrintSemicolon
-\Case{$m = \textit{Prepare}(\textit{epoch}.b.id_x,c.i)$}{
-\If{$\textit{epoch}.b.id_x$ \textup{is larger than the most recent ballot number} $\textit{epoch}.x.Y$
-    \textup{accepted for instance} $c.i$}{
-  \textbf{send} $\textit{PrepareOK}(\mathit{cmds}[id_x][i],\textit{epoch}.x.Y,c.i)$ to $x$
+\Case{$m = \textit{Prepare}(\mathit{ballot},j,k)$}{
+\If{$\mathit{ballot} > \mathit{cmds}[j][k].\mathit{ballot}$}{
+  \textbf{send} $\textit{PrepareOK}(\mathit{cmds}[j][k])$ to $x$
 }
 \Else{
   \textbf{send} $\textit{NACK}$ to $x$

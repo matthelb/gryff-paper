@@ -3,18 +3,18 @@
 \DontPrintSemicolon
 \Proc(~Coordinator::\textsc{Read$(v,\mts)$} at $p \in P$){
 %\ReadPhaseI{}
-\textbf{send} $\textit{Read1}(v,\mts)$ to all $r \in R$\;\label{lst:line:read-1-send}
-\textbf{wait} to receive $\textit{Read1Reply}(v_r,\mts_r)$ from all $r \in Q \in \mathcal{Q}$\; \label{lst:line:read-client-1-wait}
+\textbf{send} $\textit{Read1}(v,\mts)$ to all $r \in R$\;\label{lst:line:read-1-send-proxy}
+\textbf{wait} to receive $\textit{Read1Reply}(v_r,\mts_r)$ from all $r \in Q \in \mathcal{Q}$\; \label{lst:line:read-client-1-wait-proxy}
 \For{$r \in Q$}{
   $\textsc{Apply}(v_r,\mts_r)$\;
 }
-$\mts_{\mathit{max}} \gets \max_{r\in Q} \mts_r$\; \label{lst:line:read-max-ts}
-$v \gets v_r: \mts_r = \mts_{\mathit{max}}$\; \label{lst:line:read-observes}
-\If{$\forall r \in Q: \mts_r = \mts_{\mathit{max}}$}{ \label{lst:line:read-2-cond}
-  \Return $v$\; \label{lst:line:read-fast-return}
+$\mts_{\mathit{max}} \gets \max_{r\in Q} \mts_r$\; \label{lst:line:read-max-ts-proxy}
+$v \gets v_r: \mts_r = \mts_{\mathit{max}}$\; \label{lst:line:read-observes-proxy}
+\If{$\forall r \in Q: \mts_r = \mts_{\mathit{max}}$}{ \label{lst:line:read-2-cond-proxy}
+  \Return $v$\; \label{lst:line:read-fast-return-proxy}
 }
 %\ReadPhaseII{}
-\textbf{send} $\textit{Read2}(v,\mts_{\mathit{max}})$ to all $r \in R$\;\label{lst:line:read-2-send}
-\textbf{wait} to receive $\textit{Read2Reply}$ from all $r \in Q' \in \mathcal{Q}$\; \label{lst:line:read-client-2-wait}
-\Return $v$\; \label{lst:line:read-slow-return}
+\textbf{send} $\textit{Read2}(v,\mts_{\mathit{max}})$ to all $r \in R$\;\label{lst:line:read-2-send-proxy}
+\textbf{wait} to receive $\textit{Read2Reply}$ from all $r \in Q' \in \mathcal{Q}$\; \label{lst:line:read-client-2-wait-proxy}
+\Return $v$\; \label{lst:line:read-slow-return-proxy}
 }
