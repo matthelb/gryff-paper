@@ -23,3 +23,4 @@ gnuplot figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.gpi
 gnuplot figs/eval/nsdi20/vwrites/repl-5/interf-2/reads.gpi
 gnuplot figs/eval/nsdi20/vwrites/repl-5/interf-2/writes.gpi
 gnuplot figs/eval/nsdi20/tput/repl-3/tput-lat.gpi
+gnuplot figs/eval/nsdi20/tput/repl-5/tput-lat.gpi

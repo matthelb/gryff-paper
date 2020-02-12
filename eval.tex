@@ -181,12 +181,12 @@ are highly skewed if and only if their conflict percentage is high.
 \end{figure*}
 \begin{figure}[h]
   \centering
-  \begin{subfigure}[b]{0.7\columnwidth}
+  \begin{subfigure}[b]{\columnwidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads}
   \end{subfigure}
-  \begin{subfigure}[b]{0.7\columnwidth}
+  \begin{subfigure}[b]{\columnwidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes}
@@ -439,7 +439,7 @@ higher than EPaxos.
 \label{sec:throughput}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
+  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
   \caption{\sys{}'s throughput at saturation is within $5\%$ of EPaxos and is
     higher than MultiPaxos.}
     \label{fig:tput-lat-repl-3}
@@ -454,12 +454,20 @@ MultiPaxos. Like EPaxos, \sys{} does not require a single replica to be involved
 in the execution of every operation, so it achieves better scalability and load-balancing
 than leader-based protocols.
 
+\paragraph{\sys{} scales better.}
+We run the same workload with $n=5$ and show the results in Figure~\ref{fig:tput-lat-repl-5} in
+Appendix~\ref{appendix:additional-experiments}. \sys{}'s maximum throughput is
+higher than EPaxos with more than three replicas because EPaxos can no longer
+always commit on the fast path. Each operation that commits on the slow path on
+EPaxos requires an additional quorum of messages and replies, which causes the
+system to more quickly saturate.
+
 
 \subsection{Tail at Scale}
 \label{sec:tail-at-scale}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
+  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves service-level p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
