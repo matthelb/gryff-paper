@@ -12,6 +12,6 @@ set ylabel 'Fraction of RMWs'
 set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.pdf'
 load 'figs/eval/nsdi20/styles.gpi'
-plot '/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-33-45/out/plots/aggregate-rmw-norm.csv' title "G" ls 1 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-37-15/out/plots/aggregate-rmw-norm.csv' title "E" ls 3 with lines, \
-'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-40-44/out/plots/aggregate-rmw-norm.csv' title "M" ls 4 with lines
+plot '/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-33-45/out/plots/aggregate-rmw-norm.csv' title "Gryff" ls 1 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-37-15/out/plots/aggregate-rmw-norm.csv' title "EPaxos" ls 3 with lines, \
+'/media/matthelb/DATA/projects/epaxos/experiments/nsdi20/results/lat/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-32-40/2020-02-10-21-40-44/out/plots/aggregate-rmw-norm.csv' title "MultiPaxos" ls 4 with lines

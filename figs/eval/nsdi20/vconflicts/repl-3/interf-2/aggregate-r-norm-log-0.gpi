@@ -10,7 +10,7 @@ set ylabel 'Fraction of Reads'
 set nonlinear y via -log10(1-y) inv 1-10**(-y)
 set yrange [0.01:0.9999]
 set mytics 10
-set grid mxtics mytics
+set grid xtics ytics
 set terminal pdf size 8,4 enhanced dashed font 'DejaVu Sans,32'
 set output 'figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.pdf'
 load 'figs/eval/nsdi20/styles.gpi'
