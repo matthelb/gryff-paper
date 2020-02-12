@@ -160,14 +160,14 @@ in an incorrect protocol.
   \centering
   \begin{subfigure}{0.35\linewidth}
     \centering
-    \includegraphics[width=0.88\linewidth]{figs/write-order-crop.pdf}
+    \includegraphics[width=0.88\linewidth]{figs/write-order-crop-2.pdf}
     \caption{$\mathbf{\textit{w}_2}$ and $\mathbf{\textit{w}_3}$ may be\\arbitrarily ordered.}
     \label{fig:write-order}
   \end{subfigure}
   ~~~~~~
   \begin{subfigure}{0.35\linewidth}
     \centering
-    \includegraphics[width=0.88\linewidth]{figs/rmw-order-crop.pdf}
+    \includegraphics[width=0.88\linewidth]{figs/rmw-order-crop-2.pdf}
     \caption{if $\mathbf{\textit{rmw}}$ reads $\mathbf{\textit{w}_1}$, it must be before $\mathbf{\textit{w}_2}$.}
     \label{fig:rmw-order}
   \end{subfigure}
@@ -177,7 +177,7 @@ in an incorrect protocol.
 \end{figure}
 
 Figure~\ref{fig:order} demonstrates these different constraints. Consider the
-execution in Figure~\ref{fig:write-order} where two processes, $c_2$ and $c_3$,
+execution in Figure~\ref{fig:write-order} where two processes, $p_2$ and $p_3$,
 write concurrently. Linearizability
 stipulates that $w_2$ and $w_3$ be ordered after $w_1$ because they are invoked
 after $w_1$ completes in real time. However,
@@ -187,7 +187,7 @@ Both $w_1 \rightarrow w_2 \rightarrow w_3$ and
 $w_1 \rightarrow w_3 \rightarrow w_2$ are valid.
 
 Now consider the execution in Figure~\ref{fig:rmw-order}
-involving a rmw. Process $c_2$ writes while $c_3$
+involving a rmw. Process $p_2$ writes while $p_3$
 concurrently executes a rmw. The \emph{base update} of a rmw is the operation
 that writes the value that the rmw reads. Assume that $w_1$ is the base update
 of $\mathit{rmw}$.

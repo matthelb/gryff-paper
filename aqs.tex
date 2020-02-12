@@ -2,16 +2,16 @@
 \label{appendix:aqs}
 
 \begin{figure}
-  \includegraphics[width=\linewidth]{figs/aqs-non-linearizable.pdf}
+  \includegraphics[width=\linewidth]{figs/aqs-non-linearizable-crop-2.pdf}
   \caption{Labeled numbers represent the following events: 
-  1. $c_\textit{1}$ issues and completes $w_\textit{1}$ with $t_{s \textit{1.1}}$. 
-  2. $c_\textit{2}$ issues $w_\textit{2}$ and gets back $t_{s \textit{1.1}}$; the client then picks $t_{s \textit{2.2}}$ for $w_\textit{2}$. 
-  3. The primary $s_\textit{4}$ picks $base\_state$ = $\langle w_\textit{1},t_{s{\textit{1.1}}} \rangle$. 
-  4. All servers accept PRE-PREPARE messages because $w_\textit{1}$ is the most recent state observed. 
-  5. All servers broadcast COMMIT messages to all other servers. 
-  6. All servers apply $w_\textit{2}$ because $t_{s \textit{2.2}} > t_{s \textit{1.1}}$. 
-  7. All servers apply $rmw_\textit{3}$ because $t_{s \textit{2.4}} > t_{s \textit{2.2}}$. 
-  8. $c_\textit{4}$ issues and completes $r_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $t_{s \textit{2.4}}$.}
+  1. $p_\textit{1}$ issues and completes $w_\textit{1}$ with $ts=(1, 1)$. 
+  2. $p_\textit{2}$ issues $w_\textit{2}$ and gets back $ts=(1, 1)$; the process then picks $ts=(2, 2)$ for $w_\textit{2}$. 
+  3. The primary $s_\textit{4}$ picks $base\_state$ = $\langle w_\textit{1},ts=(1, 1) \rangle$. 
+  4. All replicas accept PRE-PREPARE messages because $w_\textit{1}$ is the most recent state observed. 
+  5. All replicas broadcast COMMIT messages to all other replicas. 
+  6. All replicas apply $w_\textit{2}$ because $ts=(2, 2) > ts=(1, 1)$. 
+  7. All replicas apply $rmw_\textit{3}$ because $ts=(2, 4) > ts=(2, 2)$. 
+  8. $p_\textit{4}$ issues and completes $\rho_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $ts=(2, 4)$.}
   \label{fig:aqs-non-linearizable}
 \end{figure}
 
@@ -20,34 +20,34 @@ relationship between shared register and consensus protocols to improve performa
 under the Byzantine failure model. In Figure~\ref{fig:aqs-non-linearizable}, we
 demonstrate an explicit execution of AQS that exhibits non-linearizable behavior.
 
-Here, client $c_\textit{1}$ first issues and completes $w_\textit{1}$ with
-$t_{s \textit{1.1}}$ that is seen by all servers (Figure~\ref{fig:aqs-non-linearizable}.1).
-After this write has completed, client $c_\textit{2}$ begins $w_\textit{2}$ and sees
-$w_\textit{1}$ with $t_{s \textit{1.1}}$, so it chooses $t_{s \textit{2.2}}$ for
+Here, process $p_\textit{1}$ first issues and completes $w_\textit{1}$ with
+$ts=(1, 1)$ that is seen by all replicas (Figure~\ref{fig:aqs-non-linearizable}.1).
+After this write has completed, process $p_\textit{2}$ begins $w_\textit{2}$ and sees
+$w_\textit{1}$ with $ts=(1, 1)$, so it chooses $ts=(2, 2)$ for
 $w_\textit{2}$ (Figure~\ref{fig:aqs-non-linearizable}.2). This write then pauses,
-and client $c_\textit{3}$ issues $rmw_\textit{3}$ to primary $s_\textit{4}$. The
-primary gathers state from all servers and picks $base\_state$ = 
-$\langle w_\textit{1},t_{s{\textit{1.1}}}  \rangle$ (Figure~\ref{fig:aqs-non-linearizable}.3).
+and process $p_\textit{3}$ issues $rmw_\textit{3}$ to primary $s_\textit{4}$. The
+primary gathers state from all replicas and picks $base\_state$ = 
+$\langle w_\textit{1},ts=(1, 1) \rangle$ (Figure~\ref{fig:aqs-non-linearizable}.3).
 The primary then generates an updated state $v_l$ based on $w_\textit{1}$ and sends
-PRE-PREPARE messages to all servers. These messages are accepted by all servers because
+PRE-PREPARE messages to all replicas. These messages are accepted by all replicas because
 $w_\textit{1}$ is the most recent state they have observed (Figure~\ref{fig:aqs-non-linearizable}.4).
-All servers then broadcast PREPARE messages to all other servers, and the messages are
-received and accepted. All servers then broadcast COMMIT messages
-(Figure~\ref{fig:aqs-non-linearizable}.5) and $rmw_\textit{3}$ pauses. Client
-$c_\textit{2}$ now finishes $w_\textit{2}$ by sending out a second round of messages
-with $t_{s \textit{2.2}}$, and all servers accept and apply this write
-(Figure~\ref{fig:aqs-non-linearizable}.6). Shortly after, servers receive COMMIT
-messages from all other servers for $rmw_\textit{3}$, forming a commit certificate.
-All servers generate $t_l = succ(t_{s \textit{1.1}}, s_\textit{4}) = t_{s \textit{2.4}}$
+All replicas then broadcast PREPARE messages to all other replicas, and the messages are
+received and accepted. All replicas then broadcast COMMIT messages
+(Figure~\ref{fig:aqs-non-linearizable}.5) and $rmw_\textit{3}$ pauses. Process
+$p_\textit{2}$ now finishes $w_\textit{2}$ by sending out a second round of messages
+with $ts=(2, 2)$, and all replicas accept and apply this write
+(Figure~\ref{fig:aqs-non-linearizable}.6). Shortly after, replicas receive COMMIT
+messages from all other replicas for $rmw_\textit{3}$, forming a commit certificate.
+All replicas generate $ts_l = succ(ts=(1, 1), s_\textit{4}) = (2, 4)$
 and apply $rmw_\textit{3}$ (Figure~\ref{fig:aqs-non-linearizable}.7).
-Client $c_\textit{4}$ now issues a read $r_\textit{4}$, and the read completes
-in one round, returning $t_{s \textit{2.4}}$ from $rmw_\textit{3}$ (Figure~\ref{fig:aqs-non-linearizable}.8). 
+Process $p_\textit{4}$ now issues a read $\rho_\textit{4}$, and the read completes
+in one round, returning $ts=(2, 4)$ from $rmw_\textit{3}$ (Figure~\ref{fig:aqs-non-linearizable}.8). 
 
 There is no legal total order for this execution because $rmw_\textit{3}$ must follow 
 $w_\textit{1}$ with no writes in between because $rmw_\textit{3}$ picks $base\_state$ = 
-$\langle w_\textit{1},t_{s{\textit{1.1}}}  \rangle$. Thus, $rmw_\textit{3}$ must 
-be ordered before $w_\textit{2}$. We also must have $r_\textit{4}$ ordered after 
+$\langle w_\textit{1},ts=(1, 1) \rangle$. Thus, $rmw_\textit{3}$ must 
+be ordered before $w_\textit{2}$. We also must have $\rho_\textit{4}$ ordered after 
 both $rmw_\textit{3}$ and and $w_\textit{2}$ because it begins in real time after 
-both operations have finished. The read $r_\textit{4}$ sees $rmw_\textit{3}$, so 
+both operations have finished. The read $\rho_\textit{4}$ sees $rmw_\textit{3}$, so 
 $rmw_\textit{3}$ must be ordered after $w_\textit{2}$. Thus, there is no legal 
 total order of operations and linearizability is not satisfied.

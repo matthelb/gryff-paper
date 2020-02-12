@@ -79,7 +79,7 @@ update belongs immediately below their base update.
 \end{figure}
 
 Consider the previous example from Figure~\ref{fig:rmw-order} and assume that
-$w_1$ is assigned \timestamp{} $\mts_{w_1} = (1,1,0)$ by $c_1$. Then, since
+$w_1$ is assigned \timestamp{} $\mts_{w_1} = (1,1,0)$ by $p_1$. Then, since
 $\mathit{rmw}$ reads $w_1$, it will be assigned \timestamp{}
 $\mts_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
 \timestamp{}s, there does not exist a \timestamp{} $\mts$ such that $\mts_{w_1} <
