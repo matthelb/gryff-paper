@@ -18,7 +18,7 @@ geo-replicated, large-scale web applications, we ask:
 We find that, for workloads with moderate contention, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
 latency. This tradeoff allows \sys{} to reduce service-level
-p50 latency to $\unsim60\%$ of EPaxos for large scale internet applications
+p50 latency to $\unsim60\%$ of EPaxos for large scale web applications
 whose requests fan-out into many storage-level requests. \sys{} and EPaxos each achieve
 a slightly higher maximum throughput than MultiPaxos due to
 their leaderless structure.
@@ -113,7 +113,7 @@ For three replica latency experiments, we emulate replicas in California (CA), V
 and Ireland (IR). In five replica latency experiments, we add replicas in Oregon (OR) and
 Japan (JP). In all experiments, we place the MultiPaxos leader in CA.
 
-We emulate wide-area network latencies using Linux's Traffic Control (\texttt{tc}) to add delays
+We emulate wide-area network latencies using Linux's Traffic Control (tc) to add delays
 to outgoing packets on all nodes. Table~\ref{tab:latencies} shows the configured round-trip
 times between nodes in different regions. We choose these numbers because they are
 the typical round trip times between the corresponding Amazon EC2 availability regions.
@@ -420,8 +420,9 @@ replicas in the intersections of their fast quorums in different orders.
 \sys{} achieves 2 RTT rmws when there are no conflicts and 3 RTT when there
 are. While \sys{} must still block the execution of rmws until all dependencies
 have been received and executed, \sys{} experiences significantly less blocking
-than EPaxos. This is because writes do not need to be recorded as dependencies
-in \sys{}'s rmw protocol, but need to do so in EPaxos.
+than EPaxos.
+This is because EPaxos needs to have dependencies on writes, but
+\sys{}'s rmw protocol does not.
 %Figures~\ref{fig:read-write-rmw-rmws}
 %and~\ref{fig:read-write-rmw-rmws-5-repl} demonstrate how clients in each
 %region experience higher latency with \sys{}-Lin and \sys{}-RS than with MultiPaxos.
@@ -458,7 +459,8 @@ than leader-based protocols.
 \paragraph{\sys{} Scales Better.}
 We run the same workload with $n=5$ and show the results in Figure~\ref{fig:tput-lat-repl-5} in
 Appendix~\ref{appendix:additional-experiments}. \sys{}'s maximum throughput is
-higher than EPaxos with more than three replicas because EPaxos can no longer
+higher than EPaxos %with more than three replicas
+because EPaxos can no longer
 always commit on the fast path. Each operation that commits on the slow path on
 EPaxos requires an additional quorum of messages and replies, which causes the
 system to more quickly saturate.
@@ -505,20 +507,21 @@ increments of $15$. Figure~\ref{fig:tail-at-scale-repl-3} summarizes the results
 
 \paragraph{Fast Reads Improve Median End-to-end Latency.} \sys{}'s median latency is lower than that of
 EPaxos and MultiPaxos when fewer than half of the tail at scale requests are expected to contain a write or
-rmw operation. Even when each tail at scale request ($m=105$) is expected to have at least one write
-operation, \sys{}'s median latency is lower because MultiPaxos'
-median client is not co-located with the leader and EPaxos' median latency is influenced
-by the execution delays for reads. Compared to EPaxos' p50 latency, \sys{}'s is up to $57\,$ms lower
+rmw operation.
+%Even when each tail at scale request ($m=105$) is expected to have at least one write
+%operation, \sys{}'s median latency is lower because MultiPaxos'
+%median client is not co-located with the leader and EPaxos' median latency is influenced
+%by the execution delays for reads.
+Compared to EPaxos' p50 latency, \sys{}'s is up to $57\,$ms lower
 for $n=3$.
 
 \paragraph{Five Replica Tail-at-scale.} We run the same workload with $n=5$ and
 show the results in Figure~\ref{fig:tail-at-scale-repl-5} in Appendix~\ref{appendix:additional-experiments}.
-All three protocols follow trends similar to the $n=3$ case. However, \sys{}
+All protocols follow trends similar to the $n=3$ case. However, \sys{}
 cannot always complete reads in 1 RTT, so the longer tail of the read latency
 distribution causes the median latency of these tail at scale requests to
 increase at a smaller number of sub-requests. Similarly, EPaxos can no longer
-always commit in 1 RTT, so its tail latency is determined by 2 RTT in addition
-to the the delay introduced by blocking for dependencies.
+always commit in 1 RTT, so its tail latency is 2 RTTs plus the delay from blocking for dependencies.
 
 
 %% SAVE SPACE

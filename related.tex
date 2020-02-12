@@ -4,7 +4,7 @@ We review related work in geo-replicated storage systems and combining consensus
 shared registers.
 
 \paragraph{EPaxos.} EPaxos~\cite{epaxos:sosp:2013} is the state-of-the-art for linearizable
-replication in geo-replicated settings. Our evaluation demonstrates that EPaxos
+replication in geo-replicated settings. Our evaluation shows that EPaxos
 dominates \sys{} for blind write latency. On the other hand, \sys{}
 dominates EPaxos for read latency and its rmw latency ranges from higher to lower
 as the contention in the workload increases. This tradeoff is possible because \sys{}
