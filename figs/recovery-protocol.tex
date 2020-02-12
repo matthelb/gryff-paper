@@ -1,12 +1,12 @@
 \begin{algorithm}[t]
   \input{figs/epaxos-recovery}
-  \caption{EPaxos recovery protocol.}
+  \caption{Recovery coordinator protocol for rmws.}
   \label{alg:recovery-protocol}
 \end{algorithm}
 \begin{algorithm}[t]
   \When{replica $r \in R$ receives a message $m$ from $x \in R$}{
     \input{figs/epaxos-prepare}
   }
-  \caption{EPaxos replica recovery protocol.}
-  \label{alg:ecovery-replica-protocol}
+  \caption{Recovery replica protocol for rmws.}
+  \label{alg:recovery-replica-protocol}
 \end{algorithm}

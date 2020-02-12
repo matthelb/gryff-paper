@@ -2,3 +2,11 @@
 \label{appendix:recovery}
 
 \input{figs/recovery-protocol}
+
+Algorithm~\ref{alg:recovery-replica-protocol} shows the modifications to the basic
+EPaxos recovery protocol. Note that the only change is that the $\mathit{base}$
+attribute is recovered along with the $\mathit{deps}$ and $\mathit{seq}$ attributes.
+To support optimized EPaxos, similar changes must be made to the optimized recovery
+protocol. We refer the reader to the optimized recovery protocol description in the
+EPaxos technical report~\cite{epaxosproof:techreport:2013} and our implementation
+of \sys{}~\cite{gryff:github:2020} for more details.

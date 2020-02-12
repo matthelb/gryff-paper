@@ -1,29 +1,32 @@
-\When{replica $r \in R$ knows of potentially failed replica $c \in R$}{
-ballot number $\gets \textit{epoch}.(b+1).r$\;
-\textbf{send} $\textit{Prepare}(\textit{epoch}.b.r,c.i)$ to all $r \in R$\;
-\textbf{wait} to receive replies from all $r \in Q$ where $Q \in \mathcal{Q}$\;
-$\mathcal{R} \gets$ set of replies w\/ highest ballot number\;
+\DontPrintSemicolon
+\When{replica $r \in R$ suspects replica $c \in R$ failed while committing instance $j$}{
+$\mathit{ballot} \gets (\textit{epoch},(b+1),\mathit{id}_r)$\;
+\textbf{send} $\textit{Prepare}(\mathit{ballot},\mathit{id}_c,j)$ to all $r \in R$\;
+\textbf{wait} to receive $\textit{PrepareOK}(\mathit{cmd}_r,\mathit{seq}_r,\mathit{deps}_r,\mathit{base}_r,\mathit{status}_r,\mathit{ballot}_r)$ from all $r \in Q \in \mathcal{Q}$\;
+$\mathcal{R} \gets \{(\mathit{cmd}_r,\mathit{seq}_r,\mathit{deps}_r,\mathit{base}_r,\mathit{status}_r)~|~\forall r' \in Q \ldotp \mathit{ballot}_r \geq \mathit{ballot}_{r'}\}$\;
 \If{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
     $\hl{$\mathit{base}$}$, \textbf{committed}) \in \mathcal{R}$}{
   \textbf{run} \textbf{Commit Phase} for $(\mathit{cmd},\mathit{seq},\mathit{deps},
-    $\hl{$\mathit{base}$}$)$ at $c.i$\;
+    $\hl{$\mathit{base}$}$)$ at $(\mathit{id}_c,j)$\;
 }
 \ElseIf{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
     $\hl{$\mathit{base}$}$, \textbf{accepted}) \in \mathcal{R}$}{
   \textbf{run} \textbf{Accept Phase} for $(\mathit{cmd},\mathit{seq}, \mathit{deps},
-    $\hl{$\mathit{base}$}$)$ at $c.i$\;
+    $\hl{$\mathit{base}$}$)$ at $(\mathit{id}_c,j$\;
 }
-\ElseIf{$\forall r_1,r_2 \in Q \setminus \{c\}: \mathit{seq}_{r_1}' = \mathit{seq}_{r_2}' \land
-    \mathit{deps}_{r_1}' = \mathit{deps}_{r_2}' \land
-    $\hl{$\mathit{base}_{r_1}' = \mathit{base}_{r_2}'$}}{
-  \textbf{run} \textbf{Accept Phase} for $(\mathit{cmd},\mathit{seq}, \mathit{deps},
-    $\hl{$\mathit{base}$}$)$ at $c.i$\;
+\ElseIf{$\exists S \subseteq R :$
+  $(\mathit{cmd}_c,\mathit{seq}_c,\mathit{deps}_c,\mathit{base}_c,\mathit{status}_c) \notin S) \land$
+  $(|S| \geq \lfloor \frac{n}{2} \rfloor) \land$ \hspace{10ex}
+  $(\forall \textit{reply}_1,\textit{reply}_2 \in S \ldotp
+  \textit{reply}_1 = \textit{reply}_2 \land \textit{reply}_1.\textit{status} = \textbf{pre-accepted})$}{
+  \textbf{run} \textbf{Accept Phase} for $(\mathit{cmd}_r,\mathit{seq}_r, \mathit{deps}_r,
+    $\hl{$\mathit{base}_r$}$) \in S$ at $(\mathit{id}_c,j)$\;
 }
 \ElseIf{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
     $\hl{$\mathit{base}$}$, \textbf{pre-accepted}) \in \mathcal{R}$}{
-  \textbf{run} \textbf{PreAccept Phase} for $\mathit{cmd}$ at $c.i$, avoid fast path\;
+  \textbf{run} \textbf{PreAccept Phase} for $\mathit{cmd}$ at $(\mathit{id}_c,j)$, avoid fast path\;
 }
 \Else {
-  \textbf{run} \textbf{PreAccept Phase} for \textit{no-op} at $c.i$, avoid fast path\;
+  \textbf{run} \textbf{PreAccept Phase} for $\textit{no-op}$ at $(\mathit{id}_c,j)$, avoid fast path\;
 }
 }

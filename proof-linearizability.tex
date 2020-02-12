@@ -1,7 +1,7 @@
 \section{Proof of Linearizability}
 \label{appendix:linearizability}
 
-A \emph{consistency condition} is specified by a particular set of schedules.
+\paragraph{More Defintions.} A \emph{consistency condition} is specified by a particular set of schedules.
 Linearizability~\cite{linearizability:toplas:1990} is a strong consistency
 condition that reduces the complexity of building correct applications.
 
@@ -12,9 +12,9 @@ condition that reduces the complexity of building correct applications.
   \ops{h} \ldotp op_1 <_h op_2 \implies op_1 <_\tau op_2$.
 \end{definition}
 
-A property $P$ of a system is said to be \emph{local} if the system as a whole
-satisfies $P$ whenever each individual object satisfies $P$. Linearizability is
-a local property~\cite{linearizability:toplas:1990}.
+%A property $P$ of a system is said to be \emph{local} if the system as a whole
+%satisfies $P$ whenever each individual object satisfies $P$. Linearizability is
+%a local property~\cite{linearizability:toplas:1990}.
 
 Given a particular consistency condition, we are interested in whether a system
 enforces the condition for all possible partial executions.
@@ -30,7 +30,7 @@ $h$ produced by the distributed algorithm specified in
 Algorithms~\ref{alg:read-write-coordinator-protocol},
 \ref{alg:read-write-replica-protocol}, \ref{alg:rmw-coordinator-protocol},
 and~\ref{alg:rmw-replica-protocol} in the main body of the paper and
-Algorithm~\ref{alg:rmw-recovery-protocol} in this Appendix. 
+Algorithm~\ref{alg:rmw-recovery-protocol} in this appendix. 
 
 The \emph{coordinator} of a read or write is the invoking process.
 For rmws, the coordinator is the replica that notifies the invoking process its
@@ -58,9 +58,11 @@ value to the shared object.
   \end{itemize}
 \end{definition}
 
-To prove that the read, write, and rmw protocols in \sys{} implement a shared
-object with linearizability, we abstract the implementation details of the rmw
-protocol into the following four sufficient properties:
+\paragraph{Structure.}
+We abstract the implementation details of the rmw protocol into four sufficient
+properties. The proofs of the subsequent lemmas and theorem assume that the rmw protocol provides these
+properties. At the end of this subsection, we prove that \sys{}'s rmw protocol
+satisfies these properties.
 
 \begin{property}{(Freshness)}
   \label{prop:freshness}
@@ -91,12 +93,14 @@ protocol into the following four sufficient properties:
   observes.
 \end{property}
 
-Such an abstraction leads us to believe that \timestamp{}s can be used to
-safely implement \sys{} with consensus protocols other than EPaxos. We first
-prove that a system providing these properties in conjunction with \sys{}'s
-read and write protocols provides linearizability. We then prove that \sys{}'s
-rmw protocol, which modifies EPaxos to achieve good performance in wide-area
-networks, provides these properties.
+The linearizability proof follows a linear structure. We first prove that
+the \timestamp{}s assigned to each operation respect the real time order of $h$ in
+Lemmas~\ref{lemma:apply}-\ref{lemma:read-tag}. These proofs leverage the quorum
+intersection property. Then, we prove that a partial order on operations induced by
+their \timestamp{}s respects both the real time order of $h$ and the legality
+condition for shared objects in Lemmas~\ref{lemma:rt-ww-constraint}-\ref{lemma:legal}.
+Finally, we connect these lemmas in Theorem~\ref{thm:linearizability} to show that
+a total order based on this partial order satisfies linearizability.
 
 \begin{lemma}
   \label{lemma:apply}
@@ -665,28 +669,30 @@ between the updates that the reads observe and subsequent updates.
   The system implements a shared object with linearizability.
   \begin{lamportproof}
     Consider a partial execution $e$ with history $h$. Let $h'$ be $h$ with a
-    response for each pending operation in $\updates{h}$appended to $h$.
-    \step{3}{Let $\tau$ be a topological sort of $\po$ on
-      $\ops{\textit{complete}(h')}$.}
-    \step{30}{Let $\mathit{op}_1$ and $\mathit{op}_2$ be operations in $\ops{h}$.}
-    \step{5}{\case{$\mathit{op}_1,\mathit{op}_2 \in \updates{h}$.}}
+    response for each pending operation in $\updates{h}$ appended to $h$. Let
+    $h'' = \textit{complete}(h')$.
+    \step{30}{Let $\mathit{op}_1$ and $\mathit{op}_2$ be operations in $\ops{h''}$. We prove
+      that $\mathit{op}_1 <_h \mathit{op}_2 \implies \mathit{op}_1 \po \mathit{op}_2$.}
+    \step{5}{\case{$\mathit{op}_1,\mathit{op}_2 \in \updates{h''}$.}}
       \begin{structproof}
         \pf\ By Lemma~\ref{lemma:rt-ww-constraint}.
       \end{structproof}
-    \step{6}{\case{$\mathit{op}_1 \in \updates{h}$ and $\mathit{op}_2 \in
-        \reads{h}$.}}
+    \step{6}{\case{$\mathit{op}_1 \in \updates{h''}$ and $\mathit{op}_2 \in
+        \reads{h''}$.}}
       \begin{structproof}
         \pf\ By Lemma~\ref{lemma:rt-wr-constraint}.
       \end{structproof}
-    \step{7}{\case{$\mathit{op}_1 \in \reads{h}$ and $\mathit{op}_2 \in
-        \updates{h}$.}}
+    \step{7}{\case{$\mathit{op}_1 \in \reads{h''}$ and $\mathit{op}_2 \in
+        \updates{h''}$.}}
       \begin{structproof}
         \pf\ By Lemma~\ref{lemma:rt-rw-constraint}.
       \end{structproof}
-    \step{8}{\case{$\mathit{op}_1,\mathit{op}_2 \in \reads{h}$.}}
+    \step{8}{\case{$\mathit{op}_1,\mathit{op}_2 \in \reads{h''}$.}}
       \begin{structproof}
         \pf\ By Lemma~\ref{lemma:rt-rr-constraint}.
       \end{structproof}
+    \step{3}{Let $\tau$ be a topological sort of $\po$ on
+      $\ops{h''}$.}
     \step{4}{$\tau$ is a legal total order on $\ops{\textit{complete}(h')}$.}
       \begin{structproof}
         \pf\ By \stepref{3} and Lemma~\ref{lemma:legal}.
