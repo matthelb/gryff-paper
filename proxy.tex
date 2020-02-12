@@ -1,5 +1,5 @@
-\section{Optimizations}
-\label{sec:proxy}
+%\section{Optimizations}
+%\label{sec:proxy}
 The base \sys{} protocols, as described in the previous section, provide reads
 with 1 RTT latency when there are no concurrent updates and at most
 2 RTT latency, writes with 2 RTT latency, and rmws with 2 RTT latency when there
@@ -11,13 +11,17 @@ This section describes an optimization that improves read latency.
 
 \wlcr{Need to say failure-free execution for rmws...}
 
-\subsection{Proxying Reads}
+\section{Proxying Reads}
+\label{sec:proxy}
 \label{subsec:proxy-reads}
+The base \sys{} read protocol, as described in the previous section, provides reads
+with a single round-trip time latency from the coordinator to the nearest quorum
+including itself (1 RTT) when there are no concurrent updates. Otherwise, reads
+have at most 2 RTT latency. We discuss how read latency can be further improved in deployments
+across wide-area networks.
 
-In our geo-replicated setting, the fact that client processes are co-located
-with a single replica opens a performance opportunity for reads, which are
-typically coordinated by the invoking client process. Because the round-trip
-time to the replica that is co-located with a client is negligible relative to
+Because the round-trip
+time to the replica that is co-located with a client process is negligible relative to
 the inter-replica latency, replicas can coordinate reads for their co-located
 clients and utilize their local state in the read coordinator protocol to
 terminate after 1 RTT more often. When using this optimization, we say that
@@ -80,7 +84,11 @@ modifications ensure that reads coordinated by a proxy $r$
 only take 2 RTT during normal operation when there is a concurrent update that
 arrives at the
 $f$ nearest replicas to $r$ in an order that interleaves
-with the $\textit{Read1}$ messages from $r$.
+with the \textit{Read1} messages from $r$.
+Algorithm~\ref{alg:read-proxy-protocol} in Appendix~\ref{appendix:correctness}
+describes the read proxy changes to base \sys{} in pseudocode. Appendix~\ref{appendix:correctness}
+also contains a brief argument for why the read proxy optimization maintains
+the correctness of base \sys{}.
 
 \paragraph{Always fast reads when $\mathbf{\textit{n}=3}$.} This optimization increases the
 likelihood that a read completes in 1 RTT because the proxy replica is privy to
