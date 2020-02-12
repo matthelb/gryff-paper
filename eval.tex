@@ -175,7 +175,7 @@ are highly skewed if and only if their conflict percentage is high.
     \label{fig:read-write-high-conflict}
   \end{subfigure}
   \caption{\sys{}'s reads always complete in 1 RTT when $n=3$. 99th percentile read
-  latency is between $0\,$ms and $118\,$ms lower than EPaxos and $136\,$ms lower
+  latency is between $0\,$ms and $115\,$ms lower than EPaxos and $134\,$ms lower
   than MultiPaxos.}
   \label{fig:varying-conflicts}
 \end{figure*}
@@ -191,8 +191,8 @@ are highly skewed if and only if their conflict percentage is high.
     \caption{Write operations.}
     \label{fig:varying-write-writes}
   \end{subfigure}
-  \caption{\sys{} improves p99 read latency between $2\,$ms and $45\,$ms relative to
-    EPaxos and $136\,$ms relative to MultiPaxos for varying write percentages.
+  \caption{\sys{} reduces p99 read latency between $1\,$ms and $44\,$ms relative to
+    EPaxos and $134\,$ms relative to MultiPaxos for varying write percentages.
     EPaxos' p99 write latency is $89\,$ms lower than \sys{}'s p99 write latency
     regardless of write percentage and conflicts.}
   \label{fig:varying-write}
@@ -303,7 +303,7 @@ results for $n=3$ replicas.
 \end{figure*}
 
 \paragraph{\sys{} and MultiPaxos unaffected.} The write percentage does
-not affect \sys{}'s write latency because its shared register protocol arbitrarily orders
+not affect \sys{}'s write latency because its write protocol arbitrarily orders
 concurrent writes. Similarly, MultiPaxos
 commits writes through the same path regardless of conflicting operations.
 % CUT FOR SPACE
@@ -329,12 +329,13 @@ EPaxos when $n=3$. EPaxos dominates \sys{} and MultiPaxos for p99
 write latency.
 
 \paragraph{Five replica varying write ratio.}
-We run the same workload with $n=5$, but omit the resulting graph due to space constraints.
+We run the same workload with $n=5$ and show the results in Figure~\ref{fig:varying-write-5-repl} in
+Appendix~\ref{appendix:additional-experiments}.
 \sys{} can no longer always complete reads in 1 RTT, but due to the low conflict
 percentage, still achieves a p99 read latency of 1 RTT regardless of write
 percentage. EPaxos can no longer always commit in 1 RTT. This especially
 impacts EPaxos' p99 write latency, which becomes approximately the same as
-\sys{} ($288\,$ms).
+\sys{} ($290\,$ms).
 
 % CUT FOR SPACE
 %For $n=3$, \sys{} improves p99 read latency between $2\,$ms and $45\,$ms relative to
@@ -345,6 +346,26 @@ impacts EPaxos' p99 write latency, which becomes approximately the same as
 
 \subsection{Read/Write/RMW Latency}
 \label{sec:read-write-rmw}
+
+\begin{figure*}[!t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Reads.}
+    \label{fig:read-write-rmw-reads-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Writes.}
+    \label{fig:read-write-rmw-writes-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{RMWs.}
+    \label{fig:read-write-rmw-rmws-5-repl}
+  \end{subfigure}
+  \caption{\sys{} trades off worse write latency for better read and rmw latency relative to EPaxos when $n=5$.}
+  \label{fig:read-write-rmw-5-repl}
+\end{figure*}
 
 We also quantify the latency distributions of write and rmws in \sys{} relative
 to that of the baselines. For these experiments, we use a variant of the YCSB-A workload
@@ -361,8 +382,7 @@ shows the same for $n=5$.
 \paragraph{1 RTT reads for \sys{}.} For $n>3$, \sys{}
 often completes reads in 1 RTT, but sometimes takes 2 RTT.
 Figure~\ref{fig:read-write-rmw-reads-5-repl}
-demonstrates this behavior above the 93rd percentile, where reads
-from clients in each region complete after 2 RTT.
+demonstrates this behavior as the tail surpasses the 1 RTT latency for any region.
 
 \paragraph{EPaxos writes are fast, reads are slower.} EPaxos dominates \sys{} and MultiPaxos
 for write latency because it always commits in a single round trip for $n=3$ (Figure~\ref{fig:read-write-rmw-writes}) and
@@ -420,7 +440,7 @@ higher than EPaxos.
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
-  \caption{\sys{}'s throughput at saturation is within $XX\%$ of EPaxos and is
+  \caption{\sys{}'s throughput at saturation is within $5\%$ of EPaxos and is
     higher than MultiPaxos.}
     \label{fig:tput-lat-repl-3}
 \end{figure}
@@ -428,8 +448,8 @@ higher than EPaxos.
 We measure median latency at varying levels of load in a local-area cluster. Again,
 we use the variant of YCSB-A with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with
 25\% conflicts. Figure~\ref{fig:tput-lat-repl-3} shows the results for $n=3$.
-We find that \sys{}'s throughput at saturation is about 9900 ops/s, within $XX\%$
-of EPaxos. This is also about 2000 ops/s higher than the maximum throughput of
+We find that \sys{}'s throughput at saturation is about 10,150 ops/s, within $5\%$
+of EPaxos. This is also about 2,450 ops/s higher than the maximum throughput of
 MultiPaxos. Like EPaxos, \sys{} does not require a single replica to be involved
 in the execution of every operation, so it achieves better scalability and load-balancing
 than leader-based protocols.
@@ -440,14 +460,16 @@ than leader-based protocols.
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.7\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
-  \caption{\sys{} improves end-to-end p50 latency when the expected tail-at-scale
+  \caption{\sys{} improves service-level p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
 \end{figure}
 
-Our benchmarks show that \sys{} improves read amd rmw latency relative to our
-baselines, but trades off write latency for some workloads.
-To understand how this tradeoff affects the performance of
+Our primary experiments show that \sys{} improves read latency relative to our
+baselines. However, p50 write and p50 rmw latency are lower in EPaxos for $n=3$.
+For other parts of the distributions and for MultiPaxos, the latency tradeoff is
+not comparable. To understand how these tradeoffs with EPaxos and MultiPaxos
+affect the performance of
 large scale web applications whose structure resembles the common structure
 discussed in Section~\ref{sec:varying-conflicts}, we ran experiments that emulate
 end-user requests.
@@ -477,16 +499,17 @@ EPaxos and MultiPaxos when fewer than half of the tail at scale requests are exp
 rmw operation. Even when each tail at scale request ($m=105$) is expected to have at least one write
 operation, \sys{}'s median latency is lower because MultiPaxos'
 median client is not co-located with the leader and EPaxos' median latency is influenced
-by the execution delays for reads. Compared to EPaxos' p50 latency, \sys{}'s is up to $59\,$ms lower
+by the execution delays for reads. Compared to EPaxos' p50 latency, \sys{}'s is up to $57\,$ms lower
 for $n=3$.
 
-%\paragraph{Five replica tail-at-scale.} We run the same workload with $n=5$, but omit
-%the resulting graph due to space constraints. All three protocols follow trends
-%similar to the $n=3$ case. However, \sys{}-Lin cannot always complete reads in
-%1 RTT, so the longer tail of the read latency distribution causes the median
-%latency of these tail at scale requests to increase at a smaller number of sub-requests.
-%Similarly, EPaxos can no longer always commit in 1 RTT, so its tail latency is
-%determined by 2 RTT in addition to the execution delay.
+\paragraph{Five replica tail-at-scale.} We run the same workload with $n=5$ and
+show the results in Figure~\ref{fig:tail-at-scale-repl-5} in Appendix~\ref{appendix:additional-experiments}.
+All three protocols follow trends similar to the $n=3$ case. However, \sys{}
+cannot always complete reads in 1 RTT, so the longer tail of the read latency
+distribution causes the median latency of these tail at scale requests to
+increase at a smaller number of sub-requests. Similarly, EPaxos can no longer
+always commit in 1 RTT, so its tail latency is determined by 2 RTT in addition
+to the the delay introduced by blocking for dependencies.
 
 
 %% SAVE SPACE

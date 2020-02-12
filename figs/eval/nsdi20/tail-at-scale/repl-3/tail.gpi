@@ -1,5 +1,7 @@
 set datafile separator ','
-set key bottom right
+set key above
+set key width -2
+set key samplen 2
 set border 3
 set xtics nomirror
 set ytics nomirror

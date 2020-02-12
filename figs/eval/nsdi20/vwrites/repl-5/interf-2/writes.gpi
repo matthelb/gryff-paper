@@ -1,5 +1,6 @@
 set datafile separator ','
 set key above
+set key samplen 2
 set border 3
 set xtics nomirror
 set ytics nomirror
