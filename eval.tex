@@ -19,8 +19,8 @@ We find that, for workloads with moderate contention, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
 latency. This tradeoff allows \sys{} to reduce service-level
 p50 latency to $\unsim60\%$ of EPaxos for large scale internet applications
-whose requests fan-out into many storage-level requests. \sys{} and EPaxos reach
-a similar maximum throughput: about $\unsim XX\%$ higher than MultiPaxos do to
+whose requests fan-out into many storage-level requests. \sys{} and EPaxos each achieve
+a slightly higher maximum throughput than MultiPaxos due to
 their leaderless structure.
 
 \wl{This should include some takeaway numbers for reviewers/readers to remember and include in their paper summaries/reviews.}
@@ -106,8 +106,8 @@ and \sys{}. We use the read proxy optimization for \sys{}.
 \label{tab:latencies}
 \end{figure}
 
-\paragraph{Testbed.} We run all of our experiments on the Emulab Testbed~\cite{emulab:osdi:2002}
-using \texttt{pc3000} hardware types for server and client nodes. These node
+\paragraph{Testbed.} We run  our experiments on the Emulab testbed~\cite{emulab:osdi:2002}
+using pc3000 nodes. These node
 types have 1 Dual-Core $3\,\textrm{GHz}$ CPU, $2\,\textrm{GB}$ RAM, and $1\,\textrm{Gbps}$ links to all other nodes.
 For three replica latency experiments, we emulate replicas in California (CA), Virginia (VA),
 and Ireland (IR). In five replica latency experiments, we add replicas in Oregon (OR) and
@@ -134,9 +134,13 @@ limitations at various levels in our stack. Clients perform operations in a clos
 results from the first 15 seconds and last 15 seconds to avoid artifacts from
 start-up and cool-down. The latency for an individual operation is measured as
 the time between when a client invokes the operation and when it is notified of
-the operation's completion. For experiments with wide-area latency, we start the
-latency axes near the minimum round-trip time between replicas because no linearizable
-protocol can achieve better.
+the operation's completion.
+
+%% For experiments with wide-area latency, we start the
+%% latency axes near the minimum round-trip time between replicas because no linearizable
+%% protocol can achieve better.
+
+
 %% SAVE SPACE
 %% In all of our CDF graphs, we show the normalized latency
 %% distribution by taking the minimum of the number of operations completed across
@@ -174,8 +178,8 @@ are highly skewed if and only if their conflict percentage is high.
     \caption{25\% conflicts.}
     \label{fig:read-write-high-conflict}
   \end{subfigure}
-  \caption{\sys{}'s reads always complete in 1 RTT when $n=3$. 99th percentile read
-  latency is between $0\,$ms and $115\,$ms lower than EPaxos and $134\,$ms lower
+  \caption{\sys{}'s reads always complete in 1 RTT when $\mathbf{\textit{n}=3}$. 99th percentile read
+  latency is between $\mathbf{0}\,$ms and $\mathbf{115}\,$ms lower than EPaxos and $\mathbf{134}\,$ms lower
   than MultiPaxos.}
   \label{fig:varying-conflicts}
 \end{figure*}
@@ -191,9 +195,9 @@ are highly skewed if and only if their conflict percentage is high.
     \caption{Write operations.}
     \label{fig:varying-write-writes}
   \end{subfigure}
-  \caption{\sys{} reduces p99 read latency between $1\,$ms and $44\,$ms relative to
-    EPaxos and $134\,$ms relative to MultiPaxos for varying write percentages.
-    EPaxos' p99 write latency is $89\,$ms lower than \sys{}'s p99 write latency
+  \caption{\sys{} reduces p99 read latency between $\mathbf{1}\,$ms and $\mathbf{44}\,$ms relative to
+    EPaxos and $\mathbf{134}\,$ms relative to MultiPaxos for varying write percentages.
+    EPaxos' p99 write latency is $\mathbf{89}\,$ms lower than \sys{}'s p99 write latency
     regardless of write percentage and conflicts.}
   \label{fig:varying-write}
 \end{figure}
@@ -228,9 +232,8 @@ reads in 1 RTT due to the read proxy optimization
 in each region receive responses to their read requests after 1 RTT
 to the nearest quorum regardless of conflict percentage.
 Clients in CA are closest to the
-replicas in CA and VA and vice versa for clients in VA. This results in about
-66\% of the reads completing in the round trip time between CA and VA ($72\,$ms).
-Clients in IR are closest to the replicas in IR and VA, so about 33\% of the
+replicas in CA and VA and vice versa for clients in VA. This results in 66\% of the reads completing in the round trip time between CA and VA ($72\,$ms).
+Clients in IR are closest to the replicas in IR and VA, so 33\% of the
 reads complete in the round trip time between IR and VA ($88\,$ms).
 
 \paragraph{Execution Dependencies Delay EPaxos.} EPaxos always commits in 1 RTT
@@ -268,8 +271,6 @@ with the leader, the latency is roughly 2 RTT.
 \sys{} improves 99th percentile read latency between $0\,$ms and $115\,$ms relative to
 EPaxos for low and high conflict percentages and $134\,$ms relative to MultiPaxos.
 
-\mbcr{should these summaries at the end of each subsection be converted to relative \%age?}
-
 \subsubsection{Varying Write Percentage}
 
 While \sys{}'s read tail latency is low for read-heavy workloads, we also
@@ -297,7 +298,7 @@ results for $n=3$ replicas.
     \caption{RMWs.}
     \label{fig:read-write-rmw-rmws}
   \end{subfigure}
-  \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $n=3$. MultiPaxos
+  \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $\mathbf{\textit{n}=3}$. MultiPaxos
   writes can be faster or slower than \sys{} depending on client location and geographic setup.}
   \label{fig:read-write-rmw}
 \end{figure*}
@@ -363,7 +364,7 @@ impacts EPaxos' p99 write latency, which becomes approximately the same as
     \caption{RMWs.}
     \label{fig:read-write-rmw-rmws-5-repl}
   \end{subfigure}
-  \caption{\sys{} trades off worse write latency for better read and rmw latency relative to EPaxos when $n=5$.}
+  \caption{\sys{} trades off worse write latency for better read and rmw latency relative to EPaxos when $\mathbf{\textit{n}=5}$.}
   \label{fig:read-write-rmw-5-repl}
 \end{figure*}
 
