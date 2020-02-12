@@ -1,7 +1,7 @@
 \section{Read Proxy Correctness}
 \label{appendix:read-proxy}
 
-\begin{algorithm}[t]
+\begin{algorithm}[ht]
   \input{figs/read-client-proxy}
   \When{replica $r \in R$ receives a message $m$ from $p \in P$}{
     \input{figs/read-recv-proxy}
@@ -9,7 +9,23 @@
   \caption{The modified read coordinator protocol and \textit{Read1} message
   handler for using the read proxy optimization.}
   \label{alg:read-proxy-protocol}
-\end{algorithm}[t]
+\end{algorithm}
 
-The read proxy optimization is correct.
+The pseudocode for the read proxy optimization described
+in Section~\ref{sec:proxy} is in Algorithm~\ref{alg:read-proxy-protocol}.
+We briefly argue that the optimization does not change the preceding correctness
+arguments.
 
+The optimization changes the definition of the coordinator of a read from the
+invoking process to the replica that notifies the invoking process of the result
+of the read. Neither the definition change nor the added logic for the optimization
+affect the proof of linearizability because the value that a read observes is
+still chosen to be the one associated with the maximum \timestamp{} on a quorum.
+Reads can be executed multiple times without affecting the state of the shared
+object, so it is safe for a client to timeout after a finite time $t$ and forward its read to another
+replica if it suspect the initial coordinator failed.
+
+The proof of wait-freedom for reads remains the same, but needs a small clarification
+in the proof of Step 2. Since at most $f$ replicas can fail, a client will eventually
+forward its read to a correct replica that will complete the read coordinator protocol.
+This will happen after at most $f \cdot t$ time, which is finite.

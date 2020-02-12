@@ -3,9 +3,8 @@
 
 We propose two optimizations in Section~\ref{sec:proxy}.
 
-\paragraph{Proxying Reads.} The read proxy optimization allows replicas to
-coordinate reads instead of the invoking processes. This changes the definition
-of the coordinator of read in Appendix~\ref{appendix:linearizability}, which
+
+which
 impacts the proofs to Lemmas ?, ?, ?, and ?. However, because reads to not
 modify the state of the shared object, it is safe for a process to re-issue
 its read to other replicas when it does not receive a response from the initial
