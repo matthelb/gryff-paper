@@ -1,18 +1,20 @@
+\nps\input{extra-eval.tex}
 \section{Proof of Correctness}
 \label{appendix:correctness}
-The proof of correctness for \sys{} is presented in three parts. First, we define
-our model and introduce definitions. Second, we describe the basic protocol,
-including the failure recovery path in full detail. Third, we prove safety and
-liveness properties for the basic protocol. Fourth, we describe the protocol
-including all optimizations and argue that the refined system maintains the
-desired properties.
+The proof of correctness for \sys{} is presented in five parts. First, we define
+our model and introduce definitions (\S\ref{appendix:preliminaries}). Second, we
+describe the remainder of the rmw protocol (\S\ref{appendix:recovery}). Third, we prove safety
+for the base protocol (\S\ref{appendix:linearizability}). Fourth, we prove
+liveness for the base protocol (\S\ref{appendix:wait-freedom}). Fifth,
+we argue that the read proxy optimization maintains the desired correctness
+properties (\S\ref{appendix:read-proxy}).
 {
 \let\section\subsection
 \let\subsection\subsubsection
 \nps\input{proof-prelim}
+\nps\input{proof-recovery}
 \nps\input{proof-linearizability}
 \nps\input{proof-wait-freedom}
+\nps\input{proof-read-proxy}
 }
-\nps\input{figs/recovery-protocol}
 \nps\input{aqs}
-\nps\input{extra-eval.tex}

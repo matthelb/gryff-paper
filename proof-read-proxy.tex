@@ -1,0 +1,14 @@
+\section{Read Proxy Correctness}
+\label{appendix:read-proxy}
+
+\begin{algorithm}[t]
+\input{figs/read-client-proxy}
+\When{replica $r \in R$ receives a message $m$ from $p \in P$}{
+\input{figs/read-recv-proxy}
+}
+  \caption{The modified read coordinator protocol and \textit{Read1} message
+  handler for using the read proxy optimization.}
+\end{algorithm}[t]
+
+The read proxy optimization is correct.
+
