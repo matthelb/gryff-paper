@@ -15,7 +15,7 @@ This section describes an optimization that improves read latency.
 \label{sec:proxy}
 \label{subsec:proxy-reads}
 The base \sys{} read protocol, as described in the previous section, provides reads
-with a single round-trip time latency from the coordinator to the nearest quorum
+with single round-trip time latency from the coordinator to the nearest quorum
 including itself (1 RTT) when there are no concurrent updates. Otherwise, reads
 have at most 2 RTT latency. We discuss how read latency can be further improved in deployments
 across wide-area networks.
@@ -61,8 +61,8 @@ the coordinating replica is a \emph{proxy} for the client process's read.
 $\textit{Read1}$ messages its current value $v$ and \timestamp{} $\mts$. Upon
 receiving a $\textit{Read1}$ message with this additional information, a
 replica applies the value and \timestamp{} before returning its current value
-and \timestamp{}. This has the effect of ensuring that every replica that
-receives the $\textit{Read1}$ messages will have a \timestamp{} (and the
+and \timestamp{}. This has the effect of ensuring every replica that
+receives the $\textit{Read1}$ messages will have a \timestamp{} (and
 associated value) at least as large as the \timestamp{} at the proxy when the
 read was invoked.
 
