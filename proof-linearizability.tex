@@ -35,7 +35,7 @@ Algorithms~\ref{alg:recovery-protocol} and~\ref{alg:recovery-replica-protocol} i
 The \emph{coordinator} of a read or write is the invoking process.
 For rmws, the coordinator is the replica that notifies the invoking process its
 rmws has been executed. We assume that each $u \in \updates{h}$ writes a unique
-value to the shared object.
+value.
 
 \begin{definition}
   \label{def:observes}
@@ -62,7 +62,7 @@ value to the shared object.
 We abstract the implementation details of the rmw protocol into four sufficient
 properties. The proofs of the subsequent lemmas and theorem assume that the rmw protocol provides these
 properties. At the end of this subsection, we prove that \sys{}'s rmw protocol
-satisfies these properties.
+does exactly this.
 
 \begin{property}{(Freshness)}
   \label{prop:freshness}
@@ -100,7 +100,7 @@ intersection property. Then, we prove that a partial order on operations induced
 their \timestamp{}s respects both the real time order of $h$ and the legality
 condition for shared objects in Lemmas~\ref{lemma:rt-ww-constraint}-\ref{lemma:legal}.
 Finally, we connect these lemmas in Theorem~\ref{thm:linearizability} to show that
-a total order based on this partial order satisfies linearizability.
+a total order of this partial order satisfies linearizability.
 
 \begin{lemma}
   \label{lemma:apply}
@@ -705,14 +705,14 @@ between the updates that the reads observe and subsequent updates.
   \end{lamportproof}
 \end{theorem}
 
-In order to prove that \sys{}'s rmw protocol provides the aforementioned
-Properties, we rely on the correctness of
+\paragraph{RMW Properties.} In order to prove that \sys{}'s rmw protocol provides the aforementioned
+properties, we rely on the correctness of
 EPaxos~\cite{epaxosproof:techreport:2013}. Because replicas act as coordinators
-for rmws invoked by other processes, the failure of a replica during a rmw before
+for a rmw invoked by other processes, the failure of a replica during a rmw before
 the invoking process learns of the result may cause the invoking process to
 submit its rmw to another replica. Replicas must be able to recognize duplicates,
-only execute the rmw once, and store the result until the invoking processes
-generates a response event
+only execute the rmw once, and store the result until the invoking process
+generates a response event.
 
 This issue affects all protocols that rely on a subset of processes to
 coordinate the execution of operations on behalf of other processes. In \sys{},
@@ -720,13 +720,17 @@ if a process learns that a pending rmw has been executed by at least one
 replica, it must ensure that a quorum have executed the rmw before completing
 it. A replica can ensure this by sending \textit{Commit} messages with the
 appropriate attributes to all replicas. Replicas that receive \textit{Commit}
-messages for rmws they have already executed can immediately reply with
+messages for a rmw they have already executed can immediately reply with
 an \textit{Executed} message. For brevity, we omit the duplicate execution
 check for a replica receiving a rmw in
 Algorithm~\ref{alg:rmw-coordinator-protocol} and assume that if a replica has
 already executed a rmw, it will skip to Line~\ref{lst:line:send-commit} of
 Algorithm~\ref{alg:rmw-coordinator-protocol}.
 
+We assume the use of the majority quorum system $\mathcal{Q}_\textit{maj}$ such
+that $\forall Q \in \mathcal{Q}_\textit{maj} \ldotp |Q| = \lfloor \frac{n}{2} \rfloor + 1$.
+This assumption implies each quorum is a subset of a fast quorum and equivalent
+to a slow quorum in canonical EPaxos.
 
 \begin{definition}
   A command $\gamma$ is \emph{committed} at a replica $r \in R$ if the
@@ -755,15 +759,16 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
           \end{structproof}
         \step{1c}{\case{$\mathit{rmw}$ commits with optimized EPaxos.}}
           \begin{structproof}
-            There are two sub-cases, as in Theorem 7 of the EPaxos technical report.
+            There are two sub-cases:
             \step{1ca}{\case{$\mathit{rmw}$ commits without running the recovery procedure.}}
               \begin{structproof}
                 \pf\ By \stepref{1b} and that a fast quorum in optimized EPaxos is larger
-                  than a majority quorum.
+                  than a majority quorum because this case reduces to \stepref{1b} with
+                  the fast quorum size reduced from $n - 1$.
               \end{structproof}
             \step{1cb}{\case{$\mathit{rmw}$ commits through the optimized recovery procedure.}}
               \begin{structproof}
-                \step{1cba}{\case{$\mathit{rmw}$ before step 7 of the optimized recovery procedure, or after exiting
+                \step{1cba}{\case{$\mathit{rmw}$ commits before step 7 of the optimized recovery procedure, or after exiting
                   one of the Else branches in step 7.}}
                   \begin{structproof}
                     \pf\ By Step 2.1 of Theorem 7 of the EPaxos technical report, which states that $\mathit{rmw}$ must have been
@@ -798,18 +803,8 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
       \begin{structproof}
         \step{40}{$\mathit{rmw}$ committed after the PreAccept Phase or the Accept
           Phase. Note that the basic recovery procedure and optimized recovery procedure
-          always exit by running the PreAccept or Accept phase.}
-          \begin{structproof}
-            \pf\ By the fact that a replica only sets the status of an instance
-              to \textbf{committed} if it receives a \textit{Commit} message
-              (Line~\ref{lst:line:instance-committed} of
-              Algorithm~\ref{alg:rmw-replica-protocol}) and
-              the fact that a \textit{Commit} message can only be sent after the
-              PreAccept phase (Line~\ref{lst:line:preaccept-commit} of
-              Algorithm~\ref{alg:rmw-coordinator-protocol}) or after the Accept
-              Phase (Line~\ref{lst:line:send-commit} of
-              Algorithm~\ref{alg:rmw-coordinator-protocol}).
-          \end{structproof}
+          always exit by running the PreAccept, Accept, or Commit phase. Each of these
+          is reducible to comitting after the PreAccept phase or Accept phase.}
         \step{4a}{\case{$\mathit{rmw}$ committed after the PreAccept Phase
           (Line~\ref{lst:line:preaccept-commit} of
           Algorithm~\ref{alg:rmw-coordinator-protocol}).}}
@@ -922,7 +917,7 @@ Algorithm~\ref{alg:rmw-coordinator-protocol}.
               $\mathit{rmw}_b$. Let this sequence be $\mathit{rmw}_a =
               \mathit{rmw}_1, ..., \mathit{rmw}_k = \mathit{rmw}_b$.}
               \begin{structproof}
-                \pf\ By Theorem 4 from the EPaxos technical report.
+                \pf\ By Theorem 4 and Theorem 7 from the EPaxos technical report.
               \end{structproof}
             \step{2ab}{Proof by induction on the sequence $\mathit{rmw}_1, ...,
               \mathit{rmw}_k$.}

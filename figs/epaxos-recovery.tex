@@ -2,8 +2,9 @@
 \When{replica $r \in R$ suspects replica $c \in R$ failed while committing instance $j$}{
 $\mathit{ballot} \gets (\textit{epoch},(b+1),\mathit{id}_r)$\;
 \textbf{send} $\textit{Prepare}(\mathit{ballot},\mathit{id}_c,j)$ to all $r \in R$\;
-\textbf{wait} to receive $\textit{PrepareOK}(\mathit{cmd}_r,\mathit{seq}_r,\mathit{deps}_r,\mathit{base}_r,\mathit{status}_r,\mathit{ballot}_r)$ from all $r \in Q \in \mathcal{Q}$\;
-$\mathcal{R} \gets \{(\mathit{cmd}_r,\mathit{seq}_r,\mathit{deps}_r,\mathit{base}_r,\mathit{status}_r)~|~\forall r' \in Q \ldotp \mathit{ballot}_r \geq \mathit{ballot}_{r'}\}$\;
+\textbf{wait} to receive $\textit{PrepareOK}(\mathit{cmd}_r,\mathit{seq}_r,\mathit{deps}_r,$\hl{$\mathit{base}_r$}$,\mathit{status}_r,\mathit{ballot}_r)$ from all $r \in Q \in \mathcal{Q}$\;
+$\mathcal{R} \gets \{(\mathit{cmd}_r,\mathit{seq}_r,\mathit{deps}_r,$\hl{$\mathit{base}_r$}$,\mathit{status}_r)~|~\forall r' \in
+  Q : \mathit{ballot}_r \geq \mathit{ballot}_{r'}\}$\;
 \If{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
     $\hl{$\mathit{base}$}$, \textbf{committed}) \in \mathcal{R}$}{
   \textbf{run} \textbf{Commit Phase} for $(\mathit{cmd},\mathit{seq},\mathit{deps},
@@ -12,9 +13,9 @@ $\mathcal{R} \gets \{(\mathit{cmd}_r,\mathit{seq}_r,\mathit{deps}_r,\mathit{base
 \ElseIf{$(\mathit{cmd},\mathit{seq}, \mathit{deps},
     $\hl{$\mathit{base}$}$, \textbf{accepted}) \in \mathcal{R}$}{
   \textbf{run} \textbf{Accept Phase} for $(\mathit{cmd},\mathit{seq}, \mathit{deps},
-    $\hl{$\mathit{base}$}$)$ at $(\mathit{id}_c,j$\;
+    $\hl{$\mathit{base}$}$)$ at $(\mathit{id}_c,j)$\;
 }
-\ElseIf{$\exists S \subseteq R :$
+\ElseIf{$\exists S \subseteq \mathcal{R} :$
   $(\mathit{cmd}_c,\mathit{seq}_c,\mathit{deps}_c,\mathit{base}_c,\mathit{status}_c) \notin S) \land$
   $(|S| \geq \lfloor \frac{n}{2} \rfloor) \land$ \hspace{20ex}
   $(\forall \textit{reply}_1,\textit{reply}_2 \in S \ldotp

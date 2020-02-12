@@ -1,6 +1,7 @@
 \DontPrintSemicolon
 \Case{$m = \textit{Prepare}(\mathit{ballot},j,k)$}{
 \If{$\mathit{ballot} > \mathit{cmds}[j][k].\mathit{ballot}$}{
+  $\mathit{cmds}[j][k].\mathit{ballot} = \mathit{ballot}$\;
   \textbf{send} $\textit{PrepareOK}(\mathit{cmds}[j][k])$ to $x$
 }
 \Else{

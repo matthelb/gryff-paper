@@ -20,7 +20,7 @@ relative speeds at which processes execute instructions.
 
 Processes are state machines that deterministically transition between states
 when an \emph{event} occurs. A process interacts with
-its environment via a set of object $O$. The process may
+its environment via a set of objects $O$. The process may
 receive an operation $op$ for an object via an invocation event $inv(op)$.
 The process indicates the result of the operation by generating a response
 event $resp(op)$. Internal events are the modification of local state at a
@@ -33,8 +33,9 @@ some execution. A process is \emph{correct} in an execution if there are infinit
 number of events associated with it. Otherwise, the process is
 \emph{faulty}. Given a set of processes $P$ and an execution $e$, we denote the
 set of correct processes in $P$ by $\textit{alive}(e, P)$, and the set of faulty
-process in $P$ by $\textit{faulty}(e, P)$.
+processes in $P$ by $\textit{faulty}(e, P)$.
 
+We borrow histories and related definitions from \citet{linearizability:toplas:1990}.
 A \emph{history} $h$ of an execution $e$ is an infinite sequence of operation
 invocation and response events in the same order as they appear in $e$. A history
 may also be defined with respect to a partial execution $e'$; such a history is
