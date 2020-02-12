@@ -3,8 +3,9 @@
 Large-scale web applications rely on replication to provide fault-tolerant
 storage. Increasingly, developers are turning to storage systems that
 provide linearizability~\cite{linearizability:toplas:1990} because they reduce the complexity of implementing
-correct applications. Recent systems from both academia~\cite{scatter:sosp:2011,ramcloud:sosp:2011,
-nopaxos:osdi:2016,netchain:nsdi:2018,ring:eurosys:2018} and
+correct applications~\cite{giza:atc:2017,spanner:osdi:2012,consistencychallenges:hotos:2015}.
+Recent systems from both academia~\cite{scatter:sosp:2011,ramcloud:sosp:2011,
+nopaxos:osdi:2016,netchain:nsdi:2018,ring:eurosys:2018,curp:nsdi:2019} and
 industry~\cite{spanner:osdi:2012,megastore:cidr:2011,cockroachdb,etcd,azure:sosp:2011} demonstrate this trend.
 
 Traditionally, linearizable storage systems for geo-replicated settings are built
