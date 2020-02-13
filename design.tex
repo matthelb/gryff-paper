@@ -108,8 +108,8 @@ provide additional background including
 the shared register protocol and consensus protocol upon which its read, write,
 and rmw protocols are built (\S\ref{subsec:proto-background}). Second, we describe
 how \sys{} adapts these protocols with \timestamp{}s
-(\S\ref{subsec:read-write},\S\ref{subsec:rmw}). Third, we describe optimizations
-to the basic \sys{} protocol that improve read latency in geo-replicated settings
+(\S\ref{subsec:read-write},\S\ref{subsec:rmw}). Third, we describe an optimization
+to the base \sys{} protocol that improves read latency in geo-replicated settings
 (\S\ref{sec:proxy}).
 
 In addition, in Appendix~\ref{appendix:correctness} we prove
@@ -184,7 +184,7 @@ The multi-writer variant~\cite{lynchmwmr:ftcs:1997}
 of ABD~\cite{abd:jacm:1995} is a shared register protocol that requires two phases
 for both reads and writes. To provide a linearizable order of reads and writes,
 it associates a \emph{tag} $t = (\mathit{ts}, \mathit{id})$ with each write
-where $\mathit{ts}$ is a logical timestamp and $\mathit{id}$ is identifier
+where $\mathit{ts}$ is a logical timestamp and $\mathit{id}$ is the identifier
 of the coordinator. Writes are ordered lexicographically by their tags.
 Each replica stores a value $v$ and an associated tag $t$.
 
@@ -221,7 +221,7 @@ The purpose of the PreAccept and Accept phases is to
 establish the \emph{dependencies} for a command, or the set of
 commands that must be executed before the current command. The purpose
 of the Commit phase is for the coordinator to notify the other replicas of
-the agreed upon dependencies.
+the agreed-upon dependencies.
 
 \textit{PreAccept phase.} The coordinator of a command constructs the preliminary
 dependency set consisting of all other commands of which the coordinator is aware
@@ -284,8 +284,8 @@ ordered with respect to reads and writes.
 
 \paragraph{Reads.} We make the same observation as \citet{quorumviews:disc:2008}
 that the second phase in the
-read protocol of multi-writer ABD is redundant when a quorum already stores the
-value and associated \timestamp{} that are chosen after the first phase. In such
+read protocol of multi-writer ABD is redundant when a quorum already store the
+value and associated \timestamp{} chosen in the first phase. In such
 cases, the coordinator may immediately complete the read
 (Line~\ref{lst:line:read-2-cond} of Algorithm~\ref{alg:read-write-coordinator-protocol}).
 Otherwise, it continues

@@ -8,7 +8,7 @@ geo-replicated, large-scale web applications, we ask:
 \begin{itemize}[leftmargin=*]
   \item Do \sys{}'s shared register read and write protocols reduce read tail latency
     relative to the state-of-the-art? (\S\ref{sec:varying-conflicts})
-  \item How does the read/write/rmw latency and throughput of \sys{} compare to
+  \item How do the read/write/rmw latency and throughput of \sys{} compare to
     state-of-the-art protocols? (\S\ref{sec:read-write-rmw},\S\ref{sec:throughput})
   \item Does \sys{} improve the median service-level latency for large
     scale web applications? (\S\ref{sec:tail-at-scale})
@@ -360,7 +360,7 @@ write latency.
 We run the same workload with $n=5$ and show the results in Figure~\ref{fig:varying-write-5-repl} in
 Appendix~\ref{appendix:additional-experiments}.
 \sys{} can no longer always complete reads in 1 RTT, but due to the low conflict
-percentage, still achieves a p99 read latency of 1 RTT regardless of write
+percentage it still achieves a p99 read latency of 1 RTT regardless of write
 percentage. EPaxos can no longer always commit in 1 RTT. This especially
 impacts EPaxos' p99 write latency, which becomes approximately the same as
 \sys{} ($290\,$ms).
@@ -397,7 +397,7 @@ for write latency because it always commits in a single round trip for $n=3$ (Fi
 often commits in a single round trip for $n=5$ (Figure~\ref{fig:read-write-rmw-writes-5-repl}).
 As discussed in Section~\ref{sec:actual-varying-conflicts},
 reads cannot complete until they are executed, so when there are more replicas and
-more concurrent writes, EPaxos' read latency increases due to increased likelihood
+more concurrent writes, EPaxos' read latency increases due to the increased likelihood
 that reads acquire dependencies on updates from other regions.
 
 \paragraph{2 RTT Writes for \sys{}.} Writes in \sys{}
