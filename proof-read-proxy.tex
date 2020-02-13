@@ -23,7 +23,7 @@ affect the proof of linearizability because the value that a read observes is
 still chosen to be the one associated with the maximum \timestamp{} on a quorum.
 Reads can be executed multiple times without affecting the state of the shared
 object, so it is safe for a client to timeout after a finite time $t$ and forward its read to another
-replica if it suspect the initial coordinator failed.
+replica if it suspects the initial coordinator failed.
 
 The proof of wait-freedom for reads remains the same, but needs a small clarification
 in the proof of Step 2. Since at most $f$ replicas can fail, a client will eventually

@@ -295,7 +295,7 @@ partial synchrony model~\cite{epaxosproof:techreport:2013}.
             \pf\ By the execution order specified by the EPaxos execution
               algorithm, which requires that cycles be broken in order of
               $\mathit{seq}$, and the fact that $\mathit{rmw}$ may be executed
-              before some of its depedencies within the same cycle.
+              before some of its dependencies within the same cycle.
           \end{structproof}
         \qedstep
           \begin{structproof}
@@ -334,7 +334,7 @@ partial synchrony model~\cite{epaxosproof:techreport:2013}.
       for $\mathit{op}$ to the coordinator.}
       \begin{structproof}
         By \stepref{2} and that there are no blocking instructions or conditional
-        branches on sending a \textit{Executed} message in the \textsc{Execute} function.
+        branches on sending an \textit{Executed} message in the \textsc{Execute} function.
       \end{structproof}
     \step{4}{With high probability, the coordinator delivers an \textit{Executed} message for $\mathit{op}$
       from a quorum $Q \in \mathcal{Q}$.}

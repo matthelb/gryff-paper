@@ -1,7 +1,7 @@
 \section{Proof of Linearizability}
 \label{appendix:linearizability}
 
-\paragraph{More Defintions.} A \emph{consistency condition} is specified by a particular set of schedules.
+\paragraph{More Definitions.} A \emph{consistency condition} is specified by a particular set of schedules.
 Linearizability~\cite{linearizability:toplas:1990} is a strong consistency
 condition that reduces the complexity of building correct applications.
 
@@ -561,7 +561,7 @@ between the updates that the reads observe and subsequent updates.
           $\mts_{u'}$ such that $u \po u' \po \mathit{op}$.}
           \prove{False.}}
           \begin{structproof}
-            \step{3ba}{$\mts_u < \mts_{u'} < \mts_{\mathit{op}_{\textit{obs}}}$.}
+            \step{3ba}{$\mts_u < \mts_{u'} < \mts_{\mathit{op}}$.}
               \begin{structproof}
                 \pf\ By assumption \stepref{3b} and the definition of $\po$.
               \end{structproof}
@@ -581,7 +581,7 @@ between the updates that the reads observe and subsequent updates.
             \step{3bc}{\case{$\mts_u.\mathit{ts} = \mts_{u'}.\mathit{ts}$ and
               $\mts_u.id < \mts_{u'}.\mathit{id}$.}}
               \begin{structproof}
-                \step{3bca}{$\mts_{op_{obs}}.\mathit{ts} =
+                \step{3bca}{$\mts_{\mathit{op}}.\mathit{ts} =
                   \mts_{u'}.\mathit{ts}$ and
                   $\mts_{\mathit{op}}.\mathit{id} <
                   \mts_{u'}.\mathit{id}$.}
@@ -804,7 +804,7 @@ to a slow quorum in canonical EPaxos.
         \step{40}{$\mathit{rmw}$ committed after the PreAccept Phase or the Accept
           Phase. Note that the basic recovery procedure and optimized recovery procedure
           always exit by running the PreAccept, Accept, or Commit phase. Each of these
-          is reducible to comitting after the PreAccept phase or Accept phase.}
+          is reducible to committing after the PreAccept phase or Accept phase.}
         \step{4a}{\case{$\mathit{rmw}$ committed after the PreAccept Phase
           (Line~\ref{lst:line:preaccept-commit} of
           Algorithm~\ref{alg:rmw-coordinator-protocol}).}}

@@ -18,7 +18,7 @@ geo-replicated, large-scale web applications, we ask:
 We find that, for workloads with moderate contention, \sys{} reduces
 p99 read latency to $\unsim56\%$ of EPaxos, but has $\unsim2x$ higher write
 latency. This tradeoff allows \sys{} to reduce service-level
-p50 latency to $\unsim60\%$ of EPaxos for large scale web applications
+p50 latency to $\unsim60\%$ of EPaxos for large-scale web applications
 whose requests fan-out into many storage-level requests. \sys{} and EPaxos each achieve
 a slightly higher maximum throughput than MultiPaxos due to
 their leaderless structure.
@@ -143,7 +143,7 @@ Japan (JP). In all experiments, we place the MultiPaxos leader in CA.
 We emulate wide-area network latencies using Linux's Traffic Control (tc) to add delays
 to outgoing packets on all nodes. Table~\ref{tab:latencies} shows the configured round-trip
 times between nodes in different regions. We choose these numbers because they are
-the typical round trip times between the corresponding Amazon EC2 availability regions.
+the typical round-trip times between the corresponding Amazon EC2 availability regions.
 
 % CUT FOR SPACE
 %We use Emulab and emulate wide-area network latencies in order to increase
@@ -261,7 +261,7 @@ tail of the latency distribution for operations to these storage services.
 To understand the read tail latency of \sys{} and the baselines, we use a variant of
 the YCSB-B~\cite{ycsb:socc:2010} workload that contains 94.5\% reads, 4.5\% writes, and
 1.0\% rmws. We examine a read-heavy
-distribution of operations because most large scale web applications are
+distribution of operations because most large-scale web applications are
 read-heavy. For example, more than 99.7\% of operations are reads in
 Google's advertising backend, F1~\cite{spanner:osdi:2012}, 99.8\% of operations in Facebook's
 TAO system are reads~\cite{facebooktao:atc:2013}, and 3 out of 5 of YCSB's core workloads
@@ -280,9 +280,9 @@ reads in 1 RTT due to the read proxy optimization
 in each region receive responses to their read requests after 1 RTT
 to the nearest quorum regardless of conflict percentage.
 Clients in CA are closest to the
-replicas in CA and VA and vice versa for clients in VA. This results in 66\% of the reads completing in the round trip time between CA and VA ($72\,$ms).
+replicas in CA and VA and vice versa for clients in VA. This results in 66\% of the reads completing in the round-trip time between CA and VA ($72\,$ms).
 Clients in IR are closest to the replicas in IR and VA, so 33\% of the
-reads complete in the round trip time between IR and VA ($88\,$ms).
+reads complete in the round-trip time between IR and VA ($88\,$ms).
 
 \paragraph{Execution Dependencies Delay EPaxos.} EPaxos always commits in 1 RTT
 for $n=3$. However, a read cannot complete until a replica
@@ -492,11 +492,11 @@ baselines. However, p50 write and p50 rmw latency are lower in EPaxos for $n=3$.
 For other parts of the distributions and for MultiPaxos, the latency tradeoff is
 not comparable. To understand how these tradeoffs with EPaxos and MultiPaxos
 affect the performance of
-large scale web applications whose structure resembles the common structure
+large-scale web applications whose structure resembles the common structure
 discussed in Section~\ref{sec:varying-conflicts}, we ran experiments that emulate
 end-user requests.
 
-We emulate the request pattern of an application preparing a high level object
+We emulate the request pattern of an application preparing a high-level object
 for an end user. The object is composed of $m$ sub-requests to the storage
 system that are drawn from a fixed distribution of reads, writes, and rmws.
 For example, in order to display a profile page in a social network, dozens of
@@ -644,7 +644,7 @@ of the new information from these graphs (like how MultiPaxos beats \sys{} for C
 \mbtext{TUPAQ is the only protocol that provides both optimal read latency and rmws because it unifies Paxos
 and quorum protocols. On the other hand, Multi-Paxos and EPaxos dominate TUPAQ for write and rmw
 performance and thus are better suited for update-heavy workloads. We believe while these workloads exist and
-are important for practical applications, they are not common in large scale web applications where low latency
+are important for practical applications, they are not common in large-scale web applications where low latency
 for user requests and few visible anomalies are desirable.}{}
 \mb{new for NSDI: another way to save space would be to only summarize our findings from all these benchmarks at the end.
 i made a previous comment about potentially cutting a summary paragraph, and now seeing this, I'm thinking it would make sense

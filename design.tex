@@ -82,7 +82,7 @@ $w_1$ is assigned \timestamp{} $\mts_{w_1} = (1,1,0)$ by $p_1$. Then, since
 $\mathit{rmw}$ reads $w_1$, it will be assigned \timestamp{}
 $\mts_{\mathit{rmw}} = (1,1,1)$. Based on the lexicographical ordering of
 \timestamp{}s, there does not exist a \timestamp{} $\mts$ such that $\mts_{w_1} <
-\mts < \mts_{\mathit{rmw}}$, so $w_2$ cannot be arbitrarily re-ordered in
+\mts < \mts_{\mathit{rmw}}$, so $w_2$ cannot be arbitrarily re-ordered
 between $w_1$ and $\mathit{rmw}$.
 
 %% \mbcr{\textit{Chris found this paragraph confusing. Is it necessary or can we
@@ -108,7 +108,7 @@ provide additional background including
 the shared register protocol and consensus protocol upon which its read, write,
 and rmw protocols are built (\S\ref{subsec:proto-background}). Second, we describe
 how \sys{} adapts these protocols with \timestamp{}s
-(\S\ref{subsec:read-write},\S\ref{subsec:rmw}). Third, we describe optmizations
+(\S\ref{subsec:read-write},\S\ref{subsec:rmw}). Third, we describe optimizations
 to the basic \sys{} protocol that improve read latency in geo-replicated settings
 (\S\ref{sec:proxy}).
 
@@ -337,7 +337,7 @@ order of writes by fixing the write upon which it will operate. The
 second change adapts it to work with reads that bypass its
 execution protocol and directly read state.  The third change ensures
 that concurrent rmws that choose the same initial base update are
-stably ordered using EPaxos's ordering and execution protocols.
+stably ordered using the ordering and execution protocols of EPaxos.
 We next discuss each of these changes in more detail.
 
 \paragraph{Base Attribute.} The $\mathit{base}$ attribute associated with a rmw
