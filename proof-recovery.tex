@@ -5,7 +5,13 @@
 
 Algorithms~\ref{alg:recovery-protocol} and~\ref{alg:recovery-replica-protocol}
 show the modifications to the basic
-EPaxos recovery protocol. Note that the only change is that the $\mathit{base}$
+EPaxos recovery protocol. In addition to the replica state in Figure~\ref{fig:replica-state},
+each replica also maintains $\mathit{epoch}$, the current epoch used in generating
+ballot numbers, and $\mathit{b}$, the highest ballot number seen in the current
+epoch. Each instance in the $\mathit{cmds}$ array also contains a $\mathit{ballot}$
+number that is only used during recovery.
+
+Note that the only change \sys{} makes is that the $\mathit{base}$
 attribute is recovered along with the $\mathit{deps}$ and $\mathit{seq}$ attributes.
 To support optimized EPaxos, similar changes must be made to the optimized recovery
 protocol. We refer the reader to the optimized recovery protocol description in the
