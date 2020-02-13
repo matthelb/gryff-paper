@@ -24,7 +24,7 @@ Linearizability for geo-replicated storage, however, comes with a tradeoff
 between strong guarantees and low latency. At least one communication delay between
 replicas is necessary to maintain a legal total order of operations~\cite{pram:techreport:1988},
 and in the wide-area, this communication incurs a considerable latency cost even
-in the best case. The tradeoff is more stark for tail latency, where adverse
+in the best case. The tradeoff is starker for tail latency, where adverse
 conditions such as network delays, slow or failed replicas, and concurrent operations
 further delay responses to clients.
 
