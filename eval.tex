@@ -113,6 +113,33 @@ For three replica latency experiments, we emulate replicas in California (CA), V
 and Ireland (IR). In five replica latency experiments, we add replicas in Oregon (OR) and
 Japan (JP). In all experiments, we place the MultiPaxos leader in CA.
 
+\begin{figure*}[t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \global\graphwidth=\linewidth
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-0-2.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.pdf}
+    \caption{2\% conflicts.}
+    \label{fig:read-write-low-conflict}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-0-2.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.pdf}
+    \caption{10\% conflicts.}
+    \label{fig:read-write-med-conflict}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-0-2.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.pdf}
+    \caption{25\% conflicts.}
+    \label{fig:read-write-high-conflict}
+  \end{subfigure}
+  \caption{\sys{}'s reads always complete in 1 RTT when $\mathbf{\textit{n}=3}$. 99th percentile read
+  latency is between $\mathbf{0}\,$ms and $\mathbf{115}\,$ms lower than EPaxos and $\mathbf{134}\,$ms lower
+  than MultiPaxos.}
+  \label{fig:varying-conflicts}
+\end{figure*}
+
+
 We emulate wide-area network latencies using Linux's Traffic Control (tc) to add delays
 to outgoing packets on all nodes. Table~\ref{tab:latencies} shows the configured round-trip
 times between nodes in different regions. We choose these numbers because they are
@@ -158,40 +185,26 @@ are highly skewed if and only if their conflict percentage is high.
 \subsection{Tail Latency}
 \label{sec:varying-conflicts}
 
-\begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \global\graphwidth=\linewidth
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-0-2.pdf}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.pdf}
-    \caption{2\% conflicts.}
-    \label{fig:read-write-low-conflict}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-0-2.pdf}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.pdf}
-    \caption{10\% conflicts.}
-    \label{fig:read-write-med-conflict}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-0-2.pdf}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.pdf}
-    \caption{25\% conflicts.}
-    \label{fig:read-write-high-conflict}
-  \end{subfigure}
-  \caption{\sys{}'s reads always complete in 1 RTT when $\mathbf{\textit{n}=3}$. 99th percentile read
-  latency is between $\mathbf{0}\,$ms and $\mathbf{115}\,$ms lower than EPaxos and $\mathbf{134}\,$ms lower
-  than MultiPaxos.}
-  \label{fig:varying-conflicts}
-\end{figure*}
-\begin{figure}[h]
+\sys{} is designed to reduce the latency cost of linearizability for large
+scale web applications. Tail latency is of particular importance for these
+applications because end-user requests for high-level application objects
+typically fan-out into hundreds of sub-requests to storage
+services~\cite{consistencychallenges:hotos:2015,tailatscale:acm:2013}.
+The object can only be returned to the end-user once all of these sub-requests
+complete, so the median latency experienced by the end-user is dictated by the
+tail of the latency distribution for operations to these storage services.
+
+\begin{figure}[t]
   \centering
   \begin{subfigure}[b]{\columnwidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
+    \centering
+    \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads}
   \end{subfigure}
   \begin{subfigure}[b]{\columnwidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
+    \centering
+    \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes}
   \end{subfigure}
@@ -202,14 +215,46 @@ are highly skewed if and only if their conflict percentage is high.
   \label{fig:varying-write}
 \end{figure}
 
-\sys{} is designed to reduce the latency cost of linearizability for large
-scale web applications. Tail latency is of particular importance for these
-applications because end-user requests for high-level application objects
-typically fan-out into hundreds of sub-requests to storage
-services~\cite{consistencychallenges:hotos:2015,tailatscale:acm:2013}.
-The object can only be returned to the end-user once all of these sub-requests
-complete, so the median latency experienced by the end-user is dictated by the
-tail of the latency distribution for operations to these storage services.
+\begin{figure*}[!t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Reads.}
+    \label{fig:read-write-rmw-reads}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Writes.}
+    \label{fig:read-write-rmw-writes}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{RMWs.}
+    \label{fig:read-write-rmw-rmws}
+  \end{subfigure}
+  \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $\mathbf{\textit{n}=3}$. MultiPaxos
+  writes can be faster or slower than \sys{} depending on client location and geographic setup.}
+  \label{fig:read-write-rmw}
+\end{figure*}
+
+\begin{figure*}[!t]
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
+    \caption{Reads.}
+    \label{fig:read-write-rmw-reads-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
+    \caption{Writes.}
+    \label{fig:read-write-rmw-writes-5-repl}
+  \end{subfigure}
+  \begin{subfigure}[b]{0.33\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
+    \caption{RMWs.}
+    \label{fig:read-write-rmw-rmws-5-repl}
+  \end{subfigure}
+  \caption{\sys{} trades off worse write latency for better read and rmw latency relative to EPaxos when $\mathbf{\textit{n}=5}$.}
+  \label{fig:read-write-rmw-5-repl}
+\end{figure*}
 
 \subsubsection{Varying Conflict Percentage}
 \label{sec:actual-varying-conflicts}
@@ -221,6 +266,9 @@ read-heavy. For example, more than 99.7\% of operations are reads in
 Google's advertising backend, F1~\cite{spanner:osdi:2012}, 99.8\% of operations in Facebook's
 TAO system are reads~\cite{facebooktao:atc:2013}, and 3 out of 5 of YCSB's core workloads
 contain over 95\% reads~\cite{ycsb:socc:2010}.
+
+
+
 
 Figure~\ref{fig:read-write-low-conflict} shows the results for three different
 conflict percentages with $n=3$. In each sub-figure, a log-scale CDF up to
@@ -271,6 +319,7 @@ with the leader, the latency is roughly 2 RTT.
 \sys{} improves 99th percentile read latency between $0\,$ms and $115\,$ms relative to
 EPaxos for low and high conflict percentages and $134\,$ms relative to MultiPaxos.
 
+
 \subsubsection{Varying Write Percentage}
 
 While \sys{}'s read tail latency is low for read-heavy workloads, we also
@@ -280,28 +329,6 @@ of read and write operations for workloads containing 1\% rmws and varying ratio
 of reads and writes. We vary the write percentage from 9.5\% to 89.5\% and the
 read percentage from 89.5\% to 9.5\%. Figure~\ref{fig:varying-write} shows the
 results for $n=3$ replicas.
-
-
-\begin{figure*}[!t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-r-norm-0.pdf}
-    \caption{Reads.}
-    \label{fig:read-write-rmw-reads}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf}
-    \caption{Writes.}
-    \label{fig:read-write-rmw-writes}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.pdf}
-    \caption{RMWs.}
-    \label{fig:read-write-rmw-rmws}
-  \end{subfigure}
-  \caption{\sys{}'s writes take 2 RTT, which is always more than EPaxos when $\mathbf{\textit{n}=3}$. MultiPaxos
-  writes can be faster or slower than \sys{} depending on client location and geographic setup.}
-  \label{fig:read-write-rmw}
-\end{figure*}
 
 \paragraph{\sys{} and MultiPaxos Unaffected.} The write percentage does
 not affect \sys{}'s write latency because its write protocol arbitrarily orders
@@ -347,26 +374,6 @@ impacts EPaxos' p99 write latency, which becomes approximately the same as
 
 \subsection{Read/Write/RMW Latency}
 \label{sec:read-write-rmw}
-
-\begin{figure*}[!t]
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
-    \caption{Reads.}
-    \label{fig:read-write-rmw-reads-5-repl}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
-    \caption{Writes.}
-    \label{fig:read-write-rmw-writes-5-repl}
-  \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
-    \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
-    \caption{RMWs.}
-    \label{fig:read-write-rmw-rmws-5-repl}
-  \end{subfigure}
-  \caption{\sys{} trades off worse write latency for better read and rmw latency relative to EPaxos when $\mathbf{\textit{n}=5}$.}
-  \label{fig:read-write-rmw-5-repl}
-\end{figure*}
 
 We also quantify the latency distributions of write and rmws in \sys{} relative
 to that of the baselines. For these experiments, we use a variant of the YCSB-A workload
@@ -437,15 +444,17 @@ higher than EPaxos.
 %When $n=3$, the p50 rmw latency of \sys{} is up to $54\,$ms lower and the p99 latency
 %is $118\,$ms lower than the corresponding latencies of EPaxos.
 
-\subsection{Throughput}
-\label{sec:throughput}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
-  \caption{\sys{}'s throughput at saturation is within $5\%$ of EPaxos and is
+  \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
+  \caption{\sys{}'s throughput at saturation is within $\mathbf{5}\%$ of EPaxos and is
     higher than MultiPaxos.}
     \label{fig:tput-lat-repl-3}
 \end{figure}
+
+
+\subsection{Throughput}
+\label{sec:throughput}
 
 We measure median latency at varying levels of load in a local-area cluster. Again,
 we use the variant of YCSB-A with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with
@@ -466,15 +475,17 @@ EPaxos requires an additional quorum of messages and replies, which causes the
 system to more quickly saturate.
 
 
-\subsection{Tail at Scale}
-\label{sec:tail-at-scale}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
+  \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves service-level p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
 \end{figure}
+
+
+\subsection{Tail at Scale}
+\label{sec:tail-at-scale}
 
 Our primary experiments show that \sys{} improves read latency relative to our
 baselines. However, p50 write and p50 rmw latency are lower in EPaxos for $n=3$.
@@ -522,6 +533,7 @@ cannot always complete reads in 1 RTT, so the longer tail of the read latency
 distribution causes the median latency of these tail at scale requests to
 increase at a smaller number of sub-requests. Similarly, EPaxos can no longer
 always commit in 1 RTT, so its tail latency is 2 RTTs plus the delay from blocking for dependencies.
+
 
 
 %% SAVE SPACE
