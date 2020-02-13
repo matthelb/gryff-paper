@@ -20,7 +20,7 @@ execute instructions.
 requires (a) operations invoked by processes accessing the object appear to
 execute in some total order that is consistent with the semantics of the object
 (i.e., that is \emph{legal}) and (b) the total order is consistent with the order that operations happened
-in real-time~\cite{linearizability:toplas:1990}. Linearizability is a \emph{local} property, meaning it holds
+in real time~\cite{linearizability:toplas:1990}. Linearizability is a \emph{local} property, meaning it holds
 for a collection of objects if and only if it holds for each individual object.
 
 For the remainder of this text, we consider linearizable replication of a single
@@ -161,7 +161,7 @@ directly reading and writing state, as do shared registers. These simpler
 operations can be implemented more efficiently because their semantics impose
 fewer ordering constraints.
 
-Yet, neither the stable ordering of state machine replication, nor the
+Yet, neither the stable ordering of state machine replication nor the
 unstable total ordering of shared register protocols is a good fit for
 shared objects. A stable order, on the one hand, over constrains how reads and
 writes are ordered and results in less efficient protocols.  On the other hand,

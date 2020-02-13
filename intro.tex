@@ -28,14 +28,15 @@ in the best case. The tradeoff is starker for tail latency, where adverse
 conditions such as network delays, slow or failed replicas, and concurrent operations
 further delay responses to clients.
 
-Tail latency is of particular importance for large-scale web applications, where end user
+Tail latency is of particular importance for large-scale web applications, where
+end-user
 requests for high-level application objects fan-out into hundreds of sub-requests
 to storage services~\cite{tailatscale:acm:2013}. For example, when a user
 loads a page in a social networking service, an application server typically
 needs to invoke and wait for the completion of dozens of requests to replicas
 before returning the page to the client~\cite{consistencychallenges:hotos:2015}.
 Only once the client receives the page can it begin loading additional assets
-and rendering the page. Thus, the median latency experienced by the end user
+and rendering the page. Thus, the median latency experienced by the end-user
 depends on the maximum of tens or hundreds of operations, which is dictated by
 the tail of the latency distribution.
 
