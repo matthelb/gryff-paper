@@ -447,7 +447,7 @@ higher than EPaxos.
 \begin{figure}[t]
   \centering
   \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
-  \caption{\sys{}'s throughput at saturation is within $\mathbf{5}\%$ of EPaxos and is
+  \caption{\sys{}'s throughput at saturation is within $\mathbf{7.5}\%$ of EPaxos and is
     higher than MultiPaxos.}
     \label{fig:tput-lat-repl-3}
 \end{figure}
@@ -459,8 +459,8 @@ higher than EPaxos.
 We measure median latency at varying levels of load in a local-area cluster. Again,
 we use the variant of YCSB-A with 49.5\% reads, 49.5\% writes, and 1.0\% rmws with
 25\% conflicts. Figure~\ref{fig:tput-lat-repl-3} shows the results for $n=3$.
-We find that \sys{}'s throughput at saturation is about 10,150 ops/s, within $5\%$
-of EPaxos. This is also about 2,450 ops/s higher than the maximum throughput of
+We find that \sys{}'s throughput at saturation is about 11,600 ops/s, within $7.5\%$
+of EPaxos. This is also about 1,200 ops/s higher than the maximum throughput of
 MultiPaxos. Like EPaxos, \sys{} does not require a single replica to be involved
 in the execution of every operation, so it achieves better scalability and load-balancing
 than leader-based protocols.

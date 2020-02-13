@@ -15,7 +15,7 @@ $w_\textit{2}$ (Figure~\ref{fig:aqs-non-linearizable}.2). This write then pauses
 and process $p_\textit{3}$ issues $rmw_\textit{3}$ to primary $s_\textit{4}$. The
 primary gathers state from all replicas and picks $base\_state$ = 
 $\langle w_\textit{1},ts=(1, 1) \rangle$ (Figure~\ref{fig:aqs-non-linearizable}.3).
-The primary then generates an updated state $v_l$ based on $w_\textit{1}$ nnd sends
+The primary then generates an updated state $v_l$ based on $w_\textit{1}$ and sends
 PRE-PREPARE messages to all replicas. These messages are accepted by all replicas because
 $w_\textit{1}$ is the most recent state they have observed (Figure~\ref{fig:aqs-non-linearizable}.4).
 All replicas then broadcast PREPARE messages to all other replicas, and the messages are
