@@ -1,8 +1,9 @@
 \section{Introduction}
 \label{sec:intro}
 Large-scale web applications rely on replication to provide fault-tolerant
-storage. Increasingly, developers are turning to storage systems that
-provide linearizability~\cite{linearizability:toplas:1990} because they reduce the complexity of implementing
+storage. Increasingly, developers are turning to
+linearizable~\cite{linearizability:toplas:1990} storage systems because they reduce
+the complexity of implementing
 correct applications~\cite{giza:atc:2017,spanner:osdi:2012,consistencychallenges:hotos:2015}.
 Recent systems from both academia~\cite{scatter:sosp:2011,ramcloud:sosp:2011,
 nopaxos:osdi:2016,netchain:nsdi:2018,ring:eurosys:2018,curp:nsdi:2019} and
@@ -28,7 +29,7 @@ conditions such as network delays, slow or failed replicas, and concurrent opera
 further delay responses to clients.
 
 Tail latency is of particular importance for large-scale web applications, where end user
-requests for high-level application objects fan out into hundreds of sub-requests
+requests for high-level application objects fan-out into hundreds of sub-requests
 to storage services~\cite{tailatscale:acm:2013}. For example, when a user
 loads a page in a social networking service, an application server typically
 needs to invoke and wait for the completion of dozens of requests to replicas
@@ -46,11 +47,11 @@ such as serializing operations through a designated leader or delaying
 concurrent operations. In geo-replicated settings at scale, these inefficiencies
 impact tail latency.
 
-In contrast, shared register protocols can implement linearizable shared registers
-that support simple reads and writes that terminate in asynchronous systems with failures~\cite{abd:jacm:1995}.
+In contrast, shared register protocols can implement linearizable shared registers,
+which support simple reads and writes, and guarantee termination in asynchronous systems with failures~\cite{abd:jacm:1995}.
 This translates to favorable tail latency for real protocols:
-shared register protocols are typically leaderless and often complete reads and
-writes in a single round, even if there are concurrent operations.
+shared register protocols are typically leaderless and often do not delay
+reads or writes, even if there are concurrent operations.
 The reads and writes provided by shared registers are the dominant
 types of operations in large-scale web
 applications~\cite{ccra:sigact:2009}. Yet, shared
@@ -75,10 +76,10 @@ latency of shared registers in a single protocol.
 
 The idea of unifying consensus and shared registers is not
 new~\cite{aqs:hotdep:2010}. However, the only previous attempt of which we are aware
-is incorrect because it does not safely handle certain interleavings of concurrent operations. Our key
+is incorrect because it does not safely handle certain interleavings of operations. Our key
 insight is that protocol-level mechanisms for enforcing the interaction between
 rmws and reads/writes are difficult to reason about, which can lead to subtle safety violations.
-Instead, we argue the interaction be enforced at a deeper level, in the ordering
+Instead, we argue that the interaction be enforced at a deeper level, in the ordering
 mechanism itself, to simplify reasoning about correctness.
 
 %% \wlcr{This paragraph needs to be updated to match what comes later in the paper as well.  For instance, ``robust'' and ``performance isolation'' do not appear later in the paper any more.}
