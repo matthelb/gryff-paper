@@ -198,13 +198,13 @@ tail of the latency distribution for operations to these storage services.
   \centering
   \begin{subfigure}[b]{\columnwidth}
     \centering
-    \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
+    \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads}
   \end{subfigure}
   \begin{subfigure}[b]{\columnwidth}
     \centering
-    \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
+    \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes}
   \end{subfigure}
@@ -446,7 +446,7 @@ higher than EPaxos.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
+  \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
   \caption{\sys{}'s throughput at saturation is within $\mathbf{5}\%$ of EPaxos and is
     higher than MultiPaxos.}
     \label{fig:tput-lat-repl-3}
@@ -477,7 +477,7 @@ system to more quickly saturate.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
+  \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves service-level p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
@@ -508,10 +508,10 @@ scale requests depends on the tail latency of the sub-requests.
 
 The large-scale web applications whose workloads we emulate are typically
 read-heavy (\S\ref{sec:varying-conflicts}). Moreover, they are often
-highly skewed. Facebook engineers and researchers report that a small set of
+highly skewed. Facebook engineers report that a small set of
 objects account for a large fraction of total read and write operations in the
 social graph~\cite{consistencychallenges:hotos:2015}.
-
+%
 This experiment uses a 99\%/0.9\%/0.1\% read/write/rmw workload with
 25\% conflicts. We vary the number of sub-requests $m$ from $1$ to $105$ in
 increments of $15$. Figure~\ref{fig:tail-at-scale-repl-3} summarizes the results.
