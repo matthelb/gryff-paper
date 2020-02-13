@@ -207,7 +207,7 @@ quorum and waits for acknowledgments.
 
 \paragraph{EPaxos}
 EPaxos~\cite{epaxos:sosp:2013} is a consensus protocol that provides
-optimal commit latency in the wide area.
+optimal commit latency in the wide-area.
 %and optimal load balancing across all replicas.
 It has three phases in failure-free executions:
 PreAccept, Accept, and Commit. If a command commits on the \emph{fast path},
@@ -236,7 +236,7 @@ dependencies, it proceeds to the Commit phase.
 final dependencies for the command by taking the union of all the dependencies
 that it received in the PreAccept phase. It sends these to a quorum
 and waits for a quorum of acknowledgments before committing. Regardless
-of if the command is committed after the first or second phase, once it is committed,
+of whether the command is committed after the first or second phase, once it is committed,
 a quorum store the same dependency set for the command.
 
 \textit{Execution.} Dependency sets for distinct commands define a dependency graph over all
