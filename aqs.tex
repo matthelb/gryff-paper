@@ -1,19 +1,6 @@
 \section{Non-Linearizable AQS Execution}
 \label{appendix:aqs}
 
-\begin{figure}[t]
-  \includegraphics[width=\linewidth]{figs/aqs-non-linearizable-crop-2.pdf}
-  \caption{Labeled numbers represent the following events: 
-  1. $p_\textit{1}$ issues and completes $w_\textit{1}$ with $ts=(1, 1)$. 
-  2. $p_\textit{2}$ issues $w_\textit{2}$ and gets back $ts=(1, 1)$; the process then picks $ts=(2, 2)$ for $w_\textit{2}$. 
-  3. The primary $s_\textit{4}$ picks $base\_state$ = $\langle w_\textit{1},ts=(1, 1) \rangle$. 
-  4. All replicas accept PRE-PREPARE messages because $w_\textit{1}$ is the most recent state observed. 
-  5. All replicas broadcast COMMIT messages to all other replicas. 
-  6. All replicas apply $w_\textit{2}$ because $ts=(2, 2) > ts=(1, 1)$. 
-  7. All replicas apply $rmw_\textit{3}$ because $ts=(2, 4) > ts=(2, 2)$. 
-  8. $p_\textit{4}$ issues and completes $\rho_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $ts=(2, 4)$.}
-  \label{fig:aqs-non-linearizable}
-\end{figure}
 
 AQS~\cite{aqs:hotdep:2010} attempts to exploit the same observation that \sys{} does about the
 relationship between shared register and consensus protocols to improve performance
@@ -51,3 +38,17 @@ both $rmw_\textit{3}$ and and $w_\textit{2}$ because it begins in real time afte
 both operations have finished. The read $\rho_\textit{4}$ sees $rmw_\textit{3}$, so 
 $rmw_\textit{3}$ must be ordered after $w_\textit{2}$. Thus, there is no legal 
 total order of operations and linearizability is not satisfied.
+
+\begin{figure}[t]
+  \includegraphics[width=\linewidth]{figs/aqs-non-linearizable-crop-2.pdf}
+  \caption{Labeled numbers represent the following events: 
+  1. $p_\textit{1}$ issues and completes $w_\textit{1}$ with $ts=(1, 1)$. 
+  2. $p_\textit{2}$ issues $w_\textit{2}$ and gets back $ts=(1, 1)$; the process then picks $ts=(2, 2)$ for $w_\textit{2}$. 
+  3. The primary $s_\textit{4}$ picks $base\_state$ = $\langle w_\textit{1},ts=(1, 1) \rangle$. 
+  4. All replicas accept PRE-PREPARE messages because $w_\textit{1}$ is the most recent state observed. 
+  5. All replicas broadcast COMMIT messages to all other replicas. 
+  6. All replicas apply $w_\textit{2}$ because $ts=(2, 2) > ts=(1, 1)$. 
+  7. All replicas apply $rmw_\textit{3}$ because $ts=(2, 4) > ts=(2, 2)$. 
+  8. $p_\textit{4}$ issues and completes $\rho_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $ts=(2, 4)$.}
+  \label{fig:aqs-non-linearizable}
+\end{figure}

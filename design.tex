@@ -74,6 +74,7 @@ update belongs immediately below their base update.
   \includegraphics[page=3,width=0.6\linewidth]{figs/ordering-mechanism-crop.pdf}
   \caption{Unified ordering provided by \timestamp{}s for writes and rmws. Writes are unstably ordered while rmws are stably ordered with their base updates.}
   \label{fig:gstamp-ordering}
+  \vspace{-2ex} %WL_SHRINKS
 \end{figure}
 
 Consider the  example from Figure~\ref{fig:rmw-order} and assume that
@@ -246,10 +247,6 @@ graph. Cycles may exist in the graph, in which case a total order is determined
 by a secondary attribute called an approximate sequence number. We refer the
 reader to the EPaxos paper for more details~\cite{epaxos:sosp:2013}.
 
-\input{figs/read-write-protocol}
-\subsection{Read \& Write Protocols}
-\label{subsec:read-write}
-
 \begin{figure}[t]
   \begin{mdframed}[roundcorner=10pt]
   \begin{itemize}[label={},leftmargin=*]
@@ -273,6 +270,10 @@ reader to the EPaxos paper for more details~\cite{epaxos:sosp:2013}.
   \caption{State at each replica.}
   \label{fig:replica-state}
 \end{figure}
+
+\input{figs/read-write-protocol}
+\subsection{Read \& Write Protocols}
+\label{subsec:read-write}
 
 The read and write protocols are based on multi-writer ABD. Figure~\ref{fig:replica-state}
 summarizes the state that is maintained at each replica. Algorithms~\ref{alg:read-write-coordinator-protocol} and~\ref{alg:read-write-replica-protocol}
