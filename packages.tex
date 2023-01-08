@@ -1,0 +1,95 @@
+\usepackage[ruled, vlined, linesnumbered]{algorithm2e}
+%\usepackage[pdftex]{graphicx}
+\usepackage{soul}
+\usepackage{fancyvrb}
+\usepackage{multirow}
+\usepackage{rotating}
+\usepackage{subcaption}
+\usepackage{textcomp}
+\usepackage{titling}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xifthen}
+\usepackage{mfirstuc}
+\usepackage{titlecaps}
+\usepackage{tcolorbox}
+\usepackage[framemethod=tikz]{mdframed}
+\usepackage{bm}
+%\usepackage[blocks,affil-it]{authblk}
+\usepackage{enumitem}
+
+%%%
+%%%  Bib%%%
+\usepackage[numbers, sort]{natbib}
+
+%%%
+%%%  Tables
+%%%
+\usepackage{booktabs}
+\usepackage{color}
+\usepackage{colortbl}
+\usepackage{float}                           % Must appear before hyperref to
+                                             % avoid weird PDF compile issues
+
+%%%
+%%%  Fonts
+%%%
+\usepackage{mathptmx}                        % Times/Times-like math symbols
+\usepackage{courier}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{leading}
+
+
+\usepackage{import}
+\usepackage{pf2}
+
+\makeatletter
+\def\cleartheorem#1{%
+    \expandafter\let\csname#1\endcsname\relax
+    \expandafter\let\csname c@#1\endcsname\relax
+}
+\makeatother
+
+\cleartheorem{definition}
+\newtheorem{definition}{Definition}[section]
+\cleartheorem{lemma}
+\newtheorem{lemma}{Lemma}[section]
+\cleartheorem{theorem}
+\newtheorem{theorem}{Theorem}[section]
+\cleartheorem{corollary}
+\newtheorem{corollary}{Corollary}[section]
+\cleartheorem{proposition}
+\newtheorem{proposition}{Proposition}[section]
+\cleartheorem{property}
+\newtheorem{property}{Property}[section]
+
+\SetKwFor{When}{when}{do}{done}
+\SetKwBlock{Empty}{}{}
+\SetKwBlock{Proc}{procedure}{}
+\SetKwInput{KwReadPhaseI}{Read Phase 1:}
+\SetKwInput{KwWritePhaseI}{Write Phase 1:}
+\SetKwInput{KwReadPhaseII}{Read Phase 2:}
+\SetKwInput{KwWritePhaseII}{Write Phase 2:}
+
+\definecolor{worange}{RGB}{245, 128, 37}
+\definecolor{mblue}{RGB}{0, 0, 255}
+\definecolor{gray}{RGB}{100, 100, 100}
+\definecolor{tgreen}{RGB}{9, 99, 9}
+\newcommand{\ac}[1]{\note{red}{A: #1}}
+\newcommand{\wl}[1]{\note{worange}{W: #1}}
+\newcommand{\wlnew}[1]{\note{worange}{W NEW: #1}}
+\newcommand{\wllater}[1]{} % comments to be discussed after submission
+\newcommand{\wlcr}[1]{\noteNew{worange}{W: #1}}
+\newcommand{\wltext}[2]{\note{red}{\st{#1}}\commentcolor{worange}{#2}}
+\renewcommand{\mb}[1]{\note{mblue}{M: #1}}
+\newcommand{\mbcr}[1]{\noteNew{mblue}{M: #1}}
+\renewcommand{\mbtext}[2]{\note{red}{\st{#1}}\commentcolor{mblue}{#2}}
+\renewcommand{\stale}[1]{{\commentcolor{gray}{#1}}}
+\renewcommand{\todo}[1]{\note{tgreen}{TODO: #1}}
+\renewcommand{\todolater}[1]{}
+\renewcommand{\true}[1]{\commentcolor{tgreen}{#1}}
+%\newcommand{\warnpoint}{\noindent\\\noindent{\color{red}WARNING - Draft still under heavy revision past this point.}\label{warnpoint}}
+\newcommand{\warnpoint}{}
+%\newcommand{\realnewpage}{\onecolumn\twocolumn}

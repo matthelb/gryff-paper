@@ -1,0 +1,68 @@
+%%% Set these variables appropriately
+%%%
+%% Note:  Authors is hardcoded below, this line only used for the PDF info
+
+\renewcommand{\sys}{Gryff}
+
+%\newcommand{\blind}[2]{#2} % Blind
+\newcommand{\blind}[2]{#1} % Not Blind
+\renewcommand{\AUTHORS}{Matthew Burke, Audrey Cheng, Wyatt Lloyd}
+\renewcommand{\TITLE}{\sys{}: Unifying Consensus and Shared Registers}
+\newcommand{\KEYWORDS}{distribute systems, distributed storage, consensus,
+  shared registers, geo-replication, linearizability, strong consistency}
+\newcommand{\CONFERENCE}{17th USENIX Symposium on Networked Systems Design and Implementation}
+\newcommand{\PAGENUMBERS}{no}       % "yes" or "no"
+\newcommand{\COLOR}{yes}
+\renewcommand{\showComments}{no}
+\newcommand{\showCommentsNew}{yes}
+\newcommand{\newpagesections}{no}
+\newcommand{\doCut}{no}
+\newcommand{\onlyAbstract}{no}
+\newcommand{\makePasteable}{no}  % eliminates hyphens and put everything on one massive one-column page                                                                                                  
+
+\newcommand{\longstamp}{consensus-after-register timestamp}
+\newcommand{\timestamp}{carstamp}
+\newcommand{\mts}{\mathit{cs}}
+
+%%%
+%%%  Comments
+%%%
+\renewcommand{\note}[2]{
+    \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}[#2]}}{}
+}
+\newcommand{\noteNew}[2]{
+    \ifthenelse{\equal{\showCommentsNew}{yes}}{{\color{#1}[#2]}}{}
+}
+\renewcommand{\commentcolor}[2]{
+    \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}#2}}{#2}
+}
+
+%\newcommand{\doCut}{no}
+%    \ifthenelse{\equal{\doCut}{yes}}{}{#1}
+%\newcommand{\cutforspace}[1]{{}}
+\newcommand{\cutforspace}[1]{{\color{red}\textbf{Was Cut For Submission:}{#1}}}
+\newcommand{\unsim}{\mathord{\sim}}
+
+\newcommand{\Var}[1]{\mathrm{#1}}
+\newcommand{\inv}[1]{\mathit{inv}(#1)}
+\newcommand{\resp}[1]{\mathit{resp}(#1)}
+\newcommand{\ops}[1]{\mathit{ops}(#1)}
+\newcommand{\reads}[1]{\mathit{reads}(#1)}
+\newcommand{\writes}[1]{\mathit{writes}(#1)}
+\newcommand{\rmws}[1]{\mathit{rmws}(#1)}
+\newcommand{\updates}[1]{\mathit{updates}(#1)}
+\newcommand{\observes}[1]{\mathit{observes}(#1)}
+\newcommand{\po}{<_{\psi}}
+\renewenvironment{lamportproof}[1][]{
+	\begin{proof}#1
+  \vspace{-3ex}
+  \begin{structproof}
+	\beforePfSpace{2ex, 2ex, 1ex}
+  \afterPfSpace{2ex, 2ex, 1ex}
+  \interStepSpace{0ex}
+  \pflongnumbers
+  }{ 
+  \end{structproof}
+  \vspace{-4ex}
+  \end{proof}
+}

@@ -1,30 +1,7 @@
 \documentclass[pdftex,twocolumn,10pt,letterpaper]{extarticle}
 
-%%% Set these variables appropriately
-%%%
-%% Note:  Authors is hardcoded below, this line only used for the PDF info
-
-\newcommand{\sys}{Gryff}
-
-%\newcommand{\blind}[2]{#2} % Blind
-\newcommand{\blind}[2]{#1} % Not Blind
-\newcommand{\AUTHORS}{Matthew Burke, Audrey Cheng, Wyatt Lloyd}
-\newcommand{\TITLE}{\sys{}: Unifying Consensus and Shared Registers}
-\newcommand{\KEYWORDS}{distribute systems, distributed storage, consensus,
-  shared registers, geo-replication, linearizability, strong consistency}
-\newcommand{\CONFERENCE}{17th USENIX Symposium on Networked Systems Design and Implementation}
-\newcommand{\PAGENUMBERS}{no}       % "yes" or "no"
-\newcommand{\COLOR}{yes}
-\newcommand{\showComments}{no}
-\newcommand{\showCommentsNew}{yes}
-\newcommand{\newpagesections}{no}
-\newcommand{\doCut}{no}
-\newcommand{\onlyAbstract}{no}
-\newcommand{\makePasteable}{no}  % eliminates hyphens and put everything on one massive one-column page                                                                                                  
-
-\newcommand{\longstamp}{consensus-after-register timestamp}
-\newcommand{\timestamp}{carstamp}
-\newcommand{\mts}{\mathit{cs}}
+\input{commands}
+\input{packages}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -92,7 +69,6 @@
 %%%
 %%%  Lists
 %%%
-\usepackage{enumitem}
 \setlist{itemsep=0pt,parsep=0pt}             % more compact lists
 
 %%%
@@ -108,9 +84,6 @@
   \pagestyle{empty}
 }
 
-%%%
-%%%  Bib%%%
-\usepackage[numbers, sort]{natbib}
 
 %%%
 %%%  Footnotes / Endnotes
@@ -122,22 +95,6 @@
 %\usepackage{drafthead}
 %\let\footnote=\endnote
 
-%%%
-%%%  Tables
-%%%
-\usepackage{booktabs}
-\usepackage{color}
-\usepackage{colortbl}
-\usepackage{float}                           % Must appear before hyperref to
-                                             % avoid weird PDF compile issues
-
-%%%
-%%%  Fonts
-%%%
-\usepackage{mathptmx}                        % Times/Times-like math symbols
-\usepackage{courier}
-\usepackage[scaled=0.92]{helvet}
-\usepackage{leading}
 \leading{12pt}
 
 %%%
@@ -181,29 +138,6 @@ bookmarksopen = {true}
 }
 
 
-%%%
-%%%  Misc
-%%%
-\usepackage[pdftex]{graphicx}
-\usepackage{soul}
-\usepackage{fancyvrb}
-\usepackage{multirow}
-\usepackage{rotating}
-\usepackage{subcaption}
-\usepackage{textcomp}
-\usepackage{titling}
-\usepackage{amssymb}
-\usepackage{amsthm}
-\usepackage{amsmath}
-\usepackage{amssymb}
-\usepackage{xifthen}
-\usepackage{mfirstuc}
-\usepackage{titlecaps}
-\usepackage{tcolorbox}
-\usepackage[framemethod=tikz]{mdframed}
-\usepackage{bm}
-%\usepackage[blocks,affil-it]{authblk}
-\usepackage{pf2}
 %\usepackage[subtle,wordspacing=normal]{savetrees}
 \frenchspacing %no extra space between sentences
 
@@ -219,8 +153,6 @@ bookmarksopen = {true}
 % algpsuedocode is part of MacTeXtras.zip for Mac, TeXLive-full for Linux distros I think
 %ei\usepackage[noend]{algpsuedocode}
 
-\usepackage[ruled, vlined, linesnumbered]{algorithm2e}
-\SetKwFor{When}{when}{do}{done}
 
 %\setlength{\parindent}{0pt}
 %\setlength{\parskip}{\baselineskip}
@@ -285,84 +217,6 @@ https://doi.org/10.1145/3132747.3132775
 }
 \end{acmcr}}
 
-%%%
-%%%  Comments
-%%%
-\newcommand{\note}[2]{
-    \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}[#2]}}{}
-}
-\newcommand{\noteNew}[2]{
-    \ifthenelse{\equal{\showCommentsNew}{yes}}{{\color{#1}[#2]}}{}
-}
-\newcommand{\commentcolor}[2]{
-    \ifthenelse{\equal{\showComments}{yes}}{{\color{#1}#2}}{#2}
-}
-
-%\newcommand{\doCut}{no}
-%    \ifthenelse{\equal{\doCut}{yes}}{}{#1}
-%\newcommand{\cutforspace}[1]{{}}
-\newcommand{\cutforspace}[1]{{\color{red}\textbf{Was Cut For Submission:}{#1}}}
-\newcommand{\unsim}{\mathord{\sim}}
-
-
-\definecolor{worange}{RGB}{245, 128, 37}
-\definecolor{mblue}{RGB}{0, 0, 255}
-\definecolor{gray}{RGB}{100, 100, 100}
-\definecolor{tgreen}{RGB}{9, 99, 9}
-\newcommand{\ac}[1]{\note{red}{A: #1}}
-\newcommand{\wl}[1]{\note{worange}{W: #1}}
-\newcommand{\wlnew}[1]{\note{worange}{W NEW: #1}}
-\newcommand{\wllater}[1]{} % comments to be discussed after submission
-\newcommand{\wlcr}[1]{\noteNew{worange}{W: #1}}
-\newcommand{\wltext}[2]{\note{red}{\st{#1}}\commentcolor{worange}{#2}}
-\newcommand{\mb}[1]{\note{mblue}{M: #1}}
-\newcommand{\mbcr}[1]{\noteNew{mblue}{M: #1}}
-\newcommand{\mbtext}[2]{\note{red}{\st{#1}}\commentcolor{mblue}{#2}}
-\newcommand{\stale}[1]{{\commentcolor{gray}{#1}}}
-\newcommand{\todo}[1]{\note{tgreen}{TODO: #1}}
-\newcommand{\todolater}[1]{}
-\newcommand{\true}[1]{\commentcolor{tgreen}{#1}}
-%\newcommand{\warnpoint}{\noindent\\\noindent{\color{red}WARNING - Draft still under heavy revision past this point.}\label{warnpoint}}
-\newcommand{\warnpoint}{}
-%\newcommand{\realnewpage}{\onecolumn\twocolumn}
-
-\newtheorem{definition}{Definition}[section]
-\newtheorem{lemma}{Lemma}[section]
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{corollary}{Corollary}[section]
-\newtheorem{proposition}{Proposition}[section]
-\newtheorem{property}{Property}[section]
-
-\SetKwBlock{Empty}{}{}
-\SetKwBlock{Proc}{procedure}{}
-\SetKwInput{KwReadPhaseI}{Read Phase 1:}
-\SetKwInput{KwWritePhaseI}{Write Phase 1:}
-\SetKwInput{KwReadPhaseII}{Read Phase 2:}
-\SetKwInput{KwWritePhaseII}{Write Phase 2:}
-
-\newcommand{\Var}[1]{\mathrm{#1}}
-\newcommand{\inv}[1]{\mathit{inv}(#1)}
-\newcommand{\resp}[1]{\mathit{resp}(#1)}
-\newcommand{\ops}[1]{\mathit{ops}(#1)}
-\newcommand{\reads}[1]{\mathit{reads}(#1)}
-\newcommand{\writes}[1]{\mathit{writes}(#1)}
-\newcommand{\rmws}[1]{\mathit{rmws}(#1)}
-\newcommand{\updates}[1]{\mathit{updates}(#1)}
-\newcommand{\observes}[1]{\mathit{observes}(#1)}
-\newcommand{\po}{<_{\psi}}
-\newenvironment{lamportproof}[1][]{
-	\begin{proof}#1
-  \vspace{-3ex}
-  \begin{structproof}
-	\beforePfSpace{2ex, 2ex, 1ex}
-  \afterPfSpace{2ex, 2ex, 1ex}
-  \interStepSpace{0ex}
-  \pflongnumbers
-  }{ 
-  \end{structproof}
-  \vspace{-4ex}
-  \end{proof}
-}
 \makeatletter
 \newcommand{\removelatexerror}{\let\@latex@error\@gobble}
 \makeatother
@@ -388,7 +242,10 @@ https://doi.org/10.1145/3132747.3132775
 
 \input{abstract}
 \ifthenelse{\equal{\onlyAbstract}{no}}{%
-\nps\input{intro}
+\nps
+\section{Introduction}
+\label{sec:intro}
+\input{intro}
 \nps\input{background}
 \nps\input{design}
 %\nps\input{impl}
