@@ -5,13 +5,13 @@ of these results are in the main body of the paper in Section~\ref{sec:eval}.
 
 \begin{figure}[h]
   \centering
-  \begin{subfigure}[b]{\columnwidth}
-    \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/vwrites/repl-5/interf-2/reads.pdf}
+  \begin{subfigure}[b]{0.49\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-5/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads-5-repl}
   \end{subfigure}
-  \begin{subfigure}[b]{\columnwidth}
-    \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/vwrites/repl-5/interf-2/writes.pdf}
+  \begin{subfigure}[b]{0.49\linewidth}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-5/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes-5-repl}
   \end{subfigure}
@@ -25,7 +25,7 @@ of these results are in the main body of the paper in Section~\ref{sec:eval}.
 
 \begin{figure}[h]
   \centering
-  \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/tput/repl-5/tput-lat.pdf}
+  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tput/repl-5/tput-lat.pdf}
   \caption{\sys{}'s throughput at saturation is higher than both EPaxos and MultiPaxos
     when $\mathbf{\textit{n}=5}$.}
     \label{fig:tput-lat-repl-5}
@@ -34,7 +34,7 @@ of these results are in the main body of the paper in Section~\ref{sec:eval}.
 
 \begin{figure}[h]
   \centering
-  \includegraphics[width=.8\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-5/tail.pdf}
+  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-5/tail.pdf}
   \caption{For $\mathbf{\textit{n}=5}$, the difference in service-level p50 latency is larger
   because reads in EPaxos suffer from more blocking with more replicas and clients
   executing operations.}

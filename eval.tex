@@ -114,20 +114,21 @@ and Ireland (IR). In five replica latency experiments, we add replicas in Oregon
 Japan (JP). In all experiments, we place the MultiPaxos leader in CA.
 
 \begin{figure*}[t]
-  \begin{subfigure}[b]{0.33\linewidth}
+  \centering
+  \begin{subfigure}[b]{0.325\linewidth}
     \global\graphwidth=\linewidth
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-0-2.pdf}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-2/aggregate-r-norm-log-0.pdf}
     \caption{2\% conflicts.}
     \label{fig:read-write-low-conflict}
   \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-0-2.pdf}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-10/aggregate-r-norm-log-0.pdf}
     \caption{10\% conflicts.}
     \label{fig:read-write-med-conflict}
   \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-0-2.pdf}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/vconflicts/repl-3/interf-25/aggregate-r-norm-log-0.pdf}
     \caption{25\% conflicts.}
@@ -196,15 +197,15 @@ tail of the latency distribution for operations to these storage services.
 
 \begin{figure}[t]
   \centering
-  \begin{subfigure}[b]{\columnwidth}
+  \begin{subfigure}[b]{0.49\linewidth}
     \centering
-    \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/reads.pdf}
     \caption{Read operations.}
     \label{fig:varying-write-reads}
   \end{subfigure}
-  \begin{subfigure}[b]{\columnwidth}
+  \begin{subfigure}[b]{0.49\linewidth}
     \centering
-    \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
+    \includegraphics[width=\linewidth]{figs/eval/nsdi20/vwrites/repl-3/interf-2/writes.pdf}
     \caption{Write operations.}
     \label{fig:varying-write-writes}
   \end{subfigure}
@@ -216,17 +217,18 @@ tail of the latency distribution for operations to these storage services.
 \end{figure}
 
 \begin{figure*}[!t]
-  \begin{subfigure}[b]{0.33\linewidth}
+  \centering
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-r-norm-0.pdf}
     \caption{Reads.}
     \label{fig:read-write-rmw-reads}
   \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-w-norm-0.pdf}
     \caption{Writes.}
     \label{fig:read-write-rmw-writes}
   \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-3/interf-25/aggregate-rmw-norm-0.pdf}
     \caption{RMWs.}
     \label{fig:read-write-rmw-rmws}
@@ -237,17 +239,18 @@ tail of the latency distribution for operations to these storage services.
 \end{figure*}
 
 \begin{figure*}[!t]
-  \begin{subfigure}[b]{0.33\linewidth}
+  \centering
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-r-norm-0.pdf}
     \caption{Reads.}
     \label{fig:read-write-rmw-reads-5-repl}
   \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-w-norm-0.pdf}
     \caption{Writes.}
     \label{fig:read-write-rmw-writes-5-repl}
   \end{subfigure}
-  \begin{subfigure}[b]{0.33\linewidth}
+  \begin{subfigure}[b]{0.325\linewidth}
     \includegraphics[width=\linewidth]{figs/eval/nsdi20/read-write-rmw/repl-5/interf-25/aggregate-rmw-norm-0.pdf}
     \caption{RMWs.}
     \label{fig:read-write-rmw-rmws-5-repl}
@@ -266,8 +269,6 @@ read-heavy. For example, more than 99.7\% of operations are reads in
 Google's advertising backend, F1~\cite{spanner:osdi:2012}, 99.8\% of operations in Facebook's
 TAO system are reads~\cite{facebooktao:atc:2013}, and 3 out of 5 of YCSB's core workloads
 contain over 95\% reads~\cite{ycsb:socc:2010}.
-
-
 
 
 Figure~\ref{fig:read-write-low-conflict} shows the results for three different
@@ -446,7 +447,7 @@ higher than EPaxos.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
+  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tput/repl-3/tput-lat.pdf}
   \caption{\sys{}'s throughput at saturation is within $\mathbf{7.5}\%$ of EPaxos and is
     higher than MultiPaxos.}
     \label{fig:tput-lat-repl-3}
@@ -477,7 +478,7 @@ system to more quickly saturate.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=.7\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
+  \includegraphics[width=\linewidth]{figs/eval/nsdi20/tail-at-scale/repl-3/tail.pdf}
   \caption{\sys{} improves service-level p50 latency when the expected tail-at-scale
   request contains many reads.}
   \label{fig:tail-at-scale-repl-3}
