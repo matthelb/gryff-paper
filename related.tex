@@ -44,20 +44,19 @@ developers need stronger synchronization primitives.
 \paragraph{Weaker Semantics for Lower Latency.} Other geo-replicated systems eschew strong consistency for
 weaker consistency models that support lower latency operations. PNUTS~\cite{pnuts:pvldb:2008} provides per-timeline
 sequential consistency, OCCULT~\cite{occult:nsdi:2017}, COPS~\cite{cops:sosp:2011}, and GentleRain~\cite{gentlerain:socc:2014}
-provide causal consistency. ABD-Reg~\cite{quorumsystems:sldct:2012} provides regularity.
+provide causal consistency. ABD-Reg~\cite{quorum-systems:book:2012} provides regularity.
 Moreover, some systems provide hybrid consistency: Pileus~\cite{pileus:sosp:2013}, Gemini~\cite{redblue:osdi:2012},
 and ICG~\cite{incrementalconsistency:osdi:2016} allow some operations to be strongly consistent and other operations to be
 weakly consistent. \sys{} provides linearizability to free developers from reasoning
 about complex consistency models.
 
-\paragraph{Consensus and Shared Registers.}
-Active Quorum Systems (AQS)~\cite{aqs:hotdep:2010,aqs:techreport:2010}, to our knowledge, was the first attempt
-to combine consensus with shared registers. We found that AQS allows
-for non-linearizable executions because its ordering mechanism is unstable for
-rmws (Appendix~\ref{appendix:aqs}).
-In contrast, \sys{} uses \timestamp{}s to stably order rmws with their base updates
-while allowing for efficient reads and writes with an unstable order.
-In addition, \sys{} is implemented and empirically evaluated.
+\paragraph{Consensus and Shared Registers.} Active Quorum Systems
+(AQS)~\cite{aqs:hotdep:2010,aqs:techreport:2010}, to our knowledge, was the
+first attempt to combine consensus with shared registers. We found that AQS
+allows for non-linearizable executions because its ordering mechanism is
+unstable for rmws (\S\ref{sec:secret}).  In contrast, \sys{} uses \timestamp{}s to stably order rmws
+with their base updates while allowing for efficient reads and writes with an
+unstable order.  In addition, \sys{} is implemented and empirically evaluated.
 
 %\sys{} is also proven correct, implemented, and evaluated.
 

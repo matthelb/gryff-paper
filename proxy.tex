@@ -57,6 +57,20 @@ the coordinating replica is a \emph{proxy} for the client process's read.
 \end{figure*}
 \end{comment}
 
+\begin{algorithm}[t]
+  \input{figs/read-client-proxy}
+  \When{replica $r \in R$ receives a message $m$ from $p \in P$}{
+    \input{figs/read-recv-proxy}
+  }
+  \caption{The modified read coordinator protocol and \textit{Read1} message
+  handler for using the read proxy optimization.}
+  \label{alg:read-proxy-protocol}
+\end{algorithm}
+
+
+Algorithm~\ref{alg:read-proxy-protocol} summarizes the read proxy changes to base
+\sys{}.
+
 \paragraph{Propagating Extra Data in Read Phase 1.} The proxy includes in the
 $\textit{Read1}$ messages its current value $v$ and \timestamp{} $\mts$. Upon
 receiving a $\textit{Read1}$ message with this additional information, a
@@ -85,10 +99,9 @@ only take 2 RTT during normal operation when there is a concurrent update that
 arrives at the
 $f$ nearest replicas to $r$ in an order that interleaves
 with the \textit{Read1} messages from $r$.
-Algorithm~\ref{alg:read-proxy-protocol} in Appendix~\ref{appendix:correctness}
-describes the read proxy changes to base \sys{} in pseudocode. Appendix~\ref{appendix:correctness}
-also contains a brief argument for why the read proxy optimization maintains
-the correctness of base \sys{}.
+
+Appendix~\ref{appendix:gryff} contains a brief argument for why the read proxy
+optimization maintains the correctness of base \sys{}.
 
 \paragraph{Always Fast Reads When $\mathbf{\textit{n}=3}$.} This optimization increases the
 likelihood that a read completes in 1 RTT because the proxy replica is privy to

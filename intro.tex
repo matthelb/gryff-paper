@@ -106,8 +106,8 @@ rmws. In addition to the challenges associated with unifying these protocols,
 we introduce an optimization to further rein in tail latency by reducing the
 frequency of reads taking multiple wide-area round trips.
 
-We implemented \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2013} and
-MultiPaxos~\cite{paxos:tocs:1998} and evaluated its performance in a geo-replicated setting.
+We implement \sys{} in the same framework as EPaxos~\cite{epaxos:sosp:2013} and
+MultiPaxos~\cite{paxos:tocs:1998} and evaluate its performance in a geo-replicated setting.
 Our evaluation shows that \sys{} reduces the tradeoff between linearizability 
 and low tail latency for workloads representative of large-scale web
 applications~\cite{ycsb:socc:2010,spanner:osdi:2012,facebooktao:atc:2013}. For

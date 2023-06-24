@@ -378,13 +378,12 @@ EPaxos when $n=3$. EPaxos dominates \sys{} and MultiPaxos for p99
 write latency.
 
 \paragraph{Five Replica Varying Write Ratio.}
-We run the same workload with $n=5$ and show the results in Figure~\ref{fig:varying-write-5-repl} in
-Appendix~\ref{appendix:additional-experiments}.
-\sys{} can no longer always complete reads in 1 RTT, but due to the low conflict
-percentage it still achieves a p99 read latency of 1 RTT regardless of write
-percentage. EPaxos can no longer always commit in 1 RTT. This especially
-impacts EPaxos' p99 write latency, which becomes approximately the same as
-\sys{} ($290\,$ms).
+We run the same workload with $n=5$ and show the results in
+Figure~\ref{fig:varying-write-5-repl}.  \sys{} can no longer always complete
+reads in 1 RTT, but due to the low conflict percentage it still achieves a p99
+read latency of 1 RTT regardless of write percentage. EPaxos can no longer
+always commit in 1 RTT. This especially impacts EPaxos' p99 write latency,
+which becomes approximately the same as \sys{} ($290\,$ms).
 
 % CUT FOR SPACE
 %For $n=3$, \sys{} improves p99 read latency between $2\,$ms and $45\,$ms relative to
@@ -494,13 +493,11 @@ in the execution of every operation, so it achieves better scalability and load-
 than leader-based protocols.
 
 \paragraph{\sys{} Scales Better.}
-We run the same workload with $n=5$ and show the results in Figure~\ref{fig:tput-lat-repl-5} in
-Appendix~\ref{appendix:additional-experiments}. \sys{}'s maximum throughput is
-higher than EPaxos %with more than three replicas
-because EPaxos can no longer
-always commit on the fast path. Each operation that commits on the slow path on
-EPaxos requires an additional quorum of messages and replies, which causes the
-system to more quickly saturate.
+We run the same workload with $n=5$ and show the results in
+Figure~\ref{fig:tput-lat-repl-5}. \sys{}'s maximum throughput is higher than
+EPaxos because EPaxos can no longer always commit on the fast path. Each
+operation that commits on the slow path on EPaxos requires an additional quorum
+of messages and replies, which causes the system to more quickly saturate.
 
 \subsection{Tail at Scale}
 \label{sec:tail-at-scale}
@@ -562,7 +559,7 @@ Compared to EPaxos' p50 latency, \sys{}'s is up to $57\,$ms lower
 for $n=3$.
 
 \paragraph{Five Replica Tail-at-scale.} We run the same workload with $n=5$ and
-show the results in Figure~\ref{fig:tail-at-scale-repl-5} in Appendix~\ref{appendix:additional-experiments}.
+show the results in Figure~\ref{fig:tail-at-scale-repl-5}.
 All protocols follow trends similar to the $n=3$ case. However, \sys{}
 cannot always complete reads in 1 RTT, so the longer tail of the read latency
 distribution causes the median latency of these tail at scale requests to

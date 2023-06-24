@@ -29,9 +29,60 @@ is ordered such that there exists a $y \in Y$ with
 $g(u) <_Y y <_Y g(\mathit{rmw})$. This can result in an illegal total order when
 a write $w$ is concurrent with $\mathit{rmw}$ because $w$
 may be assigned $g(w) = y$. AQS contains no logic at the protocol-level to
-prevent this subtle scenario. We discuss such an execution in detail in
-Appendix~\ref{appendix:aqs} and describe how there
-does not exist a linearizable order of all operations.
+prevent this subtle scenario.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figs/aqs-non-linearizable-crop-2.pdf}
+  \caption{Labeled numbers represent the following events: 
+  \circled{1} $p_\textit{1}$ issues and completes $w_\textit{1}$ with $ts=(1, 1)$. 
+  \circled{2} $p_\textit{2}$ issues $w_\textit{2}$ and gets back $ts=(1, 1)$; the process then picks $ts=(2, 2)$ for $w_\textit{2}$. 
+  \circled{3} The primary $s_\textit{4}$ picks $base\_state$ = $\langle w_\textit{1},ts=(1, 1) \rangle$. 
+  \circled{4} All replicas accept PRE-PREPARE messages because $w_\textit{1}$ is the most recent state observed. 
+  \circled{5} All replicas broadcast COMMIT messages to all other replicas. 
+  \circled{6} All replicas apply $w_\textit{2}$ because $ts=(2, 2) > ts=(1, 1)$. 
+  \circled{7} All replicas apply $rmw_\textit{3}$ because $ts=(2, 4) > ts=(2, 2)$. 
+  \circled{8} $p_\textit{4}$ issues and completes $\rho_\textit{4}$ in 1 round, returning $rmw_\textit{3}$ with $ts=(2, 4)$.}
+  \label{fig:aqs-non-linearizable}
+\end{figure}
+
+More specifically, in Figure~\ref{fig:aqs-non-linearizable}, we demonstrate an
+execution
+of AQS that exhibits non-linearizable behavior.  Here, process $p_\textit{1}$
+first issues and completes $w_\textit{1}$ with $ts=(1, 1)$ that is seen by all
+replicas (Figure~\ref{fig:aqs-non-linearizable}.1).  After this write has
+completed, process $p_\textit{2}$ begins $w_\textit{2}$ and sees $w_\textit{1}$
+with $ts=(1, 1)$, so it chooses $ts=(2, 2)$ for $w_\textit{2}$
+(Figure~\ref{fig:aqs-non-linearizable}.2). This write then pauses, and process
+$p_\textit{3}$ issues $rmw_\textit{3}$ to primary $s_\textit{4}$. The primary
+gathers state from all replicas and picks $base\_state$ = $\langle
+w_\textit{1},ts=(1, 1) \rangle$ (Figure~\ref{fig:aqs-non-linearizable}.3).  The
+primary then generates an updated state $v_l$ based on $w_\textit{1}$ and sends
+PRE-PREPARE messages to all replicas. These messages are accepted by all
+replicas because $w_\textit{1}$ is the most recent state they have observed
+(Figure~\ref{fig:aqs-non-linearizable}.4).  All replicas then broadcast PREPARE
+messages to all other replicas, and the messages are received and accepted. All
+replicas then broadcast COMMIT messages
+(Figure~\ref{fig:aqs-non-linearizable}.5) and $rmw_\textit{3}$ pauses. Process
+$p_\textit{2}$ now finishes $w_\textit{2}$ by sending out a second round of
+messages with $ts=(2, 2)$, and all replicas accept and apply this write
+(Figure~\ref{fig:aqs-non-linearizable}.6). Shortly after, replicas receive
+COMMIT messages from all other replicas for $rmw_\textit{3}$, forming a commit
+certificate.  All replicas generate $ts_l = succ(ts=(1, 1), s_\textit{4}) = (2,
+4)$ and apply $rmw_\textit{3}$ (Figure~\ref{fig:aqs-non-linearizable}.7).
+Process $p_\textit{4}$ now issues a read $\rho_\textit{4}$, and the read
+completes in one round, returning $ts=(2, 4)$ from $rmw_\textit{3}$
+(Figure~\ref{fig:aqs-non-linearizable}.8). 
+
+There is no legal total order for this execution because $rmw_\textit{3}$ must
+follow $w_\textit{1}$ with no writes in between because $rmw_\textit{3}$ picks
+$base\_state$ = $\langle w_\textit{1},ts=(1, 1) \rangle$. Thus,
+$rmw_\textit{3}$ must be ordered before $w_\textit{2}$. We also must have
+$\rho_\textit{4}$ ordered after both $rmw_\textit{3}$ and $w_\textit{2}$
+because it begins in real time after both operations have finished. The read
+$\rho_\textit{4}$ sees $rmw_\textit{3}$, so $rmw_\textit{3}$ must be ordered
+after $w_\textit{2}$. Thus, there is no legal total order of operations and
+linearizability is not satisfied.
 
 \paragraph{Ordering-level Legality.} Our key insight is that the legality
 constraints of linearizability can be
@@ -112,13 +163,13 @@ how \sys{} adapts these protocols with \timestamp{}s
 to the base \sys{} protocol that improves read latency in geo-replicated settings
 (\S\ref{sec:proxy}).
 
-In addition, in Appendix~\ref{appendix:correctness} we prove
+In addition, in Appendix~\ref{appendix:gryff} we prove
 \sys{} implements a shared object with linearizability.
-\true{Appendix~\ref{appendix:correctness} also proves read/write
+Appendix~\ref{appendix:gryff} also proves read/write
   wait-freedom---every read or write invoked by a correct process
   eventually completes---and rmw wait-freedom with partial synchrony---if
   there is a point in time after which the system is synchronous,
-  every rmw invoked by a correct process eventually completes.}
+  every rmw invoked by a correct process eventually completes.
 %% Read/write wait
 %%   freedom is not achievable when implementing a fault-tolerant shared object
 %%   with state machine replication via consensus~\cite{flp:jacm:1985}.}
@@ -282,15 +333,14 @@ multi-writer ABD is that replicas maintain a \timestamp{} associated with the
 current value of the shared object instead of a tag so that rmws are properly
 ordered with respect to reads and writes.
 
-\paragraph{Reads.} We make the same observation as \citet{quorumviews:disc:2008}
-that the second phase in the
-read protocol of multi-writer ABD is redundant when a quorum already store the
-value and associated \timestamp{} chosen in the first phase. In such
-cases, the coordinator may immediately complete the read
-(Line~\ref{lst:line:read-2-cond} of Algorithm~\ref{alg:read-write-coordinator-protocol}).
-Otherwise, it continues
-as normal to the second phase in order to propagate the observed value and \timestamp{}
-to a quorum.
+\paragraph{Reads.} We make the same observation as
+\citet{quorumviews:disc:2008} that the second phase in the read protocol of
+multi-writer ABD is redundant when a quorum already store the value and
+associated \timestamp{} chosen in the first phase. In such cases, the
+coordinator may immediately complete the read (Line~\ref{lst:line:read-2-cond}
+of Algorithm~\ref{alg:read-write-coordinator-protocol}).  Otherwise, it
+continues as normal to the second phase in order to propagate the observed
+value and \timestamp{} to a quorum.
 
 \paragraph{Writes.} When generating a \timestamp{} after the first phase of a write,
 the coordinator chooses the $\textit{ts}$ and $\textit{id}$ fields as in
@@ -304,18 +354,22 @@ in practical implementations.
 
 \input{figs/rmw-protocol}
 
+\input{figs/recovery-protocol}
+
 \sys{}'s rmw protocol uses EPaxos to stably order rmws as commands in the
 dependency graph. Figure~\ref{fig:replica-state} summarizes the replica state.
-Algorithms~\ref{alg:rmw-coordinator-protocol} and~\ref{alg:rmw-replica-protocol}
-show the pseudocode for a rmw coordinator and
-replica message handling excluding the recovery procedure.
-\true{Appendix~\ref{appendix:correctness} includes the pseudocode for the recovery
-  procedure.}
-The highlighted portions of the pseudocode show the changes from canonical
-EPaxos.
-We denote by
-$I_\mathit{cmd}$ the set of commands of which the local replica is
-aware that interfere with $\mathit{cmd}$.
+Algorithms~\ref{alg:rmw-coordinator-protocol}
+and~\ref{alg:rmw-replica-protocol} show the pseudocode for a rmw coordinator
+and replica message handling.
+Algorithms~\ref{alg:recovery-protocol} and~\ref{alg:recovery-replica-protocol}
+show the modifications to the basic
+EPaxos recovery protocol.
+%excluding the recovery procedure.
+%Appendix~\ref{appendix:gryff} includes the pseudocode for the recovery
+%procedure.
+The highlighted portions of the pseudocode show the changes from
+canonical EPaxos.  We denote by $I_\mathit{cmd}$ the set of commands of which
+the local replica is aware that interfere with $\mathit{cmd}$.
 
 We make three high-level modifications to canonical EPaxos in order to
 unify its stable ordering with the unstable ordering of \sys{}'s read and write
@@ -399,3 +453,16 @@ and \timestamp{} and notifying the coordinator that the rmw has been executed.
 \wl{It might be clearer to keep the code for clients all together with global variables defined at the top. Same for servers. (With RMW still separated out.)}
 
 \wl{Have *any* commit reset the current ballot seems sketchy to me.  Are you sure this is okay? (I was expecting it to only do that if curr\_rmwc matched or something like that.)}
+
+\paragraph{Recovery.} In addition to the replica state in
+Figure~\ref{fig:replica-state}, each replica also maintains $\mathit{epoch}$,
+the current epoch used in generating ballot numbers, and $\mathit{b}$, the
+highest ballot number seen in the current epoch. Each instance in the
+$\mathit{cmds}$ array also contains a $\mathit{ballot}$ number that is only
+used during recovery.  Note that the only change \sys{} makes is that the
+$\mathit{base}$ attribute is recovered along with the $\mathit{deps}$ and
+$\mathit{seq}$ attributes.  To support optimized EPaxos, similar changes must
+be made to the optimized recovery protocol. We refer the reader to the
+optimized recovery protocol description in the EPaxos technical
+report~\cite{epaxosproof:techreport:2013} and our implementation of
+\sys{}~\cite{gryff:github:2020} for more details.
